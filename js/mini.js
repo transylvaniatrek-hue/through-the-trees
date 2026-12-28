@@ -17,7 +17,7 @@
   function inside(p, b) { return p.x >= b[0] && p.y >= b[1] && p.x < b[0] + b[2] && p.y < b[1] + b[3]; }
 
   /* ---------- 1. Disk Defrag: send out folders, fill them from the ring of data ---------- */
-  var DC = ['#e8705c', '#4f9bd0', '#5cb85a', '#ffcf3f', '#a57bd0', '#f4efe2'], DIR = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }, RING = 12;
+  var DC = ['#e8705c', '#4f9bd0', '#5cb85a', '#ffcf3f', '#a57bd0', '#f4efe2'], DIR = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
   function cells(p) { var a = []; for (var i = 0; i < p.n; i++) a.push([p.x + (p.v ? 0 : i), p.y + (p.v ? i : 0)]); return a; }
   function clear(p, others, C, R) { // can it slide off the disk?
     var v = DIR[p.d], c = cells(p), h = p.d === 'l' || p.d === 'u' ? c[0] : c[p.n - 1], x = h[0] + v[0], y = h[1] + v[1], used = {};
@@ -26,23 +26,23 @@
     return null;
   }
   function needs(p) { return p.n === 3 ? 5 : 3; } // long folders hold more
-  function trial(order, runs, max) { // does this order finish without a jam?
-    var q = [], slots = []; runs.forEach(function (r) { for (var i = 0; i < r[1]; i++) q.push(r[0]); });
+  function trial(order, runs, max) { // does this order finish without a jam? runs go to the left and right lines in turn
+    var arms = [[], []], slots = []; runs.forEach(function (r, i) { for (var n = 0; n < r[1]; n++) arms[i % 2].push(r[0]); });
     for (var i = 0; i < order.length; i++) {
       if (slots.length >= max) return false;
       slots.push({ c: order[i].c, n: needs(order[i]) });
-      for (var j = 0; j < Math.min(RING, q.length); j++) {
-        var f = slots.filter(function (z) { return z.c === q[j]; })[0];
-        if (f) { q.splice(j, 1); j = -1; if (!--f.n) slots.splice(slots.indexOf(f), 1); }
+      for (var a = 0, idle = 0; idle < 2; a = 1 - a) {
+        var f = slots.filter(function (z) { return z.c === arms[a][0]; })[0]; idle++;
+        if (f) { arms[a].shift(); idle = 0; if (!--f.n) slots.splice(slots.indexOf(f), 1); }
       }
     }
-    return !q.length && !slots.length;
+    return !arms[0].length && !arms[1].length && !slots.length;
   }
   M.games.defrag = { name: 'Disk Defrag', w: 472, h: 184, bg: '#1f3550',
     blurb: 'Clear a jammed disk, one folder at a time.',
-    how: 'Tap a folder to slide it off the disk the way its arrow points. It parks in one of <b>4 slots</b>, and <b>matching data hops in</b> from the spinning ring. More data feeds in from the sides as space opens up. If every slot is waiting for a color that isn’t in the ring, the disk jams.',
+    how: 'Tap a folder to slide it off the disk the way its arrow points. It parks in one of <b>4 slots</b>, and <b>matching data hops in</b> from the front of the two lines at the bottom of the ring. The lines only step forward when a piece leaves. If all the slots are full and neither line can move, the disk jams.',
     start: function (api) {
-      var C = 10, R = 7, Z = 23, GX = 236, GY = 12, CX = 110, CY = 46, RX = 56, RY = 34, ps = [], i, tries = 0, fly = [], over = 0, turn = 0, jam = 0;
+      var C = 10, R = 7, Z = 23, GX = 236, GY = 12, CX = 110, CY = 62, RX = 62, RY = 30, PY = 10, ps = [], i, tries = 0, fly = [], over = 0, turn = 0, jam = 0, next = 0;
       while (ps.length < 15 && tries++ < 900) {
         var v = Math.random() < .5, n = Math.random() < .3 ? 3 : 2, p = { v: v, n: n, d: v ? (Math.random() < .5 ? 'u' : 'd') : (Math.random() < .5 ? 'l' : 'r'), x: RI(0, C - (v ? 1 : n)), y: RI(0, R - (v ? n : 1)), c: RI(0, 5), sh: 0 };
         var used = {}; ps.forEach(function (o) { cells(o).forEach(function (z) { used[z] = 1; }); });
@@ -50,17 +50,21 @@
       }
       var order = ps.slice().reverse(), runs = order.map(function (p) { return [p.c, needs(p)]; });
       for (i = 0; i < 700; i++) { var a = RI(0, runs.length - 1), b = Math.min(runs.length - 1, a + RI(1, 12)), w = runs.slice(); w[a] = runs[b]; w[b] = runs[a]; if (trial(order, w, 3)) runs = w; }
-      var ring = [], L = [], Q = [], all = []; runs.forEach(function (r) { for (var i = 0; i < r[1]; i++) all.push(r[0]); });
-      for (i = 0; i < RING; i++) ring.push(all.length ? all.shift() : null); ring.reverse(); // the first data reaches the gate first
-      all.forEach(function (c, i) { (i % 2 ? Q : L).push(c); });
-      var S = this.s = { ps: ps, slots: [null, null, null, null], order: order, ring: ring, l: L, r: Q, rot: 0 };
-      function left() { return S.l.length + S.r.length + S.ring.filter(function (c) { return c !== null; }).length; }
-      function at(q) { // which ring cell is crossing this point (a share of a full turn)
-        return ((Math.round(q * RING) - Math.round(S.rot)) % RING + RING) % RING;
-      }
+      var S = this.s = { ps: ps, slots: [null, null, null, null], order: order, arms: [[], []] };
+      runs.forEach(function (r, i) { for (var n = 0; n < r[1]; n++) S.arms[i % 2].push({ c: r[0], at: S.arms[i % 2].length }); }); // `at` is where it stands: 0 is the front
+      function left() { return S.arms[0].length + S.arms[1].length; }
       function wants(c) { return S.slots.filter(function (z) { return z && z.a && z.c === c && z.go < z.need; })[0]; }
+      function ready(a) { var q = S.arms[a][0]; return q && wants(q.c); }
+      var path = [[7, CY + RY]], t; // the way one line walks, backwards: around its side of the ring, up the chute, out along the pipe
+      for (t = 1.44; t > -1.44; t -= .04) path.push([Math.cos(t) * RX, CY + Math.sin(t) * RY]);
+      path.push([7, PY], [600, PY]);
+      function spot(a, n) {
+        var d = n * 13, i = 1, l; for (; i < path.length - 1; i++) { l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (d <= l) break; d -= l; }
+        l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); var u = d / l;
+        return [CX + (a ? 1 : -1) * (path[i - 1][0] + (path[i][0] - path[i - 1][0]) * u), path[i - 1][1] + (path[i][1] - path[i - 1][1]) * u];
+      }
       function cellAt(i, j) { return [11 + i * 54 + (j % 3) * 14 + (j > 2 ? 7 : 0), 139 + Math.floor(j / 3) * 15]; }
-      return { s: S, busy: function () { return fly.length || S.slots.some(function (z) { return z && (!z.a || z.n >= z.need); }) || S.ring.some(function (c) { return c !== null && wants(c); }) || ((S.l.length || S.r.length) && S.ring.indexOf(null) >= 0); },
+      return { s: S, busy: function () { return fly.length || S.slots.some(function (z) { return z && (!z.a || z.n >= z.need); }) || ready(0) || ready(1); },
         tap: function (p) {
           if (over) return;
           var hit = clear(p, S.ps, C, R); if (hit) { p.sh = hit.sh = .35; return api.sfx('no'); }
@@ -75,28 +79,26 @@
             if (f.p) S.slots[f.i].a = 1; else { f.z.n++; api.sfx('tap'); } return false;
           });
           S.slots.forEach(function (z, i) { if (z && z.n >= z.need && (z.done += dt) > .5) { S.slots[i] = null; api.sfx('chime'); } });
-          var was = Math.floor(S.rot + .5); S.rot += dt * 3.6;
-          if (Math.floor(S.rot + .5) !== was) {
-            var i = at(.25), z = S.ring[i] !== null && wants(S.ring[i]); // the gate, at the bottom
-            if (z) { fly.push({ c: S.ring[i], z: z, i: S.slots.indexOf(z), j: z.go++, t: 0 }); S.ring[i] = null; }
-            i = at(.5); if (S.ring[i] === null && S.l.length && (!S.r.length || (turn = !turn))) { S.ring[i] = S.l.shift(); S.pl = 1; }
-            i = at(0); if (S.ring[i] === null && S.r.length) { S.ring[i] = S.r.shift(); S.pr = 1; }
+          S.arms.forEach(function (q) { // everyone stands still until there is room ahead, then the line shuffles up one after another
+            q.forEach(function (o, i) { if (o.at > i) o.at = Math.max(i, i ? q[i - 1].at + .82 : 0, o.at - dt * 3.4); });
+          });
+          if ((next -= dt) <= 0) for (var k = 0; k < 2; k++) {
+            turn = 1 - turn; var q = S.arms[turn], z = ready(turn); if (!z || q[0].at > .05) continue;
+            var from = spot(turn, 0); fly.push({ c: q.shift().c, z: z, i: S.slots.indexOf(z), j: z.go++, t: 0, x: from[0], y: from[1] }); next = .3; break;
           }
-          S.pl = Math.max(0, (S.pl || 0) - dt * 4); S.pr = Math.max(0, (S.pr || 0) - dt * 4);
           api.status(left() + ' files to go');
           if (over) return;
           if (!S.ps.length && !left() && !fly.length && S.slots.every(function (z) { return !z; })) { over = 1; return api.win('The disk is tidy again.'); }
-          var full = S.ring.indexOf(null) < 0 || (!S.l.length && !S.r.length);
-          jam = !fly.length && full && S.slots.every(function (z) { return z && z.a && z.n < z.need && S.ring.indexOf(z.c) < 0; }) ? jam + dt : 0;
-          if (jam > .6) { over = 1; api.lose('The disk jammed. Every slot was waiting for a color that wasn’t in the ring.'); }
+          jam = !fly.length && !ready(0) && !ready(1) && S.slots.every(function (z) { return z && z.a && z.n < z.need; }) ? jam + dt : 0;
+          if (jam > .6) { over = 1; api.lose('The disk jammed. Every slot was waiting for a color that wasn’t at the front.'); }
         },
         draw: function (t) {
-          // side feeds, then the ring they pour into
-          box(-60, CY - 9, 114, 18, '#16283f', '#0d1a2b'); box(CX + RX, CY - 9, 232 - CX - RX, 18, '#16283f', '#0d1a2b');
+          // pipes along the top, then the ring they pour into, then the way out
+          box(-60, PY - 9, 292, 18, '#2c4a6c', '#0d1a2b');
           g.strokeStyle = '#0d1a2b'; g.lineWidth = 21; g.beginPath(); g.ellipse(CX, CY, RX, RY, 0, 0, 7); g.stroke(); g.strokeStyle = '#2c4a6c'; g.lineWidth = 17; g.stroke();
-          rect('#2c4a6c', CX - 10, CY + RY + 6, 20, 7); arrow('d', CX, CY + RY + 15, 4.5); g.fillStyle = '#ffcf3f'; g.beginPath(); g.moveTo(CX - 5, CY + RY + 12); g.lineTo(CX + 5, CY + RY + 12); g.lineTo(CX, CY + RY + 18); g.fill();
-          for (var i = 0; i < 4; i++) { if (i < S.l.length) file(S.l[i], CX - RX - 24 - (i + S.pl) * 13, CY - 5.5, 11); if (i < S.r.length && i < 3) file(S.r[i], CX + RX + 13 + (i + S.pr) * 13, CY - 5.5, 11); }
-          S.ring.forEach(function (c, i) { if (c === null) return; var a = (i + S.rot) / RING * Math.PI * 2; file(c, CX + Math.cos(a) * RX - 6, CY + Math.sin(a) * RY - 6, 12); });
+          rect('#2c4a6c', CX - 15, PY + 5, 30, CY - RY - PY); rect('#0d1a2b', CX - .75, PY - 8, 1.5, CY - RY - PY + 16);
+          rect('#2c4a6c', CX - 11, CY + RY + 5, 22, 8); g.fillStyle = '#ffcf3f'; g.beginPath(); g.moveTo(CX - 5, CY + RY + 12); g.lineTo(CX + 5, CY + RY + 12); g.lineTo(CX, CY + RY + 18); g.fill();
+          S.arms.forEach(function (q, a) { for (var i = q.length - 1; i >= 0; i--) { var o = q[i], w = spot(a, o.at), step = o.at > i + .02 ? Math.abs(Math.sin(o.at * 3.14)) * 2.5 : 0; if (w[0] > -50 && w[0] < 226) file(o.c, w[0] - 6, w[1] - 6 - step, 12); } });
           txt(left(), CX, CY - 4, 17); txt('FILES', CX, CY + 10, 8, '#a8c9e0');
           S.slots.forEach(function (z, i) {
             var x = 6 + i * 54; box(x, 118, 51, 60, '#16283f', '#0d1a2b'); if (!z) { txt('FREE', x + 25.5, 148, 9, '#5d7fa3'); return; }
@@ -108,7 +110,7 @@
           fly.forEach(function (f) {
             var u = f.t * f.t * (3 - 2 * f.t), q;
             if (f.p) return block(f.p, (GX + f.p.x * Z) * (1 - u) + (12 + f.i * 54) * u, (GY + f.p.y * Z) * (1 - u) + 124 * u);
-            q = cellAt(f.i, f.j); file(f.c, (CX - 6) * (1 - u) + q[0] * u, (CY + RY - 6) * (1 - u) + q[1] * u - Math.sin(u * 3.14) * 9, 13);
+            q = cellAt(f.i, f.j); file(f.c, (f.x - 6) * (1 - u) + q[0] * u, (f.y - 6) * (1 - u) + q[1] * u - Math.sin(u * 3.14) * 9, 13);
           });
         } };
       function block(p, x, y) { var w = p.v ? Z : p.n * Z, h = p.v ? p.n * Z : Z; folder(x + 1, y + 1, w - 2, h - 2, DC[p.c]); mark(p.c, p.d === 'l' ? x + w - 9 : p.d === 'r' ? x + 9 : x + w / 2, p.d === 'u' ? y + h - 9 : p.d === 'd' ? y + 9 : y + h / 2); arrow(p.d, p.d === 'l' ? x + 11 : p.d === 'r' ? x + w - 11 : x + w / 2, p.d === 'u' ? y + 11 : p.d === 'd' ? y + h - 11 : y + h / 2, 5.5); }
@@ -138,10 +140,10 @@
   };
 
   /* ---------- 2. Dust Off: three tools, three messy devices ---------- */
-  var TOOLS = [['air', 'AIR', 'dust'], ['wipe', 'WIPE', 'smudges'], ['rag', 'RAG', 'grime']], REACH = [-36, -32]; // tools work up and left of the finger, so the finger never hides them
+  var TOOLS = [['air', 'AIR', 'dust'], ['wipe', 'WIPE', 'smudges'], ['rag', 'RAG', 'grime']], REACH = [-36, -32]; // the air works up and left of the finger, so the finger never hides it
   M.games.dust = { name: 'Dust Off', w: 460, h: 184, bg: '#7a5a48',
     blurb: 'Clean up three very messy devices.',
-    how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudged glass with the <b>green screen wipe</b>. Rub coffee stains with the <b>blue rag</b>. The tool works just above and to the left of your finger, so you can see it. Clean three devices before time runs out.',
+    how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. The bars show how clean each part is. Clean three devices before time runs out.',
     start: function (api) {
       var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 3), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 100, dev: null };
       var hold = null, prev = null, air = 1, iced = false, over = 0, puff = 0, hiss = 0, shine = 0, note = '', nt = 0;
@@ -151,12 +153,19 @@
         for (i = 0; i < 34; i++) { var o = ps[i % ps.length]; q = into(o.r, 9); S.dust.push({ x: q[0], y: q[1], u: 0, v: 0, r: o.r, z: 2.4 + Math.random() * 3.4, c: ['#c9b79c', '#a8957c', '#e0cfae', '#8c7a66'][i % 4], cr: Math.random() < .14 }); }
         function spread(kind, n, pick) { for (var k = 0, tr = 0; k < n && tr < 300; tr++) { t = pick(); if (!t || S.marks.some(function (m) { return Math.hypot(m.x - t[0], m.y - t[1]) < (tr < 200 ? 26 : 14); })) continue; S.marks.push({ k: kind, x: t[0], y: t[1], hp: 1, s: Math.random() * 3 }); k++; } }
         if (scr.length) spread('wipe', scr[0].s[2] < 58 ? 2 : 4, function () { return into(scr[0].s, 10); });
-        spread('rag', scr.length ? 3 : 5, function () { var p = ps[RI(0, ps.length - 1)], q = into(p.r, 7), s = p.s; return s && q[0] > s[0] - 4 && q[0] < s[0] + s[2] + 4 && q[1] > s[1] - 4 && q[1] < s[1] + s[3] + 4 ? null : q; });
+        S.all = { wipe: S.marks.length };
+        spread('rag', scr.length ? 3 : 5, function () { var p = ps[RI(0, ps.length - 1)], q = into(p.r, 7); return onGlass(q[0], q[1], 8) ? null : q; }); // never on or touching a screen
+        S.all.rag = S.marks.length - S.all.wipe; S.all.air = S.dust.length - 1;
+      }
+      function onGlass(x, y, m) { return S.dev.parts.some(function (p) { var s = p.s; return s && x > s[0] - m && x < s[0] + s[2] + m && y > s[1] - m && y < s[1] + s[3] + m; }); }
+      function done(k) { // how clean, from 0 to 1, for one tool
+        if (shine > 0 || !S.all[k]) return 1; if (k === 'air') return Math.min(1, 1 - (S.dust.length - 1) / S.all.air);
+        return 1 - S.marks.reduce(function (n, m) { return n + (m.k === k ? m.hp : 0); }, 0) / S.all[k];
       }
       load();
-      function tip() { return hold && { x: hold.x + REACH[0], y: hold.y + REACH[1] }; }
+      function tip() { return hold && (S.tool === 'air' ? { x: hold.x + REACH[0], y: hold.y + REACH[1] } : { x: hold.x, y: hold.y }); }
       function pick(t) { S.tool = t; hold = null; api.sfx('tap'); }
-      return { s: S, pick: pick,
+      return { s: S, pick: pick, done: done, onGlass: onGlass,
         down: function (m) { for (var i = 0; i < 3; i++) if (inside(m, [2, 2 + i * 60, 62, 58])) return pick(TOOLS[i][0]); if (m.x < 66) return; hold = m; prev = tip(); },
         move: function (m) { if (hold && hold.id === m.id) hold = m; }, up: function (m) { if (hold && hold.id === m.id) hold = null; },
         key: function (e) { var i = '123'.indexOf(e); if (i >= 0) pick(TOOLS[i][0]); return i >= 0; },
@@ -176,10 +185,12 @@
             if (q.x < r[0] || q.x > r[0] + r[2] || q.y < r[1] || q.y > r[1] + r[3]) S.dust.splice(i, 1);
           }
           if (hold && S.tool !== 'air') {
-            var go = Math.min(30, Math.hypot(p.x - prev.x, p.y - prev.y)); prev = p;
+            var go = Math.min(30, Math.hypot(p.x - prev.x, p.y - prev.y)); prev = p; var gl = onGlass(p.x, p.y, 0);
+            if (go && S.tool === 'rag' && onGlass(p.x, p.y, -6)) { note = 'No rag on the glass! Use the green wipe'; nt = 1.2; }
+            else if (go && S.tool === 'wipe' && !gl) { note = S.all.wipe ? 'The green wipe is only for screens' : 'No screen here. Use the air and the rag'; nt = 1.2; }
             for (i = S.marks.length - 1; i >= 0; i--) {
               q = S.marks[i]; if (Math.hypot(q.x - p.x, q.y - p.y) > 17) continue;
-              if (q.k !== S.tool) { note = q.k === 'wipe' ? 'Smudged glass needs the green wipe' : 'Coffee stains need the blue rag'; nt = 1.2; continue; }
+              if (q.k !== S.tool || (q.k === 'rag' && onGlass(p.x, p.y, -6)) || (q.k === 'wipe' && !onGlass(p.x, p.y, 6))) continue;
               q.hp -= go / 75; if (go && (hiss -= dt) <= 0) { hiss = .12; api.hiss(); }
               if (q.hp <= 0) { S.marks.splice(i, 1); api.sfx('put'); }
             }
@@ -197,23 +208,26 @@
             var y = 2 + n * 60, on = S.tool === o[0], c = { air: '#cfe6f5', wipe: '#cdeccb', rag: '#c9dcf7' }[o[0]]; box(2, y, 62, 58, on ? '#ffcf3f' : '#cdb99a', on ? '#fff' : INK); box(6, y + 4, 54, 36, c, 'rgba(58,36,48,.4)');
             if (o[0] === 'air') can(26, y + 8, 28, false); else cloth(o[0], 26, y + 22, .8);
             if (n === 1) box(38, y + 9, 20, 26, '#35566b', '#20272f'); if (n) mess(o[0], 48, y + 22, 1, 1); else [[44, 14], [50, 20], [46, 26], [52, 12]].forEach(function (q, i) { speck({ x: q[0], y: y + q[1], z: 4 + i % 2, c: '#8c7a66' }); });
-            txt(o[1], 33, y + 49, 11, INK);
+            var pc = done(o[0]), full = pc > .995; box(6, y + 43, 54, 12, '#4a352a'); rect({ air: '#4f9bd0', wipe: '#4ca85c', rag: '#3f7fd0' }[o[0]], 7.5, y + 44.5, 51 * pc, 9); txt(!S.all[o[0]] ? 'NONE' : full ? 'CLEAN' : Math.floor(pc * 100) + '%', 33, y + 49.5, 9, '#fff');
           });
-          if (S.tool === 'air') { box(330, 167, 122, 13, '#4a352a'); rect(iced ? '#bfe3f0' : air < .3 ? '#e0902f' : '#4f9bd0', 332, 169, 118 * air, 9); txt(iced ? 'Iced up. Let go!' : 'AIR', 324, 174, 10, iced ? '#d8f0ff' : PAPER, 'right'); }
-          if (nt > 0) txt(note, 250, 160, 12, '#fff'); else if (shine <= 0) txt(S.dev.name, 76, 174, 11, '#f0dcc0', 'left');
+          var pc = done(S.tool); box(300, 163, 152, 17, '#4a352a'); rect({ air: '#4f9bd0', wipe: '#4ca85c', rag: '#3f7fd0' }[S.tool], 302, 165, 148 * pc, 13);
+          txt({ air: 'Dust', wipe: 'Screen', rag: 'Stains' }[S.tool] + (S.all[S.tool] ? ' ' + Math.floor(pc * 100 + .001) + '% clean' : ': none here'), 376, 172, 11, '#fff');
+          if (iced) txt('Iced up. Let go!', 290, 172, 11, '#d8f0ff', 'right');
+          if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); else if (shine <= 0) txt(S.dev.name, 76, 174, 11, '#f0dcc0', 'left');
           if (p) {
             if (puff) { for (i = 0; i < 14; i++) { var a = i * .449 + t * 3, r = 8 + ((t * 90 + i * 11) % 34); g.globalAlpha = .6 * (1 - r / 46); rect('#fff', p.x + Math.cos(a) * r - 1.5, p.y + Math.sin(a) * r - 1.5, 3, 3); } g.globalAlpha = 1; }
-            if (S.tool === 'air') { line('#e0483c', 2.5, [[p.x, p.y], [p.x + 22, p.y + 19]]); can(p.x + 33, p.y + 14, 42, iced); }
-            else cloth(S.tool, p.x + Math.sin(t * 9), p.y, 1.25);
+            if (S.tool === 'air') { line('#e0483c', 2.5, [[p.x, p.y], [p.x + 22, p.y + 19]]); can(p.x + 33, p.y + 14, 42, iced, air); }
+            else cloth(S.tool, p.x, p.y, 1.9);
           }
         } };
       function speck(q) { g.fillStyle = q.c; if (q.cr) { g.fillStyle = '#c98f4e'; g.fillRect(q.x - q.z * .9, q.y - q.z * .6, q.z * 1.8, q.z * 1.2); } else { g.fillRect(q.x - q.z / 2, q.y - q.z * .35, q.z, q.z * .7); g.fillRect(q.x - q.z * .3, q.y - q.z / 2, q.z * .6, q.z); } }
-      function can(x, y, h, ice) { box(x - 3, y - 4, 6, 6, '#e0483c'); box(x - h * .22, y, h * .44, h, ice ? '#bfe3f0' : '#4f9bd0'); rect('#fff', x - h * .22 + 2.5, y + h * .35, h * .44 - 5, h * .28); }
+      function can(x, y, h, ice, fill) { box(x - 3, y - 4, 6, 6, '#e0483c'); box(x - h * .22, y, h * .44, h, ice ? '#bfe3f0' : '#4f9bd0'); if (fill === undefined) return rect('#fff', x - h * .22 + 2.5, y + h * .35, h * .44 - 5, h * .28);
+        rect('#24405c', x - 4, y + 5, 8, h - 10); rect(fill < .3 ? '#ff9a3a' : '#e8f6ff', x - 3, y + h - 6 - (h - 12) * fill, 6, (h - 12) * fill); } // the gauge on the can is the air left in it
       function cloth(k, x, y, z) { var c = k === 'wipe' ? ['#5cb85a', '#8fdb84', '#3a8a45'] : ['#3f7fd0', '#7fb0ec', '#2a5a9c']; box(x - 13 * z, y - 9 * z, 26 * z, 18 * z, c[0], INK, 3); rect(c[1], x - 10 * z, y - 6 * z, 9 * z, 3 * z); rect(c[2], x - 2 * z, y + 2 * z, 12 * z, 2 * z); if (k === 'wipe') rect('#d6f5d0', x + 5 * z, y - 5 * z, 3 * z, 3 * z); else { rect('#dce9fb', x - 10 * z, y + 5 * z, 20 * z, 1.4 * z); rect('#dce9fb', x + 4 * z, y - 5 * z, 1.4 * z, 9 * z); } }
       function mess(k, x, y, al, s) {
         g.globalAlpha = al * (k === 'wipe' ? .8 : .95); g.save(); g.translate(x, y); g.rotate(s);
         if (k === 'wipe') { g.strokeStyle = '#d4e6c8'; g.lineWidth = 1.5; for (var i = 1; i < 5; i++) { g.beginPath(); g.ellipse(0, 0, i * 1.9, i * 2.5, 0, i % 2, 5.4 + i % 2); g.stroke(); } }
-        else { g.fillStyle = 'rgba(150,84,36,.55)'; g.beginPath(); g.arc(0, 0, 7.5, 0, 7); g.fill(); g.strokeStyle = '#7a4218'; g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, 7, .5, 6.1); g.stroke(); g.fillStyle = '#7a4218'; [[10, 4, 1.8], [-9, 6, 1.4]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill(); }); } // a coffee ring
+        else { g.fillStyle = 'rgba(150,84,36,.55)'; g.beginPath(); g.arc(0, 0, 6.4, 0, 7); g.fill(); g.strokeStyle = '#7a4218'; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, 6, .5, 6.1); g.stroke(); g.fillStyle = '#7a4218'; [[8, 5, 1.6], [-8, 5, 1.2]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill(); }); } // a coffee ring
         g.restore(); g.globalAlpha = 1;
       }
       function star(x, y, z) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - z); g.lineTo(x + z * .25, y - z * .25); g.lineTo(x + z, y); g.lineTo(x + z * .25, y + z * .25); g.lineTo(x, y + z); g.lineTo(x - z * .25, y + z * .25); g.lineTo(x - z, y); g.lineTo(x - z * .25, y - z * .25); g.fill(); }
