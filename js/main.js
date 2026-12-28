@@ -56,7 +56,8 @@
   var TIPS = [
     ['desktop', function (S) { return S.lv.adv >= 2; }, 'Desktops are coming in', 'They pay more, but one fills both hands and slows her down until you buy Heavy-Duty Straps.'],
     ['hw', function (S) { return S.lv.out >= 2; }, 'Job Seekers need ★★', 'After wiping, put a laptop or desktop on the Hardware Bench: each pass uses 1 part and adds a star.'],
-    ['t3', function (S) { return S.lv.out >= 3; }, 'Artists need ★★★', 'That’s two passes on the Hardware Bench: tap once to pick the machine up, and again to put it back for the second pass.'],
+    ['t3', function (S) { return S.lv.out >= 3; }, 'Artists need ★★★', 'That’s two passes on the Hardware Bench, which use 2 parts.'],
+    ['twice', function (S) { return S.lv.out >= 3 || S.lv.hwT; }, 'Two passes in one go', 'Set a machine on the Hardware Bench, then tap the bench again. It stays there for both passes, and nobody will take it early.'],
     ['bulk', function (S) { return S.lv.out >= 4; }, 'Bulk orders', 'When a Community Org sits down, place matching finished machines on the table, then tap them to hand over the whole batch.'],
     ['team', function (S) { return S.lv.clerk || S.lv.wipeT || S.lv.osT || S.lv.hwT; }, 'Your first teammate', 'They work on their own all shift, and you can still step in at any station.']
   ];

@@ -97,7 +97,8 @@
         var j = S[b][i], x = T.bayX(S, b, i); if (!j) continue;
         var done = T.jobDone(j), yy = 69 - (done ? Math.abs(Math.sin(clock * 4 + i)) * 2 : 0);
         V.device(j.d, x, yy);
-        if (!done) { box(x - 9, 49, 18, 5, '#3a2430', '#3a2430'); rect('#f7ecd2', x - 8, 50, 16, 3); rect({ wipe: '#4f9bd0', hw: '#e0902f', os: '#4cc08a' }[b], x - 8, 50, 16 * (1 - j.t / j.dur), 3); }
+        if (!done) { box(x - 9, 49, 18, 5, '#3a2430', '#3a2430'); rect('#f7ecd2', x - 8, 50, 16, 3); rect({ wipe: '#4f9bd0', hw: '#e0902f', os: '#4cc08a' }[b], x - 8, 50, 16 * (1 - j.t / j.dur), 3);
+          if (b === 'hw') { var goal = j.d.tier + 1 + (j.two ? 1 : 0); for (var n = 0; n < goal; n++) img(A.star(1), x - goal * 3 + n * 6 - .5, 41); } }
       }
     });
     for (i = 0; i < T.shelfSize(S); i++) { var q = T.shelfPos(i); V.device(S.shelf[i], q.x, q.y); }
@@ -259,7 +260,7 @@
     }
     if (y > 30 && y < 107) {
       if (x > 45 && x < 156) { i = near(T.SPOTS.slice(0, T.spots(S)), 40); return i < 0 ? null : { k: 'spot', i: i }; }
-      if (x >= 158 && x <= 360) return { k: x < 226 ? 'wipe' : x < 292 ? 'hw' : 'os' };
+      if (x >= 158 && x <= 360) return x >= 226 && x < 292 ? { k: 'hw', b: T.bays(S, 'hw') > 1 && x > T.BENCH_X.hw ? 1 : 0 } : { k: x < 226 ? 'wipe' : 'os' };
     }
     if (y > 134) {
       if (T.shelfSize(S) > 12 && x > 351 && x < 429 && y > 146) return { k: 'shelf', i: 12 + (y < 174 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((x - 352.5) / 25))) };

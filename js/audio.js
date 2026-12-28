@@ -3,11 +3,14 @@
   var ac = null, out = null, tune = null;
   T.muted = false;
   function on() {
-    if (!ac) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return false; try { ac = new C(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination); } catch (e) { return false; } }
+    if (!ac) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return false; try { ac = new C(); out = ac.createGain(); out.gain.value = 3.2;
+      var lim = ac.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12; out.connect(lim); lim.connect(ac.destination); } catch (e) { return false; } }
     if (ac.state !== 'running' && ac.resume) ac.resume().catch(function () {});
     return true;
   }
   T.wakeAudio = on;
+  // phones only unlock sound when a finger lifts, and may pause it when the screen locks
+  ['pointerup', 'touchend', 'click'].forEach(function (e) { window.addEventListener(e, function () { if (!T.muted) on(); }, true); });
   function note(f, at, len, vol, type, to) {
     var t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
     o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
@@ -15,7 +18,7 @@
     o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02);
   }
   var FX = {
-    tap: function () { note(620, 0, .05, .05, 'triangle'); },
+    tap: function () { note(620, 0, .09, .13, 'triangle'); },
     clear: function () { note(420, 0, .08, .06, 'triangle', 260); },
     pick: function () { note(440, 0, .07, .08, 'triangle'); note(660, .05, .09, .08, 'triangle'); },
     put: function () { note(330, 0, .07, .09, 'triangle'); note(247, .04, .09, .08, 'triangle'); },

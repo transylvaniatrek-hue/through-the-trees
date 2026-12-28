@@ -154,7 +154,7 @@
   U.guide = function (back) {
     var d = function (y, s, t, x) { return devPic({ y: y, stage: s, tier: t || 1, known: x }, 1.7); };
     U.modal('<h2>How the shop works</h2><div class="guide"><div>' + d('l', 0) + '<p><b>Raw.</b> Take it to the Wipe Bench.</p></div><div>' + d('l', 0, 1, 1) + '<p><b>Dead.</b> Take it to the Scrap Bin for parts.</p></div><div>' + d('l', 1) + '<p><b>Wiped.</b> Take it to the OS Bench, or to the Hardware Bench for more stars.</p></div><div>' + d('l', 2, 2) + '<p><b>Ready.</b> Hand it to someone who needs it.</p></div></div>' +
-      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>A finished machine can go back to the Hardware Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
+      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>Tap the Hardware Bench again while it’s working to give that machine two passes in a row, using 2 parts in total.</li><li>A finished machine can go back to the Hardware Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
   };
   U.pause = function () {
     var S = app.S;

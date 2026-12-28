@@ -247,7 +247,7 @@
   function putBench(S, k, i, d) {
     var dur = (S.R && S.R.tut ? 2.6 : T.BENCH[k][S.lv[k] - 1][0]) * T.DEVICES[d.y].mod;
     if (k === 'hw') S.parts--;
-    S[k][i] = { d: d, t: dur, dur: dur };
+    S[k][i] = { d: d, t: dur, dur: dur, at: S.R.time };
     emit('sfx', { s: 'put' });
   }
   function scrap(S, d, x) {
@@ -365,7 +365,7 @@
       drop(S, ok[0]);
       return serve(S, c, [ok[0]], c.x, 150);
     }
-    bench(S, t.k);
+    bench(S, t.k, t.b || 0);
   };
   function slot(S) { for (var i = 0; i < T.tableSize(S); i++) if (!S.table[i]) return i; return -1; }
   function needText(c) { var p = T.PERSONAS[c.who]; return 'Needs ' + '★★★'.slice(0, p.tier) + (p.types === 'cld' ? ' any' : ' ' + p.types.split('').map(function (y) { return T.DEVICES[y].name; }).join('/')); }
@@ -373,7 +373,17 @@
     var list = T.staged(S, o).map(function (i) { var d = S.table[i]; S.table[i] = null; return d; });
     serve(S, o, list, T.TABLE.x, 146);
   }
-  function bench(S, k) {
+  // Tapping the Hardware Bench again while it works asks for a second pass straight after the first.
+  function twice(S, bay, holding) {
+    var c = [bay, 0, 1].map(function (i) { return S.hw[i]; }).filter(function (j) {
+      return j && j.t > 0 && !j.two && j.d.tier + 1 < T.DEVICES[j.d.y].maxTier && (!holding || S.R.time - j.at < 2.5); // with another machine in hand, only right after setting one down
+    });
+    if (!c[0]) return false;
+    if (S.parts < 1) { say(S, 'A second pass needs a part', 1); return true; }
+    c[0].two = 1; say(S, 'Two passes: ★★★'); emit('sfx', { s: 'ready' });
+    return true;
+  }
+  function bench(S, k, bay) {
     var H = S.hands, B = S[k], n = T.bays(S, k), did = false, i, j, max = k === 'hw' ? 1 : 9, used = 0;
     var mine = H.filter(function (d) { return canBench(S, k, d); });
     if (k === 'hw') mine.sort(function (a, b) { return a.stage - b.stage; });
@@ -389,7 +399,7 @@
         mine.shift(); drop(S, inn); H.push(out); putBench(S, k, i, inn); did = true; used++;
       }
     for (i = 0; i < n; i++) if (jobDone(B[i]) && fits(S, B[i].d)) { H.push(B[i].d); B[i] = null; did = true; emit('sfx', { s: 'pick' }); }
-    if (did) return;
+    if (did || (k === 'hw' && twice(S, bay, mine.length))) return;
     if (B.some(jobDone)) return say(S, 'Hands full', 1);
     if (H.length) {
       if (mine.length) return say(S, 'Bench is busy', 1);
@@ -477,7 +487,14 @@
           j.t = 0;
           if (k === 'wipe') j.d.stage = 1;
           else if (k === 'os') j.d.stage = 2;
-          else { j.d.tier++; j.d.stage = 1; credit(S, 'pass', 1, { d: j.d }); }
+          else {
+            j.d.tier++; j.d.stage = 1; credit(S, 'pass', 1, { d: j.d });
+            if (j.two) { // straight into the second pass, so nobody takes it in between
+              j.two = 0;
+              if (S.parts > 0) { S.parts--; j.t = j.dur; }
+              else emit('float', { x: x, y: 60, text: 'No part for ★★★', bad: 1 });
+            }
+          }
           emit('sfx', { s: 'chime' }); emit('burst', { x: x, y: 66, c: 'spark' });
         }
       });
