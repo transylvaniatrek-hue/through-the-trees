@@ -24,7 +24,7 @@ T.BENCH = { // seconds and bays by level
   hw:   [[7, 1], [5, 1], [5, 2], [3.5, 2]],
   os:   [[8, 1], [5.5, 1], [5.5, 2], [3.5, 3]]
 };
-T.SHELF = [4, 6, 8, 12];
+T.SHELF = [4, 6, 8, 12, 18];
 T.ADV = [
   { n: [6, 7],   dead: .30, mix: { c: 45, l: 55, d: 0 },  parts: 1 },
   { n: [8, 9],   dead: .25, mix: { c: 28, l: 44, d: 28 }, parts: 1 },
@@ -71,7 +71,8 @@ T.UPGRADES = [
     { k: 'shelf', name: 'Storage Shelves', base: 0, start: '4 slots', steps: [
       ['6 slots', 150, 'Room for 2 more machines.'],
       ['8 slots', 350, 'Room for 2 more machines.'],
-      ['12 slots', 750, 'A full wall of storage.']] },
+      ['12 slots', 750, 'A full wall of storage.'],
+      ['18 slots', 1400, 'A second rack by the Scrap Bin, with room for 6 more.']] },
     { k: 'table', name: 'Bulk Staging Table', base: 0, start: 'Comes with Nonprofit Coalition', steps: [
       ['5-slot table', 400, 'Allows bulk orders of 4 and 5. Used once you have Nonprofit Coalition.']] },
     { k: 'mob', name: 'Mobility Gear', base: 0, start: 'Everyday shoes', steps: [
@@ -150,12 +151,14 @@ T.BENCH_X = { wipe: 193, hw: 259, os: 325 };
 T.BAY_DX = 19;
 T.TABLE = { x: 289, y: 176 };
 T.BIN = { x: 451, y: 168 };
-T.shelfPos = function (i) { // slot 0 is bottom left, filling upward
+T.shelfPos = function (i) { // slot 0 is bottom left, filling upward; 12 and up are the floor rack
+  if (i >= 12) return { x: 365 + (i % 3) * 25, y: 187 - Math.floor((i - 12) / 3) * 26 };
   return { x: 382 + (i % 4) * 26, y: 80 - Math.floor(i / 4) * 26 };
 };
 T.stand = function (t) {
   if (t.k === 'spot') return { x: T.SPOTS[t.i], y: 116 };
   if (t.k === 'seat') return { x: T.SEATS[t.i], y: 146 };
+  if (t.k === 'shelf' && t.i >= 12) return { x: T.shelfPos(t.i).x, y: 142 };
   if (t.k === 'shelf') return { x: Math.min(462, T.shelfPos(t.i).x), y: 114 };
   if (t.k === 'bin') return { x: 446, y: 146 };
   if (t.k === 'table') return { x: T.TABLE.x, y: 152 };

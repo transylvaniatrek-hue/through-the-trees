@@ -85,7 +85,7 @@
 
   function drawShop(S, app) {
     var R = S.R, i, key = JSON.stringify(S.lv);
-    layer('back', key, function (q, p) { A.paintShop(q, S, X0, Y0, X1, Y1); ['wipe', 'hw', 'os'].forEach(function (b) { A.bench(p, S, b); }); A.shelves(p, S); A.bin(p); });
+    layer('back', key, function (q, p) { A.paintShop(q, S, X0, Y0, X1, Y1); ['wipe', 'hw', 'os'].forEach(function (b) { A.bench(p, S, b); }); A.shelves(p, S); if (T.shelfSize(S) > 12) A.rack(p); A.bin(p); });
     text('WIPE', T.BENCH_X.wipe, 98, 8, '#fff8e8'); text('HARDWARE', T.BENCH_X.hw, 98, 8, '#fff8e8'); text('OS', T.BENCH_X.os, 98, 8, '#fff8e8');
     if (R) R.donors.forEach(function (c) { person(c); });
     layer('counter', key, function (q, p) { A.counter(p, S); });
@@ -123,7 +123,7 @@
     }
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') { person(c); meter(c.p, c.x + 13, 168, 4, 26, 1); } });
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') V.bubble(c, S); });
-    text(String(S.parts), 418, 160, 14, '#fff8e8', '#3a2430'); text('PARTS', 418, 171, 8, '#fff8e8', '#3a2430'); text('SCRAP', 451, 201, 8, '#fff8e8', '#3a2430');
+    if (T.shelfSize(S) < 13) { text(String(S.parts), 418, 160, 14, '#fff8e8', '#3a2430'); text('PARTS', 418, 171, 8, '#fff8e8', '#3a2430'); } text('SCRAP', 451, 201, 8, '#fff8e8', '#3a2430');
 
     if (R && R.q.length) queue(S, R.q);
     effects(S);
@@ -253,7 +253,7 @@
   V.hit = function (S, w) {
     var x = w.x, y = w.y, i, near = function (list, d) { var b = -1, m = d; list.forEach(function (c, i) { if (Math.abs(x - c) < m) { m = Math.abs(x - c); b = i; } }); return b; };
     if (x > 361 && y < 106) {
-      var c = Math.max(0, Math.min(3, Math.floor((x - 369) / 26))), rows = Math.ceil(T.shelfSize(S) / 4), r = Math.max(0, Math.min(rows - 1, Math.floor((93 - y) / 26)));
+      var c = Math.max(0, Math.min(3, Math.floor((x - 369) / 26))), rows = Math.ceil(Math.min(12, T.shelfSize(S)) / 4), r = Math.max(0, Math.min(rows - 1, Math.floor((93 - y) / 26)));
       i = r * 4 + c; if (i >= T.shelfSize(S)) i -= 4;
       return { k: 'shelf', i: i };
     }
@@ -262,7 +262,8 @@
       if (x >= 158 && x <= 360) return { k: x < 226 ? 'wipe' : x < 292 ? 'hw' : 'os' };
     }
     if (y > 134) {
-      if (x > 396) return { k: 'bin' };
+      if (T.shelfSize(S) > 12 && x > 351 && x < 429 && y > 146) return { k: 'shelf', i: 12 + (y < 174 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((x - 352.5) / 25))) };
+      if (x > (T.shelfSize(S) > 12 ? 429 : 396)) return { k: 'bin' };
       if (x < 218) { i = near(T.SEATS, 22); return i < 0 || !S.R.clients.some(function (c) { return c.st === 'wait' && c.seat === i; }) ? null : { k: 'seat', i: i }; }
       if (T.tableSize(S) && Math.abs(x - T.TABLE.x) < T.tableSize(S) * 11.5 + 10 && y > 143) return { k: 'table' };
     }

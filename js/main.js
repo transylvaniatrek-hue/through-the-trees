@@ -8,6 +8,7 @@
   function repair(S) { // older saves gain anything added later
     var N = T.newGame(), k; for (k in N) if (!(k in S)) S[k] = N[k];
     for (k in N.lv) if (!(k in S.lv)) S.lv[k] = N.lv[k];
+    while (S.shelf.length < N.shelf.length) S.shelf.push(null);
     S.grants = S.grants.filter(function (a) { return T.G[a.id]; }); S.board = S.board.filter(function (id) { return T.G[id]; });
     return S;
   }

@@ -22,7 +22,7 @@
       grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
       stats: { delivered: 0, earned: 0, grants: 0, scrapped: 0, best: 0, bulk: 0 } };
     for (var k in T.UP) S.lv[k] = T.UP[k].base;
-    for (var i = 0; i < 12; i++) S.shelf.push(null);
+    for (var i = 0; i < 18; i++) S.shelf.push(null);
     return S;
   };
   T.freshDay1 = function (S) { // Day 0 earnings do not carry over
@@ -494,7 +494,7 @@
     var there = step(o, g.x, g.y, T.speed(S) * dt);
     S.px = o.x; S.py = o.y; S.dir = o.dir;
     if (there) {
-      S.dir = t.k === 'seat' || t.k === 'table' || t.k === 'bin' ? 'f' : 'b';
+      S.dir = t.k === 'seat' || t.k === 'table' || t.k === 'bin' || t.i >= 12 ? 'f' : 'b';
       S.moving = false; R.q.shift(); T.interact(S, t); R.pause = .12;
       emit('did', { k: t.k, i: t.i });
     }
@@ -511,8 +511,9 @@
     if (!need.length) return want;
     function add(d, fixed) { if (d) pool.push({ d: d, fixed: fixed }); }
     S.hands.forEach(function (d) { add(d, 1); }); S.table.forEach(function (d) { add(d, 1); });
-    S.shelf.forEach(function (d) { add(d); }); S.R.emp.forEach(function (e) { add(e.hold); });
-    ['wipe', 'hw'].forEach(function (k) { S[k].forEach(function (j) { if (j) add(j.d); }); });
+    // work already under way comes first, so an equal machine on the shelf never steals its place
+    S.hw.forEach(function (j) { if (j) add(j.d); }); S.R.emp.forEach(function (e) { add(e.hold); });
+    S.shelf.forEach(function (d) { add(d); }); S.wipe.forEach(function (j) { if (j) add(j.d); });
     S.os.forEach(function (j) { if (j) add(j.d, 1); });
     need.sort(function (a, b) { return T.PERSONAS[b].tier - T.PERSONAS[a].tier; });
     need.forEach(function (w) {
@@ -586,7 +587,7 @@
       if (s >= 0 && (raws < Math.max(2, T.shelfSize(S) - 2) || i < 0)) return { k: 'shelf', i: s };
       return i >= 0 ? { k: 'wipe', i: i } : null;
     }
-    if (e.k === 'hwT') { if (S.parts > 0 && T.demand(S)[d.id] && (i = freeBay(S, 'hw')) >= 0) return { k: 'hw', i: i }; }
+    if (e.k === 'hwT') { if (S.parts > 0 && e.goal > d.tier && (i = freeBay(S, 'hw')) >= 0) return { k: 'hw', i: i }; }
     if ((e.k === 'hwT' || e.k === 'osT') && d.stage === 1 && (i = freeBay(S, 'os')) >= 0) return { k: 'os', i: i };
     if (s >= 0) return { k: 'shelf', i: s };
     if (d.stage === 1 && (i = freeBay(S, 'os')) >= 0) return { k: 'os', i: i };
@@ -614,8 +615,8 @@
       var t = e.task, g = T.stand(t);
       e.moving = true;
       if (!step(e, g.x + 7, g.y + 3, T.BASE_SPEED * .8 * dt)) return;
-      e.moving = false; e.task = null; e.dir = t.k === 'bin' ? 'f' : 'b';
-      if (!e.hold) { e.hold = grab(S, t); e.wait = e.hold ? .15 : t.again ? 1 : .2; return; }
+      e.moving = false; e.task = null; e.dir = t.k === 'bin' || t.i >= 12 ? 'f' : 'b';
+      if (!e.hold) { e.goal = e.k === 'hwT' ? T.demand(S)[t.id] || 0 : 0; e.hold = grab(S, t); e.wait = e.hold ? .15 : t.again ? 1 : .2; return; }
       if (t.k === 'bin') scrap(S, e.hold);
       else if (t.k === 'shelf') { if (S.shelf[t.i]) { e.wait = .2; return; } S.shelf[t.i] = e.hold; }
       else { if (S[t.k][t.i] || (t.k === 'hw' && S.parts < 1)) { e.wait = .2; return; } putBench(S, t.k, t.i, e.hold); }

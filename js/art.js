@@ -235,9 +235,10 @@
     // back room corner
     p('#8a7460', 400, 132, 76, 58); p('#9c8570', 402, 134, 72, 54); for (i = 0; i < 6; i++) p('#8a7460', 402 + i * 13, 134, 1, 54);
     plant(p, 160, 72); if (L.out < 4) { plant(p, 232, 182, 1); }
-    plant(p, 391, 190, 1); plant(p, 226, 72);
+    if (T.shelfSize(S) < 13) plant(p, 391, 190, 1); plant(p, 226, 72);
     // bins of cables near the table
-    p('#5a3520', 355, 168, 26, 18); p('#94603c', 357, 170, 22, 14); p('#3a2430', 360, 166, 7, 6); p('#5b8fc0', 367, 165, 5, 6); p('#c65b4a', 373, 167, 4, 5); p('#7a4a2e', 357, 177, 22, 1);
+    if (T.shelfSize(S) < 13) { p('#5a3520', 355, 168, 26, 18); p('#94603c', 357, 170, 22, 14); p('#3a2430', 360, 166, 7, 6); p('#5b8fc0', 367, 165, 5, 6); p('#c65b4a', 373, 167, 4, 5); p('#7a4a2e', 357, 177, 22, 1);
+    }
     if (L.wait >= 4) { p('#5a3520', 213, 164, 14, 26); p('#94603c', 213, 164, 14, 3); p('#3a2430', 215, 154, 9, 10); p('#e0584c', 216, 156, 2, 2); p('#fff', 220, 160, 3, 4); p('#a8d8e0', 215, 170, 4, 7); p('#fff', 221, 172, 4, 5); }
     if (L.wait >= 5) { p('#3a2430', 143, 58, 11, 16); p('#5a4a5a', 144, 59, 9, 14); p('#c9a45a', 146, 61, 5, 4); p('#c9a45a', 146, 67, 5, 5); p('#3a2430', 148, 69); }
   }
@@ -268,7 +269,7 @@
     if (k === 'os' && n < 3) { p('#3a2430', x + 21, 64, 8, 10); p('#6f7b84', x + 22, 65, 6, 8); p('#4cc08a', x + 23, 67); p('#4cc08a', x + 25, 67); }
   }
   function shelves(p, S) {
-    var n = T.shelfSize(S), rows = Math.ceil(n / 4), top = 94 - rows * 26;
+    var n = Math.min(12, T.shelfSize(S)), rows = Math.ceil(n / 4), top = 94 - rows * 26;
     p('rgba(70,35,20,.25)', 366, 98, 110, 4);
     p('#5a3520', 366, top, 110, 98 - top);
     p('#7d5233', 368, top + 2, 106, 94 - top);
@@ -278,6 +279,10 @@
       if (off) { p('#5a3520', q.x - 12, q.y - 11, 24, 2); p('#5a3520', q.x - 12, q.y - 2, 24, 2); p('#7d5233', q.x - 12, q.y + 4, 24, 3); }
       p('#d0965a', q.x - 13, q.y + 10, 26, 3); p('#e6b27a', q.x - 13, q.y + 10, 26, 1);
     }
+  }
+  function rack(p) { // the free-standing rack: slots 12 to 17
+    p('rgba(70,35,20,.25)', 350, 199, 80, 4); p('#5a3520', 351, 148, 78, 52); p('#7d5233', 353, 150, 74, 48);
+    for (var i = 12; i < 18; i++) { var q = T.shelfPos(i); p('#8f6340', q.x - 12, q.y - 11, 24, 21); p('#d0965a', q.x - 13, q.y + 10, 26, 3); p('#e6b27a', q.x - 13, q.y + 10, 26, 1); }
   }
   function table(p, S) {
     var n = T.tableSize(S), w = n * 23 + 8, x = T.TABLE.x - w / 2;
@@ -294,7 +299,7 @@
   }
 
   T.art = { make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
-    paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, table: table, bin: bin, grid: grid, plant: plant };
+    paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, table: table, bin: bin, grid: grid, plant: plant };
   // an <img>-ready picture of a sprite for the page's own panels
   T.pic = function (cv, scale) { return '<img alt="" class="px" src="' + cv.toDataURL() + '" style="width:' + cv.width * scale + 'px;height:' + cv.height * scale + 'px">'; };
 })();
