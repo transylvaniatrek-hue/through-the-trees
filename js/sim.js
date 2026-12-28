@@ -1,0 +1,642 @@
+/* Game rules. No drawing and no page code here: the whole game state is one plain object,
+   so it can be saved at any moment, even mid-shift. */
+(function () {
+  var R0 = function (a, b) { return a + Math.random() * (b - a); };
+  var RI = function (a, b) { return Math.floor(R0(a, b + 1)); };
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  function weighted(m) {
+    var s = 0, k; for (k in m) s += m[k];
+    var r = Math.random() * s;
+    for (k in m) { r -= m[k]; if (r < 0) return k; }
+    return Object.keys(m)[0];
+  }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = RI(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  T.events = [];
+  function emit(t, o) { o = o || {}; o.t = t; if (T.events.length < 200) T.events.push(o); }
+  function say(S, text, bad) { emit('float', { x: S.px, y: S.py - 40, text: text, bad: bad }); if (bad) emit('sfx', { s: 'no' }); }
+
+  T.newGame = function () {
+    var S = { v: 1, day: 1, phase: 'tut', cash: 0, parts: 0, lv: {}, shelf: [], wipe: [null, null, null], hw: [null, null], os: [null, null, null],
+      table: [null, null, null, null, null], counter: [null, null, null], hands: [], px: 230, py: 128, dir: 'f',
+      grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
+      stats: { delivered: 0, earned: 0, grants: 0, scrapped: 0, best: 0, bulk: 0 } };
+    for (var k in T.UP) S.lv[k] = T.UP[k].base;
+    for (var i = 0; i < 12; i++) S.shelf.push(null);
+    return S;
+  };
+  T.freshDay1 = function (S) { // Day 0 earnings do not carry over
+    var N = T.newGame();
+    N.seen = S.seen; N.shelf[0] = T.dev(N, 'l'); N.shelf[1] = T.dev(N, 'c');
+    N.phase = 'hub'; N.tutHub = !!S.R;
+    T.rollBoard(N);
+    for (var k in S) delete S[k];
+    for (k in N) S[k] = N[k];
+  };
+
+  T.dev = function (S, type, o) {
+    var d = { id: S.nid++, y: type, dead: false, known: false, stage: 0, tier: 1 };
+    for (var k in o) d[k] = o[k];
+    return d;
+  };
+  T.shelfSize = function (S) { return T.SHELF[S.lv.shelf]; };
+  T.tableSize = function (S) { return S.lv.out < 4 ? 0 : S.lv.table ? 5 : 3; };
+  T.bays = function (S, k) { return T.BENCH[k][S.lv[k] - 1][1]; };
+  T.seats = function (S) { return S.lv.wait ? 5 : 3; };
+  T.spots = function (S) { return S.lv.wait ? 3 : 2; };
+  T.grantSlots = function (S) { return S.lv.grant >= 5 ? 3 : 2; };
+  T.grantMult = function (S) { return 1 + (S.lv.grant >= 2 ? .15 : 0) + (S.lv.grant >= 5 ? .20 : 0); };
+  T.grantPay = function (S, g) { return Math.round(g.pay * T.grantMult(S)); };
+  T.speed = function (S) {
+    var v = T.BASE_SPEED * [1, 1.2, 1.2, 1.4][S.lv.mob];
+    if (S.lv.mob < 2 && S.hands.some(function (d) { return d.y === 'd'; })) v *= .7;
+    return v;
+  };
+  var load = function (S) { return S.hands.reduce(function (n, d) { return n + T.DEVICES[d.y].hands; }, 0); };
+  var fits = function (S, d) { return load(S) + T.DEVICES[d.y].hands <= 2; };
+  var drop = function (S, d) { S.hands.splice(S.hands.indexOf(d), 1); };
+  T.accepts = function (who, d) { var p = T.PERSONAS[who]; return d.stage === 2 && p.types.indexOf(d.y) >= 0 && d.tier >= p.tier; };
+
+  /* ---------- upgrades, shop, grants ---------- */
+  T.nextStep = function (S, k) { var u = T.UP[k]; return u.steps[S.lv[k] - u.base] || null; };
+  T.buy = function (S, k) {
+    var s = T.nextStep(S, k); if (!s || S.cash < s[1]) return false;
+    S.cash -= s[1]; S.lv[k]++;
+    if (k === 'grant' && (S.lv.grant === 2 || S.lv.grant === 3)) fillBoard(S);
+    if (k === 'grant' && S.lv.grant === 4) T.rollBoard(S);
+    return true;
+  };
+  T.buyParts = function (S, n) { var c = n === 5 ? T.PACK_PRICE : T.PART_PRICE; if (S.cash < c) return false; S.cash -= c; S.parts += n; return true; };
+  T.buyBoost = function (S, k) { if (S.boost[k] || S.cash < T.BOOST_PRICE) return false; S.cash -= T.BOOST_PRICE; S.boost[k] = 1; return true; };
+
+  function eligible(S, g) {
+    var L = S.lv;
+    if (S.grants.some(function (a) { return a.id === g.id; }) || S.board.indexOf(g.id) >= 0) return false;
+    if (g.t === 2 && L.adv < 2 && L.out < 2 && L.grant < 2) return false;
+    if (g.t === 3 && L.grant < 4) return false;
+    if (g.type === 'd' && L.adv < 2) return false;
+    if (g.out && L.out < g.out) return false;
+    var who = g.who || [];
+    if (who.indexOf('job') >= 0 && L.out < 2) return false;
+    if ((who.indexOf('art') >= 0 || who.indexOf('artist') >= 0) && L.out < 3) return false;
+    if (who.length === 1 && who[0] === 'artist' && L.adv < 2) return false;
+    if (g.m === 'bulk' && L.out < 4) return false;
+    if (g.m === 'pass' && L.out < 2) return false;
+    // never offer something the doors cannot bring in
+    var perDay = T.OUT[L.out - 1].n[1] + (L.out >= 4 ? 3 : 0);
+    if ((g.m === 'deliver' || g.m === 'client') && g.n > perDay * g.days) return false;
+    if (g.m === 'deliver' && g.n > (T.ADV[L.adv - 1].n[1] * .9) * g.days) return false;
+    return true;
+  }
+  function fillBoard(S) {
+    var want = [0, 2, 3, 4, 4, 4][S.lv.grant];
+    while (S.board.length < want) {
+      var m = {}, any = false;
+      T.GRANTS.forEach(function (g) { if (eligible(S, g)) { m[g.id] = g.t === 1 ? (S.lv.grant >= 4 ? .5 : 1) : g.t === 2 ? 1.6 : 2.2; any = true; } });
+      if (!any) break;
+      S.board.push(weighted(m));
+    }
+  }
+  T.rollBoard = function (S) { S.board = []; fillBoard(S); };
+  T.reroll = function (S) { if (S.lv.grant < 3 || S.rerolled) return false; S.rerolled = true; T.rollBoard(S); return true; };
+  T.takeGrant = function (S, id) {
+    if (S.grants.length >= T.grantSlots(S) || S.board.indexOf(id) < 0) return false;
+    S.board.splice(S.board.indexOf(id), 1);
+    S.grants.push({ id: id, p: 0, left: T.G[id].days, walk: 0 });
+    return true;
+  };
+  T.dropGrant = function (S, id) { S.grants = S.grants.filter(function (a) { return a.id !== id; }); };
+  T.grantState = function (a) {
+    var g = T.G[a.id];
+    if (g.maxWalk != null && a.walk > g.maxWalk) return 'failed';
+    return a.p >= g.n ? 'done' : 'open';
+  };
+  function credit(S, m, n, o) {
+    S.grants.forEach(function (a) {
+      var g = T.G[a.id];
+      if (g.m !== m) return;
+      if (g.type && g.type !== o.d.y) return;
+      if (g.tier && o.d.tier < g.tier) return;
+      if (g.who && g.who.indexOf(o.who) < 0) return;
+      var was = a.p; a.p += n;
+      if (was < g.n && a.p >= g.n && T.grantState(a) === 'done') emit('grant', { id: a.id });
+    });
+  }
+
+  /* ---------- the day's visitors ---------- */
+  function times(n, open, rush, late) { // spread n arrivals along the pacing curve
+    var seg = [[1.5, 30, open], [30, 105, rush], [105, 111, .25], [111, 129, late]], tot = 0, out = [];
+    seg.forEach(function (s) { tot += (s[1] - s[0]) * s[2]; });
+    for (var i = 0; i < n; i++) {
+      var u = (i + R0(.15, .85)) / n * tot;
+      for (var j = 0; j < 4; j++) {
+        var w = (seg[j][1] - seg[j][0]) * seg[j][2];
+        if (u <= w || j === 3) { out.push(Math.min(129.5, seg[j][0] + u / seg[j][2])); break; }
+        u -= w;
+      }
+    }
+    return out;
+  }
+  T.plan = function (S) {
+    var A = T.ADV[S.lv.adv - 1], O = T.OUT[S.lv.out - 1], i, j;
+    var volume = S.grants.some(function (a) { var g = T.G[a.id]; return g.m === 'accept' || ((g.m === 'deliver' || g.m === 'client') && !g.who && !g.type); });
+    var nd = RI(A.n[0], A.n[1]), nc = RI(O.n[0], O.n[1]);
+    if (volume) { nd = A.n[1]; nc = O.n[1]; }
+    if (S.boost.drive) nd = Math.round(nd * 1.4);
+    if (S.boost.push) nc = Math.round(nc * 1.4);
+    var deskOK = S.lv.adv >= 2 || S.shelf.concat(S.hands).some(function (d) { return d && d.y === 'd'; });
+    var who = [], mix = {};
+    for (var k in O.mix) if (k !== 'artist' || deskOK) mix[k] = O.mix[k];
+    for (i = 0; i < nc; i++) who.push({ who: weighted(mix) });
+    var nDead = Math.floor(nd * A.dead + Math.random()), don = [];
+    for (i = 0; i < nd; i++) don.push({ y: weighted(A.mix), dead: i < nDead });
+
+    // active grants for a certain person or device always get enough visitors to be winnable
+    S.grants.forEach(function (a) {
+      var g = T.G[a.id], need = Math.ceil((g.n - a.p + 1) / a.left);
+      if (g.n <= a.p) return;
+      var types = null, ppl = g.who || g.bias || null;
+      if (g.m === 'scrap') {
+        var dead = don.filter(function (d) { return d.dead; }).length;
+        for (i = 0; i < don.length && dead < need; i++) if (!don[i].dead) { don[i].dead = true; dead++; }
+        while (dead++ < need) don.push({ y: weighted(A.mix), dead: true });
+        return;
+      }
+      if (g.type) {
+        types = g.type;
+        if (!ppl) ppl = Object.keys(mix).filter(function (w) { return T.PERSONAS[w].types.indexOf(g.type) >= 0; });
+      } else if (ppl) types = ppl.map(function (w) { return T.PERSONAS[w].types; }).join('');
+      if (!ppl) return;
+      ppl = ppl.filter(function (w) { return mix[w]; });
+      if (!ppl.length) return;
+      var have = 0;
+      who.forEach(function (w) { if (ppl.indexOf(w.who) >= 0 && have < need) { w.keep = 1; have++; } });
+      for (i = 0; i < who.length && have < need; i++) if (!who[i].keep) { who[i] = { who: pick(ppl), keep: 1 }; have++; }
+      while (have++ < need) who.push({ who: pick(ppl), keep: 1 });
+      have = 0;
+      don.forEach(function (d) { if (!d.dead && types.indexOf(d.y) >= 0 && have < need) { d.keep = 1; have++; } });
+      for (i = 0; i < don.length && have < need; i++) if (!don[i].keep && !don[i].dead) { don[i] = { y: pick(types.split('')), dead: false, keep: 1 }; have++; }
+      while (have++ < need) don.push({ y: pick(types.split('')), dead: false, keep: 1 });
+    });
+    shuffle(who); shuffle(don);
+    if (S.day === 1) { for (j = 0; don[0].dead && j < don.length; j++) if (!don[j].dead) { var t = don[0]; don[0] = don[j]; don[j] = t; } }
+    var out = [];
+    times(don.length, 1.35, 1, .9).forEach(function (t, i) { out.push({ t: i ? t : 1, k: 'donor', y: don[i].y, dead: don[i].dead }); });
+    times(who.length, .45, 1.15, 1.15).forEach(function (t, i) { out.push({ t: Math.max(t, 9), k: 'client', who: who[i].who, n: 1 }); });
+    if (S.lv.out >= 4) {
+      var bulk = S.grants.some(function (a) { return T.G[a.id].m === 'bulk'; }) ? 2 : RI(1, 2);
+      for (i = 0; i < bulk; i++) {
+        var w = weighted({ senior: 32, student: 30, job: 28, art: 5, artist: deskOK ? 5 : 0 });
+        out.push({ t: i ? R0(88, 100) : R0(14, 32), k: 'client', org: 1, who: w, n: S.lv.table && T.PERSONAS[w].tier < 3 ? RI(3, 5) : 3 });
+      }
+    }
+    return out.sort(function (a, b) { return a.t - b.t; });
+  };
+
+  T.startShift = function (S) {
+    S.phase = 'shift'; S.receipt = null;
+    S.px = 230; S.py = 128;
+    S.R = { time: 0, donors: [], clients: [], sched: T.plan(S), hold: [], q: [], pause: 0, emp: [], n: 1,
+      delivered: 0, stipends: 0, bonus: 0, walkD: 0, walkC: 0, accepted: 0, scrapped: 0, away: 0, served: 0, bulk: 0, partsGot: 0, types: { c: 0, l: 0, d: 0 } };
+    [['clerk', 150], ['wipeT', 193], ['hwT', 259], ['osT', 325]].forEach(function (e) {
+      if (S.lv[e[0]]) S.R.emp.push({ k: e[0], x: e[1], y: 126, home: e[1], hold: null, task: null, wait: 1, dir: 'f' });
+    });
+    S.boost = {};
+  };
+
+  T.endShift = function (S) {
+    var R = S.R, res = [], paid = 0;
+    // whatever the team is carrying is put down safely
+    R.emp.forEach(function (e) {
+      if (!e.hold) return;
+      var i = freeShelf(S);
+      if (i >= 0) S.shelf[i] = e.hold;
+      else { for (i = 0; i < 3 && S.counter[i]; i++); if (i < 3) S.counter[i] = e.hold; else (S.spill = S.spill || []).push(e.hold); }
+      e.hold = null;
+    });
+    // tidy the counter overnight so leftovers never block tomorrow's donors
+    for (var c = 0; c < 3; c++) { var f = S.counter[c] ? freeShelf(S) : -1; if (f >= 0) { S.shelf[f] = S.counter[c]; S.counter[c] = null; } }
+    S.grants = S.grants.filter(function (a) {
+      var g = T.G[a.id], st = T.grantState(a), pay = 0;
+      a.left--;
+      if (st === 'done') { pay = T.grantPay(S, g); paid += pay; S.stats.grants++; }
+      else if (st === 'open' && a.left <= 0) st = 'expired';
+      res.push({ id: a.id, p: a.p, st: st, pay: pay, left: a.left });
+      return st === 'open';
+    });
+    S.cash += paid;
+    S.stats.earned += R.stipends + R.bonus + paid;
+    S.stats.best = Math.max(S.stats.best, R.stipends + R.bonus);
+    S.receipt = { day: S.day, delivered: R.delivered, types: R.types, stipends: R.stipends, bonus: R.bonus, grants: res, paid: paid,
+      walkD: R.walkD, walkC: R.walkC, away: R.away, scrapped: R.scrapped, bulk: R.bulk };
+    S.R = null; S.phase = 'receipt'; S.day++;
+    S.rerolled = false; T.rollBoard(S);
+  };
+
+  /* ---------- helpers for places ---------- */
+  function freeShelf(S) { for (var i = 0; i < T.shelfSize(S); i++) if (!S.shelf[i]) return i; return -1; }
+  function countFree(S) { var n = 0; for (var i = 0; i < T.shelfSize(S); i++) if (!S.shelf[i]) n++; return n; }
+  function freeBay(S, k) { for (var i = 0; i < T.bays(S, k); i++) if (!S[k][i]) return i; return -1; }
+  function jobDone(j) { return j && j.t <= 0; }
+  T.jobDone = jobDone;
+  function canBench(S, k, d) {
+    if (k === 'wipe') return d.stage === 0 && !d.known;
+    if (k === 'os') return d.stage === 1;
+    return d.stage >= 1 && d.tier < T.DEVICES[d.y].maxTier; // a finished machine may go back; it needs its OS again after
+  }
+  function putBench(S, k, i, d) {
+    var dur = (S.R && S.R.tut ? 2.6 : T.BENCH[k][S.lv[k] - 1][0]) * T.DEVICES[d.y].mod;
+    if (k === 'hw') S.parts--;
+    S[k][i] = { d: d, t: dur, dur: dur };
+    emit('sfx', { s: 'put' });
+  }
+  function scrap(S, d, x) {
+    var n = d.dead ? T.ADV[S.lv.adv - 1].parts : 1;
+    S.parts += n; S.R.partsGot += n;
+    if (d.dead) { S.R.scrapped++; S.stats.scrapped++; credit(S, 'scrap', 1, { d: d }); }
+    emit('sfx', { s: 'scrap' }); emit('float', { x: T.BIN.x, y: 140, text: '+' + n + (n > 1 ? ' parts' : ' part') }); emit('burst', { x: T.BIN.x, y: 158, c: 'part' });
+  }
+  function clientAt(S, i) { return S.R.clients.filter(function (c) { return c.st === 'wait' && c.seat === i; })[0]; }
+  function donorAt(S, i) { return S.R.donors.filter(function (c) { return c.st === 'wait' && c.spot === i; })[0]; }
+  T.org = function (S) { return S.R && S.R.clients.filter(function (c) { return c.st === 'wait' && c.org; })[0]; };
+  T.staged = function (S, c) {
+    var a = [];
+    for (var i = 0; i < 5; i++) if (S.table[i] && a.length < c.n && T.accepts(c.who, S.table[i])) a.push(i);
+    return a;
+  };
+
+  function pay(S, who, d) { return T.PAY[T.PERSONAS[who].tier][d.y]; }
+  function handed(S, c, d) {
+    S.R.delivered++; S.stats.delivered++; S.R.types[d.y]++;
+    credit(S, 'deliver', 1, { d: d, who: c.who });
+    return pay(S, c.who, d);
+  }
+  function serve(S, c, list, x, y) {
+    var sum = 0;
+    list.forEach(function (d) { sum += handed(S, c, d); });
+    var bonus = c.org ? 25 * list.length : 0;
+    S.R.stipends += sum; S.R.bonus += bonus; S.cash += sum + bonus;
+    S.R.served++; credit(S, 'client', 1, {});
+    if (c.org) { S.R.bulk++; S.stats.bulk++; credit(S, 'bulk', 1, {}); }
+    leave(c, 'happy'); c.got = list[0];
+    emit('sfx', { s: c.org ? 'bulk' : 'cash' });
+    emit('float', { x: x, y: y, text: '+$' + (sum + bonus), gold: 1 });
+    emit('burst', { x: x, y: y + 12, c: 'spark' });
+    emit('cheer', {});
+  }
+  function leave(c, mood) {
+    c.st = 'out'; c.mood = mood;
+    c.path = c.k === 'donor' ? [[T.DOOR.x, 84], [T.DOOR.x, T.DOOR.y]] : [[c.x, 190], [T.DOOR.x - 6, 170], [T.DOOR.x, T.DOOR.y]];
+  }
+  function takeDonation(S, c) {
+    var d = c.dev; c.dev = null; S.R.accepted++; credit(S, 'accept', 1, {});
+    leave(c, 'happy'); emit('sfx', { s: 'pick' });
+    return d;
+  }
+
+  /* ---------- what a tap does when you arrive ---------- */
+  T.interact = function (S, t) {
+    var R = S.R, H = S.hands, d, i, c;
+    if (t.k === 'spot') {
+      if (t.i >= T.spots(S)) return;
+      if ((c = donorAt(S, t.i))) {
+        if (!fits(S, c.dev)) return say(S, 'Hands full', 1);
+        H.push(takeDonation(S, c)); return;
+      }
+      if ((d = S.counter[t.i])) {
+        if (fits(S, d)) { H.push(d); S.counter[t.i] = null; return emit('sfx', { s: 'pick' }); }
+        if (H.length === 1) { S.counter[t.i] = H[0]; S.hands = [d]; return emit('sfx', { s: 'put' }); }
+        return say(S, 'Hands full', 1);
+      }
+      if (H.length && !R.donors.some(function (o) { return o.spot === t.i && o.st !== 'out'; })) { S.counter[t.i] = H.shift(); return emit('sfx', { s: 'put' }); }
+      return;
+    }
+    if (t.k === 'shelf') {
+      if (t.i >= T.shelfSize(S)) return;
+      d = S.shelf[t.i];
+      if (!d) { if (H.length) { S.shelf[t.i] = H.shift(); emit('sfx', { s: 'put' }); } return; }
+      if (fits(S, d)) { H.push(d); S.shelf[t.i] = null; return emit('sfx', { s: 'pick' }); }
+      if (T.DEVICES[d.y].hands === 2 && H.length === 2) { // both laptops go down for one desktop
+        i = freeShelf(S); if (i < 0) return say(S, 'Shelves full', 1);
+        S.shelf[i] = H.pop();
+      }
+      S.shelf[t.i] = H.shift(); H.push(d);
+      return emit('sfx', { s: 'put' });
+    }
+    if (t.k === 'bin') {
+      var dead = H.filter(function (d) { return d.known; });
+      if (dead.length) { dead.forEach(function (d) { drop(S, d); scrap(S, d); }); R.sure = 0; return; }
+      if (!H.length) return say(S, 'Nothing to scrap');
+      if (R.sure === H[0].id) { d = H.shift(); d.known = d.dead; scrap(S, d); R.sure = 0; return; }
+      R.sure = H[0].id; return say(S, 'Still good! Tap again to scrap', 1);
+    }
+    if (t.k === 'table') {
+      if (!T.tableSize(S)) return;
+      var o = T.org(S), full = o && T.staged(S, o).length >= o.n, did = false;
+      if (o && !full) {
+        H.slice().forEach(function (d) {
+          i = slot(S); if (i >= 0 && T.accepts(o.who, d) && T.staged(S, o).length < o.n) { S.table[i] = d; drop(S, d); did = true; }
+        });
+        if (!did && H.length && slot(S) < 0) return say(S, 'Table full', 1);
+        if (T.staged(S, o).length >= o.n) { emit('sfx', { s: 'ready' }); return; }
+        if (did) return emit('sfx', { s: 'put' });
+        if (H.some(function (d) { return !T.accepts(o.who, d); })) return say(S, needText(o), 1);
+      }
+      if (full) return handBulk(S, o);
+      if (!o) H.slice().forEach(function (d) { i = slot(S); if (i >= 0 && d.stage === 2) { S.table[i] = d; drop(S, d); did = true; } });
+      if (did) return emit('sfx', { s: 'put' });
+      if (H.length && H[0].stage < 2) return say(S, 'Finished machines only', 1);
+      for (i = 4; i >= 0; i--) {
+        d = S.table[i];
+        if (d && fits(S, d) && !(o && T.accepts(o.who, d))) { H.push(d); S.table[i] = null; did = true; }
+      }
+      if (did) return emit('sfx', { s: 'pick' });
+      if (o) say(S, needText(o));
+      return;
+    }
+    if (t.k === 'seat') {
+      if (!(c = clientAt(S, t.i))) return;
+      if (c.org) {
+        if (T.staged(S, c).length >= c.n) return handBulk(S, c);
+        return say(S, 'Fill the table: ' + T.staged(S, c).length + '/' + c.n, 1);
+      }
+      var ok = H.filter(function (d) { return T.accepts(c.who, d); }).sort(function (a, b) { return a.tier - b.tier; });
+      if (!ok.length) return say(S, needText(c), 1);
+      drop(S, ok[0]);
+      return serve(S, c, [ok[0]], c.x, 150);
+    }
+    bench(S, t.k);
+  };
+  function slot(S) { for (var i = 0; i < T.tableSize(S); i++) if (!S.table[i]) return i; return -1; }
+  function needText(c) { var p = T.PERSONAS[c.who]; return 'Needs ' + '★★★'.slice(0, p.tier) + (p.types === 'cld' ? ' any' : ' ' + p.types.split('').map(function (y) { return T.DEVICES[y].name; }).join('/')); }
+  function handBulk(S, o) {
+    var list = T.staged(S, o).map(function (i) { var d = S.table[i]; S.table[i] = null; return d; });
+    serve(S, o, list, T.TABLE.x, 146);
+  }
+  function bench(S, k) {
+    var H = S.hands, B = S[k], n = T.bays(S, k), did = false, i, j, max = k === 'hw' ? 1 : 9, used = 0;
+    var mine = H.filter(function (d) { return canBench(S, k, d); });
+    if (k === 'hw') mine.sort(function (a, b) { return a.stage - b.stage; });
+    if (mine.length && k === 'hw' && S.parts < 1) {
+      if (!B.some(jobDone)) return say(S, 'No parts left', 1);
+      mine = [];
+    }
+    while (mine.length && used < max && (i = freeBay(S, k)) >= 0) { j = mine.shift(); drop(S, j); putBench(S, k, i, j); did = true; used++; }
+    if (mine.length && used < max) // swap with a finished machine
+      for (i = 0; i < n && mine.length && used < max; i++) if (jobDone(B[i])) {
+        var out = B[i].d, inn = mine[0];
+        if (load(S) - T.DEVICES[inn.y].hands + T.DEVICES[out.y].hands > 2) continue;
+        mine.shift(); drop(S, inn); H.push(out); putBench(S, k, i, inn); did = true; used++;
+      }
+    for (i = 0; i < n; i++) if (jobDone(B[i]) && fits(S, B[i].d)) { H.push(B[i].d); B[i] = null; did = true; emit('sfx', { s: 'pick' }); }
+    if (did) return;
+    if (B.some(jobDone)) return say(S, 'Hands full', 1);
+    if (H.length) {
+      if (mine.length) return say(S, 'Bench is busy', 1);
+      var d = H[0];
+      return say(S, d.known ? 'Dead. Take it to scrap' : k === 'wipe' ? 'Already wiped' : d.stage === 0 ? 'Wipe it first' : k === 'hw' ? (d.y === 'c' ? 'Chromebooks can’t upgrade' : 'Fully upgraded') : 'Already finished', 1);
+    }
+  }
+
+  T.tap = function (S, t) {
+    var R = S.R; if (!R) return;
+    if (R.q.length >= 8) return emit('sfx', { s: 'no' });
+    R.q.push(t); emit('sfx', { s: 'tap' });
+  };
+  T.clearQueue = function (S) { if (S.R && S.R.q.length) { S.R.q = []; emit('sfx', { s: 'clear' }); } };
+
+  /* ---------- the clock ---------- */
+  function step(o, x, y, v) { // move toward a point; true on arrival
+    var dx = x - o.x, dy = y - o.y, l = Math.hypot(dx, dy);
+    if (l <= v) { o.x = x; o.y = y; return true; }
+    o.x += dx / l * v; o.y += dy / l * v;
+    o.dir = Math.abs(dx) > Math.abs(dy) * .8 ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'f' : 'b';
+    return false;
+  }
+
+  function admit(S, e) {
+    var R = S.R, i;
+    if (e.k === 'donor') {
+      for (i = 0; i < T.spots(S); i++) if (!S.counter[i] && !R.donors.some(function (c) { return c.spot === i && c.st !== 'out'; })) break;
+      if (i >= T.spots(S)) return false;
+      var d = T.dev(S, e.y, { dead: !!e.dead });
+      if (S.lv.scan && d.dead) d.known = true;
+      R.donors.push({ id: R.n++, k: 'donor', look: RI(0, 999), spot: i, dev: d, st: 'in', x: T.DOOR.x, y: T.DOOR.y, path: [[T.DOOR.x, 84], [T.SPOTS[i], 88]], p: 1, max: T.DONOR_PATIENCE * T.WAIT[S.lv.wait].bonus });
+    } else {
+      if (e.org && R.clients.some(function (c) { return c.org && c.st !== 'out'; })) return false;
+      var order = [1, 0, 2, 3, 4];
+      for (i = 0; i < T.seats(S); i++) if (!R.clients.some(function (c) { return c.seat === order[i] && c.st !== 'out'; })) break;
+      if (i >= T.seats(S)) return false;
+      i = order[i];
+      R.clients.push({ id: R.n++, k: 'client', look: RI(0, 999), seat: i, who: e.who, org: e.org ? 1 : 0, n: e.n, st: 'in', x: T.DOOR.x, y: T.DOOR.y,
+        path: [[T.DOOR.x - 6, 160], [T.SEATS[i], 190], [T.SEATS[i], 200]], p: 1, max: (e.org ? T.ORG_PATIENCE : T.PERSONAS[e.who].patience) * T.WAIT[S.lv.wait].bonus });
+    }
+    emit('sfx', { s: 'bell' });
+    return true;
+  }
+  T.admit = admit;
+
+  function people(S, list, dt) {
+    var R = S.R, W = T.WAIT[S.lv.wait];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var c = list[i];
+      if (c.st === 'in' || c.st === 'out') {
+        var w = c.path[0];
+        if (step(c, w[0], w[1], (c.st === 'out' ? 120 : 105) * dt)) {
+          c.path.shift();
+          if (!c.path.length) { if (c.st === 'out') list.splice(i, 1); else { c.st = 'wait'; c.dir = 'f'; c.sip = 15; } }
+        }
+        continue;
+      }
+      if (R.tut) continue;
+      var was = c.p;
+      c.p -= dt * W.drain / c.max;
+      if (W.sip && (c.sip -= dt) <= 0) { c.sip = 15; if (c.p < .95) { c.p = Math.min(1, c.p + W.sip); emit('sip', { x: c.x, y: c.k === 'donor' ? 50 : 160 }); } }
+      if (was >= .2 && c.p < .2) emit('low', {});
+      if (c.p <= 0) {
+        if (c.k === 'donor') R.walkD++; else R.walkC++;
+        S.grants.forEach(function (a) { var g = T.G[a.id]; if (g.maxWalk != null && (!g.donorOnly || c.k === 'donor')) a.walk++; });
+        leave(c, 'angry'); emit('sfx', { s: 'sigh' });
+        emit('float', { x: c.x, y: c.k === 'donor' ? 46 : 150, text: 'Walked out', bad: 1 });
+      }
+    }
+  }
+
+  function benches(S, dt) {
+    ['wipe', 'hw', 'os'].forEach(function (k) {
+      S[k].forEach(function (j, i) {
+        if (!j || j.t <= 0) return;
+        j.t -= dt;
+        var x = T.bayX(S, k, i);
+        if (k === 'wipe' && j.d.dead && j.t <= j.dur / 2) {
+          j.t = 0; j.d.known = true;
+          emit('sfx', { s: 'buzz' }); emit('dead', { x: x, y: 62 });
+          return;
+        }
+        if (j.t <= 0) {
+          j.t = 0;
+          if (k === 'wipe') j.d.stage = 1;
+          else if (k === 'os') j.d.stage = 2;
+          else { j.d.tier++; j.d.stage = 1; credit(S, 'pass', 1, { d: j.d }); }
+          emit('sfx', { s: 'chime' }); emit('burst', { x: x, y: 66, c: 'spark' });
+        }
+      });
+    });
+  }
+  T.bayX = function (S, k, i) { return T.BENCH_X[k] + (i - (T.bays(S, k) - 1) / 2) * T.BAY_DX; };
+
+  function player(S, dt) {
+    var R = S.R;
+    if (R.pause > 0) { R.pause -= dt; return; }
+    var t = R.q[0]; S.moving = !!t;
+    if (!t) return;
+    var g = T.stand(t), o = { x: S.px, y: S.py, dir: S.dir };
+    var there = step(o, g.x, g.y, T.speed(S) * dt);
+    S.px = o.x; S.py = o.y; S.dir = o.dir;
+    if (there) {
+      S.dir = t.k === 'seat' || t.k === 'table' || t.k === 'bin' ? 'f' : 'b';
+      S.moving = false; R.q.shift(); T.interact(S, t); R.pause = .12;
+      emit('did', { k: t.k, i: t.i });
+    }
+  }
+
+  /* ---------- the team ---------- */
+  // Which wiped machines should be upgraded for people waiting right now: {deviceId: targetTier}
+  T.demand = function (S) {
+    var need = [], pool = [], want = {}, used = {};
+    S.R.clients.forEach(function (c) {
+      if (c.st !== 'wait' || T.PERSONAS[c.who].tier < 2) return;
+      for (var i = 0; i < c.n; i++) need.push(c.who);
+    });
+    if (!need.length) return want;
+    function add(d, fixed) { if (d) pool.push({ d: d, fixed: fixed }); }
+    S.hands.forEach(function (d) { add(d, 1); }); S.table.forEach(function (d) { add(d, 1); });
+    S.shelf.forEach(function (d) { add(d); }); S.R.emp.forEach(function (e) { add(e.hold); });
+    ['wipe', 'hw'].forEach(function (k) { S[k].forEach(function (j) { if (j) add(j.d); }); });
+    S.os.forEach(function (j) { if (j) add(j.d, 1); });
+    need.sort(function (a, b) { return T.PERSONAS[b].tier - T.PERSONAS[a].tier; });
+    need.forEach(function (w) {
+      var p = T.PERSONAS[w], best = null;
+      pool.forEach(function (o) {
+        var d = o.d; if (used[d.id] || d.stage < 1 || p.types.indexOf(d.y) < 0) return;
+        if (d.tier < p.tier && o.fixed) return;
+        if (!best || (d.tier >= p.tier) > (best.tier >= p.tier) || (d.tier < p.tier && best.tier < p.tier && (d.tier > best.tier || (d.tier === best.tier && d.stage < best.stage)))) best = d;
+      });
+      if (best) { used[best.id] = 1; if (best.tier < p.tier) want[best.id] = p.tier; }
+    });
+    return want;
+  };
+
+  function source(S, e) { // what this teammate should pick up next
+    var R = S.R, busy = {}, i, j, d, free = countFree(S), size = T.shelfSize(S);
+    R.emp.forEach(function (o) { if (o !== e && o.task && o.task.id) busy[o.task.id] = 1; });
+    var ok = function (d) { return d && !busy[d.id]; };
+    var raws = S.shelf.filter(function (d) { return d && d.stage === 0; }).length;
+    if (e.k === 'clerk') {
+      var room = (free > 0 && raws < Math.max(2, size - 2)) || freeBay(S, 'wipe') >= 0;
+      var ds = R.donors.filter(function (c) { return c.st === 'wait' && ok(c.dev) && (room || c.dev.known); }).sort(function (a, b) { return a.p - b.p; });
+      if (ds.length) return { k: 'spot', i: ds[0].spot, id: ds[0].dev.id };
+      for (i = 0; i < 3; i++) if (ok(S.counter[i]) && S.counter[i].stage === 0 && (room || S.counter[i].known)) return { k: 'spot', i: i, id: S.counter[i].id };
+      return null;
+    }
+    if (e.k === 'wipeT') {
+      for (i = 0; i < 3; i++) if ((j = S.wipe[i]) && jobDone(j) && ok(j.d) && j.d.known) return { k: 'wipe', i: i, id: j.d.id };
+      for (i = 0; i < size; i++) if (ok(S.shelf[i]) && S.shelf[i].known) return { k: 'shelf', i: i, id: S.shelf[i].id };
+      if (free > 0) for (i = 0; i < 3; i++) if ((j = S.wipe[i]) && jobDone(j) && ok(j.d)) return { k: 'wipe', i: i, id: j.d.id };
+      if (freeBay(S, 'wipe') >= 0) {
+        for (i = 0; i < size; i++) if (ok(S.shelf[i]) && S.shelf[i].stage === 0) return { k: 'shelf', i: i, id: S.shelf[i].id };
+        for (i = 0; i < 3; i++) if (ok(S.counter[i]) && S.counter[i].stage === 0) return { k: 'spot', i: i, id: S.counter[i].id };
+        if (!S.lv.clerk && free === 0) { d = R.donors.filter(function (c) { return c.st === 'wait' && ok(c.dev); })[0]; if (d) return { k: 'spot', i: d.spot, id: d.dev.id }; }
+      }
+      return null;
+    }
+    var want = T.demand(S);
+    if (e.k === 'hwT') {
+      for (i = 0; i < 2; i++) if ((j = S.hw[i]) && jobDone(j) && ok(j.d)) {
+        if (want[j.d.id] > j.d.tier && S.parts > 0) return { k: 'hw', i: i, id: j.d.id, again: 1 };
+        if (free > 0 || freeBay(S, 'os') >= 0) return { k: 'hw', i: i, id: j.d.id };
+      }
+      if (S.parts > 0 && freeBay(S, 'hw') >= 0) {
+        for (i = 0; i < size; i++) if (ok(S.shelf[i]) && want[S.shelf[i].id]) return { k: 'shelf', i: i, id: S.shelf[i].id };
+        for (i = 0; i < 3; i++) if ((j = S.wipe[i]) && jobDone(j) && ok(j.d) && want[j.d.id]) return { k: 'wipe', i: i, id: j.d.id };
+      }
+      return null;
+    }
+    // OS tech
+    if (free > 0) for (i = 0; i < 3; i++) if ((j = S.os[i]) && jobDone(j) && ok(j.d)) return { k: 'os', i: i, id: j.d.id };
+    if (freeBay(S, 'os') >= 0) {
+      var c = [], spare = { l: S.lv.out >= 2 ? 1 : 0, d: S.lv.out >= 2 && S.lv.adv >= 2 ? 1 : 0, c: 0 };
+      if (free === 0) spare = { l: 0, d: 0, c: 0 };
+      for (i = 0; i < size; i++) if (ok(S.shelf[i]) && S.shelf[i].stage === 1) c.push({ k: 'shelf', i: i, id: S.shelf[i].id, d: S.shelf[i] });
+      ['hw', 'wipe'].forEach(function (k) { S[k].forEach(function (j, i) { if (jobDone(j) && ok(j.d) && j.d.stage === 1) c.push({ k: k, i: i, id: j.d.id, d: j.d }); }); });
+      // keep a laptop and a desktop un-installed so there is something to upgrade
+      c = c.filter(function (o) { if (want[o.id] && S.parts > 0) return false; if (o.d.tier === 1 && spare[o.d.y] > 0) { spare[o.d.y]--; return false; } return true; });
+      c.sort(function (a, b) { return b.d.tier - a.d.tier; });
+      if (c[0]) return { k: c[0].k, i: c[0].i, id: c[0].id };
+    }
+    return null;
+  }
+  function dest(S, e) { // where the machine in hand goes
+    var d = e.hold, s = freeShelf(S), i;
+    if (d.known) return { k: 'bin' };
+    if (e.k === 'clerk' || (e.k === 'wipeT' && d.stage === 0)) {
+      i = freeBay(S, 'wipe');
+      var raws = S.shelf.filter(function (d) { return d && d.stage === 0; }).length;
+      if (e.k === 'wipeT' && i >= 0) return { k: 'wipe', i: i };
+      if (s >= 0 && (raws < Math.max(2, T.shelfSize(S) - 2) || i < 0)) return { k: 'shelf', i: s };
+      return i >= 0 ? { k: 'wipe', i: i } : null;
+    }
+    if (e.k === 'hwT') { if (S.parts > 0 && T.demand(S)[d.id] && (i = freeBay(S, 'hw')) >= 0) return { k: 'hw', i: i }; }
+    if ((e.k === 'hwT' || e.k === 'osT') && d.stage === 1 && (i = freeBay(S, 'os')) >= 0) return { k: 'os', i: i };
+    if (s >= 0) return { k: 'shelf', i: s };
+    if (d.stage === 1 && (i = freeBay(S, 'os')) >= 0) return { k: 'os', i: i };
+    return null;
+  }
+  function grab(S, t) {
+    var c, d, j;
+    if (t.k === 'spot') {
+      if ((c = donorAt(S, t.i)) && c.dev.id === t.id) return takeDonation(S, c);
+      if ((d = S.counter[t.i]) && d.id === t.id) { S.counter[t.i] = null; return d; }
+    } else if (t.k === 'shelf') { if ((d = S.shelf[t.i]) && d.id === t.id) { S.shelf[t.i] = null; return d; } }
+    else if ((j = S[t.k][t.i]) && jobDone(j) && j.d.id === t.id) {
+      if (t.again) { if (S.parts > 0) putBench(S, t.k, t.i, j.d); return null; }
+      S[t.k][t.i] = null; return j.d;
+    }
+    return null;
+  }
+  function team(S, dt) {
+    S.R.emp.forEach(function (e) {
+      if (e.wait > 0) { e.wait -= dt; e.moving = false; return; }
+      if (!e.task) {
+        e.task = e.hold ? dest(S, e) : source(S, e);
+        if (!e.task) { e.moving = !step(e, e.home, 126, T.BASE_SPEED * .8 * dt); if (!e.moving) { e.dir = 'f'; e.wait = .25; } return; }
+      }
+      var t = e.task, g = T.stand(t);
+      e.moving = true;
+      if (!step(e, g.x + 7, g.y + 3, T.BASE_SPEED * .8 * dt)) return;
+      e.moving = false; e.task = null; e.dir = t.k === 'bin' ? 'f' : 'b';
+      if (!e.hold) { e.hold = grab(S, t); e.wait = e.hold ? .15 : t.again ? 1 : .2; return; }
+      if (t.k === 'bin') scrap(S, e.hold);
+      else if (t.k === 'shelf') { if (S.shelf[t.i]) { e.wait = .2; return; } S.shelf[t.i] = e.hold; }
+      else { if (S[t.k][t.i] || (t.k === 'hw' && S.parts < 1)) { e.wait = .2; return; } putBench(S, t.k, t.i, e.hold); }
+      e.hold = null; e.wait = 1;
+    });
+  }
+
+  T.update = function (S, dt) {
+    var R = S.R; if (!R) return;
+    if (!R.tut) {
+      var before = R.time; R.time += dt;
+      while (R.sched.length && R.sched[0].t <= R.time) { var e = R.sched.shift(); e.till = R.time + 10; R.hold.push(e); }
+      R.hold = R.hold.filter(function (e) { // a full room: wait outside a little, then give up
+        if (admit(S, e)) return false;
+        if (R.time < e.till && R.time < T.DOORS_CLOSE) return true;
+        R.away++; return false;
+      });
+      if (before < T.DOORS_CLOSE && R.time >= T.DOORS_CLOSE) emit('closing', {});
+      if (S.spill && S.spill.length) { var f = freeShelf(S); if (f >= 0) { S.shelf[f] = S.spill.shift(); } }
+    }
+    player(S, dt); team(S, dt); benches(S, dt); people(S, R.donors, dt); people(S, R.clients, dt);
+    if (!R.tut && R.time >= T.SHIFT) { T.endShift(S); emit('end', {}); }
+  };
+})();

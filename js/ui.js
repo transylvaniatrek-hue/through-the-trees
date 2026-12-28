@@ -1,0 +1,181 @@
+/* The page's own panels: HUD, title, receipt, workshop hub, dialogs. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, A = T.art, app, U = T.ui = {};
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var stars = function (n) { return '<span class="stars">' + '★★★'.slice(0, n) + '<i>' + '★★★'.slice(n) + '</i></span>'; };
+  U.money = money; U.tab = 'grants';
+  U.init = function (a) { app = a; };
+  U.show = function (id) { ['title', 'hud', 'hub', 'receipt'].forEach(function (k) { $(k).hidden = id.indexOf(k) < 0; }); };
+
+  /* HUD: only touch the page when something changed */
+  var last = {};
+  function set(id, v, html) { if (last[id] !== v) { last[id] = v; if (html) $(id).innerHTML = v; else $(id).textContent = v; } }
+  U.hud = function () {
+    var S = app.S, R = S.R; if (!R) return;
+    var left = Math.max(0, Math.ceil(T.SHIFT - R.time));
+    set('h-day', R.tut ? 'Practice' : 'Day ' + S.day);
+    set('h-clock', R.tut ? 'no rush' : Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2));
+    $('h-clock').classList.toggle('late', !R.tut && left <= 20);
+    set('h-cash', money(S.cash)); set('h-parts', String(S.parts));
+    set('h-pills', S.grants.map(function (a) {
+      var g = T.G[a.id], st = T.grantState(a);
+      return '<button class="pill ' + st + '" data-peek="' + g.id + '">' + (st === 'done' ? '✓ ' : '') + g.tag + ' ' + Math.min(a.p, g.n) + '/' + g.n + '</button>';
+    }).join(''), 1);
+  };
+  U.sound = function () { $('h-mute').classList.toggle('off', T.muted); $('h-mute').setAttribute('aria-label', T.muted ? 'Turn sound on' : 'Turn sound off'); };
+  U.coach = function (html) { $('coach').hidden = !html; $('coach-text').innerHTML = html || ''; U.fit(); };
+  U.fit = function () { // keep the tutorial strip above the benches, whatever the text size
+    var c = $('coach'), t = $('coach-text'), px = 17; if (c.hidden) return;
+    t.style.fontSize = '';
+    while (px > 11 && c.offsetTop + c.offsetHeight > T.view.oy + 43 * T.view.s) t.style.fontSize = 'calc(' + (--px) + 'px*var(--fz))';
+  };
+  function shrink(e, room) { e.style.transform = ''; var h = e.scrollHeight + 6; e.style.maxHeight = 'none'; if (h > room) e.style.transform = 'scale(' + room / h + ')'; }
+
+  /* dialogs */
+  U.modal = function (html, buttons, cls) {
+    $('modal').hidden = false; $('modal').className = cls || '';
+    $('modal-body').innerHTML = html;
+    var row = $('modal-row'); row.innerHTML = '';
+    (buttons || []).forEach(function (b, i) {
+      var e = document.createElement('button'); e.className = b.cls || (i === 0 ? 'go' : 'quiet'); e.textContent = b.t;
+      e.onclick = function () { T.sfx('tap'); if (b.keep) return b.f(e); U.close(); if (b.f) b.f(); };
+      row.appendChild(e);
+    });
+    if (row.firstChild) row.firstChild.focus({ preventScroll: true });
+  };
+  U.close = function () { $('modal').hidden = true; };
+  U.open = function () { return !$('modal').hidden; };
+
+  function devPic(d, k) {
+    var c = A.make(28, 26), g = c.getContext('2d'); g.drawImage(A.device(d), 1, 3); g.drawImage(A.badge(d.known ? 'x' : d.stage), 16, 0);
+    if (d.stage) for (var i = 0; i < d.tier; i++) g.drawImage(A.star(1), 1 + i * 6, 18);
+    return T.pic(c, k || 2);
+  }
+  U.card = function (c) {
+    var p = T.PERSONAS[c.who];
+    $('ref').hidden = false;
+    $('ref-in').innerHTML = '<div class="ref-top">' + T.pic(A.person(c.k + c.who + c.look + (c.org || ''), A.visitor(c), 'f', 'stand', 0, 'happy'), 2.6) +
+      '<div><h2>' + (c.org ? 'Community Org' : p.name) + '</h2><p>' + (c.org ? 'A bulk order: <b>' + c.n + ' machines</b> for ' + { senior: 'neighbors', student: 'students', job: 'job seekers', art: 'art students', artist: 'digital artists' }[c.who] + '. Gather them on the table.' : '“' + p.say + '”') + '</p></div></div>' +
+      '<div class="ref-dev">' + ['c', 'l', 'd'].map(function (y) { var ok = p.types.indexOf(y) >= 0; return '<div class="' + (ok ? 'yes' : 'no') + '">' + T.pic(A.device({ y: y, stage: 2, tier: 1 }), 2) + '<b>' + T.DEVICES[y].name + '</b><span>' + (ok ? money(T.PAY[p.tier][y]) : 'No') + '</span></div>'; }).join('') + '</div>' +
+      '<p class="need">' + stars(p.tier) + (p.tier < 3 ? ' or better' : ' required') + '</p>';
+    shrink($('ref-in'), T.view.H - 14);
+  };
+  U.hideCard = function () { $('ref').hidden = true; };
+
+  U.peek = function (id) {
+    var g = T.G[id], a = app.S.grants.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    U.modal('<h2>' + g.name + '</h2><p>' + g.desc + '.</p>' + bar(a) + '<p class="small">' + days(a.left) + ' · pays ' + money(T.grantPay(app.S, g)) + '</p>', [{ t: 'Back to work' }]);
+  };
+  function days(n) { return n === 1 ? 'Last day' : n + ' days left'; }
+  function bar(a) {
+    var g = T.G[a.id], st = T.grantState(a);
+    return '<div class="bar ' + st + '"><i style="width:' + Math.min(100, a.p / g.n * 100) + '%"></i><span>' + (st === 'failed' ? 'Missed: someone walked out' : Math.min(a.p, g.n) + ' of ' + g.n) + '</span></div>';
+  }
+
+  /* title */
+  U.title = function (save) {
+    U.show(['title']); U.coach('');
+    var on = save && save.phase !== 'tut';
+    $('t-play').textContent = on ? 'Continue: Day ' + save.day : 'Open the shop';
+    $('t-new').hidden = !on;
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    $('t-tip').hidden = !(ios && !navigator.standalone && window.top === window);
+  };
+
+  /* receipt */
+  U.receipt = function () {
+    var S = app.S, r = S.receipt, stock = S.shelf.filter(Boolean).length + S.table.filter(Boolean).length + S.counter.filter(Boolean).length + S.hands.length;
+    ['wipe', 'hw', 'os'].forEach(function (k) { stock += S[k].filter(Boolean).length; });
+    U.show(['receipt']);
+    var walk = r.walkC + r.walkD;
+    $('receipt-in').innerHTML = '<div class="slip"><h1>Day ' + r.day + ' done</h1>' +
+      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid) + '</b><span>earned today</span></div></div>' +
+      '<div class="cols"><dl><dt>Stipends</dt><dd>' + money(r.stipends) + '</dd>' + (r.bulk ? '<dt>Bulk order bonus (' + r.bulk + ')</dt><dd>' + money(r.bonus) + '</dd>' : '') +
+      '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
+      '<div class="gr">' + (r.grants.length ? r.grants.map(function (a) { var g = T.G[a.id]; return '<div class="' + a.st + '"><b>' + g.name + '</b><span>' + { done: 'Complete! +' + money(a.pay), open: Math.min(a.p, g.n) + ' of ' + g.n + ', ' + days(a.left).toLowerCase(), expired: 'Ended at ' + a.p + ' of ' + g.n + '. No penalty.', failed: 'Missed, too many walk-outs. No penalty.' }[a.st] + '</span></div>'; }).join('') : '<p>No grants were active today.</p>') + '</div></div></div>' +
+      '<button class="go" id="r-next">To the workshop hub</button>';
+    $('r-next').onclick = function () { T.sfx('tap'); app.toHub(); };
+    if (r.paid) { T.sfx('fanfare'); }
+  };
+
+  /* hub */
+  U.hub = function () {
+    var S = app.S; U.show(['hub']);
+    if (S.tutHub) U.tab = S.grants.length ? U.tab : 'grants';
+    $('b-cash').textContent = money(S.cash); $('b-parts').textContent = S.parts + (S.parts === 1 ? ' part' : ' parts');
+    $('b-start').textContent = 'Start Day ' + S.day;
+    $('b-start').classList.toggle('pulse', !!(S.tutHub && S.grants.length));
+    ['grants', 'upgrades', 'shop'].forEach(function (t) { $('tab-' + t).setAttribute('aria-selected', U.tab === t); });
+    var e = $('hub-in'), y = e.dataset.tab === U.tab ? e.scrollTop : 0;
+    e.innerHTML = { grants: grants, upgrades: upgrades, shop: shop }[U.tab](S); e.dataset.tab = U.tab; e.scrollTop = y;
+  };
+  function grants(S) {
+    var n = T.grantSlots(S), full = S.grants.length >= n;
+    return (S.tutHub ? '<p class="hint">' + (S.grants.length ? 'Lovely choice. You can take one more, or <b>start Day 1</b>.' : '<b>Pick your first grant.</b> Matching deliveries count toward it.') + '</p>' : '') +
+      (S.tutHub && !S.grants.length ? '' : '<h2>Active grants <small>' + S.grants.length + ' of ' + n + '</small></h2><div class="cards">' +
+      (S.grants.map(function (a) { var g = T.G[a.id]; return '<div class="card on"><h3>' + g.name + '<b class="pay">' + money(T.grantPay(S, g)) + '</b></h3><p>' + g.desc + '.</p>' + bar(a) + '<div class="row"><span>' + days(a.left) + '</span><button class="quiet" data-drop="' + g.id + '">Drop</button></div></div>'; }).join('') || '<p class="empty">Nothing yet. Grants pay a bonus on top of your stipends.</p>') + '</div>') +
+      '<h2>Grant board' + (S.lv.grant >= 3 ? '<button class="quiet" data-reroll="1"' + (S.rerolled ? ' disabled' : '') + '>' + (S.rerolled ? 'Reroll used today' : 'Reroll, free once a day') + '</button>' : '') + '</h2><div class="cards">' +
+      (S.board.map(function (id) { var g = T.G[id]; return '<div class="card' + (S.tutHub && !S.grants.length ? ' glow' : '') + '"><h3>' + g.name + '<b class="pay">' + money(T.grantPay(S, g)) + '</b></h3><p>' + g.desc + '.</p><div class="row"><span>' + (g.days === 1 ? '1 day' : g.days + ' days') + '</span><button class="go" data-take="' + id + '"' + (full ? ' disabled' : '') + '>' + (full ? 'Slots full' : 'Take it') + '</button></div></div>'; }).join('') || '<p class="empty">That’s everything for today. New grants arrive tomorrow.</p>') + '</div>';
+  }
+  function upgrades(S) {
+    return T.UPGRADES.map(function (gr) {
+      return '<h2>' + gr.group + '</h2><div class="cards">' + gr.items.map(function (u) {
+        var lv = S.lv[u.k] - u.base, s = u.steps[lv], hire = gr.group === 'Team', now = lv ? u.steps[lv - 1][0] : u.start;
+        var pips = u.steps.length > 1 ? '<span class="pips">' + u.steps.map(function (_, i) { return '<i' + (i < lv ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
+        var face = hire ? T.pic(A.person(u.k, A.LOOK[u.k], 'f', 'stand', 0, 'happy'), 1.4) : '';
+        return '<div class="card' + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + pips + '</h3>' +
+          (s ? (hire ? '' : '<p class="small">Now: ' + now + '</p>') + '<p>' + (hire ? '' : '<b>' + s[0] + '.</b> ') + s[2] + '</p><div class="row"><span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (hire ? 'Hire ' : 'Buy ') + money(s[1]) + '</button></div>'
+            : '<p>' + (hire ? 'On the team.' : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? 'Hired' : 'Fully upgraded') + '</span></div>') + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  function shop(S) {
+    var b = function (at, price, off, label) { return '<button class="go" ' + at + (S.cash < price || off ? ' disabled' : '') + '>' + (off ? label : money(price)) + '</button>'; };
+    return '<h2>Spare parts <small>' + S.parts + ' in the pool</small></h2><p class="lead">Each pass on the Hardware Bench uses 1 part and adds a star.</p><div class="cards">' +
+      '<div class="card buy">' + T.pic(A.icon('part'), 2.4) + '<h3>1 part</h3>' + b('data-parts="1"', T.PART_PRICE) + '</div><div class="card buy">' + T.pic(A.icon('part'), 2.4) + '<h3>5-part pack</h3>' + b('data-parts="5"', T.PACK_PRICE) + '</div></div>' +
+      '<h2>One-day campaigns</h2><div class="cards"><div class="card"><h3>Donation Drive</h3><p>40% more donors for the next shift.</p><div class="row"><span></span>' + b('data-boost="drive"', T.BOOST_PRICE, S.boost.drive, 'Booked') + '</div></div>' +
+      '<div class="card"><h3>Outreach Push</h3><p>40% more clients for the next shift.</p><div class="row"><span></span>' + b('data-boost="push"', T.BOOST_PRICE, S.boost.push, 'Booked') + '</div></div></div>';
+  }
+  U.hubTap = function (b) {
+    var d = b.dataset, S = app.S, ok = true;
+    if (d.take) { ok = T.takeGrant(S, d.take); if (ok) T.sfx('ready'); }
+    else if (d.drop) {
+      return U.modal('<h2>Drop this grant?</h2><p>' + T.G[d.drop].name + ' will lose its progress. There’s no other penalty.</p>', [{ t: 'Keep it' }, { t: 'Drop it', f: function () { T.dropGrant(S, d.drop); app.save(); U.hub(); } }]);
+    }
+    else if (d.reroll) { ok = T.reroll(S); T.sfx('pick'); }
+    else if (d.buy) { ok = T.buy(S, d.buy); if (ok) T.sfx('buy'); }
+    else if (d.parts) { ok = T.buyParts(S, +d.parts); if (ok) T.sfx('buy'); }
+    else if (d.boost) { ok = T.buyBoost(S, d.boost); if (ok) T.sfx('buy'); }
+    if (ok) { app.save(); U.hub(); }
+  };
+
+  /* menus */
+  U.guide = function (back) {
+    var d = function (y, s, t, x) { return devPic({ y: y, stage: s, tier: t || 1, known: x }, 1.7); };
+    U.modal('<h2>How the shop works</h2><div class="guide"><div>' + d('l', 0) + '<p><b>Raw.</b> Take it to the Wipe Bench.</p></div><div>' + d('l', 0, 1, 1) + '<p><b>Dead.</b> Take it to the Scrap Bin for parts.</p></div><div>' + d('l', 1) + '<p><b>Wiped.</b> Take it to the OS Bench, or to the Hardware Bench for more stars.</p></div><div>' + d('l', 2, 2) + '<p><b>Ready.</b> Hand it to someone who needs it.</p></div></div>' +
+      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>A finished machine can go back to the Hardware Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
+  };
+  U.pause = function () {
+    var S = app.S;
+    U.modal('<h2>Paused</h2><p>' + (S.phase === 'tut' ? 'Practice shift' : 'Day ' + S.day) + '. Your progress is saved.</p>', [
+      { t: 'Resume', f: function () { app.paused = false; } }, { t: 'How to play', f: function () { U.guide(U.pause); } }, { t: 'Title screen', f: function () { app.toTitle(); } }], 'stack');
+  };
+  U.settings = function () {
+    U.modal('<h2>Backup and options</h2><p>The game saves by itself on this device. A backup code moves your shop to another phone or computer.</p>', [
+      { t: 'Get a backup code', f: function () { U.code(); } }, { t: 'Restore from a code', cls: 'quiet', f: function () { U.restore(); } }, { t: 'How to play', f: function () { U.guide(); } }, { t: 'Play the tutorial again', f: function () { app.replayTutorial(); } }, { t: 'Close' }], 'stack');
+  };
+  U.code = function () {
+    var s = app.exportCode(); if (!s) return U.modal('<h2>No shop yet</h2><p>Play a little first, then come back for a backup code.</p>', [{ t: 'OK' }]);
+    U.modal('<h2>Your backup code</h2><p>Copy it and keep it somewhere safe, such as a note or an email to yourself.</p><textarea id="code" readonly rows="3"></textarea>', [
+      { t: 'Copy code', keep: 1, f: function (b) { var t = $('code'); t.select(); var ok = function () { b.textContent = 'Copied'; }; var old = function () { try { document.execCommand('copy') ? ok() : (b.textContent = 'Select and copy it'); } catch (e) { b.textContent = 'Select and copy it'; } }; navigator.clipboard ? navigator.clipboard.writeText(s).then(ok, old) : old(); } }, { t: 'Done' }]);
+    $('code').value = s;
+  };
+  U.restore = function () {
+    U.modal('<h2>Restore a shop</h2><p>Paste a backup code. It replaces the shop saved on this device.</p><textarea id="code" rows="3" aria-label="Backup code"></textarea><p id="code-err" class="err"></p>', [
+      { t: 'Restore', keep: 1, f: function () { if (app.importCode($('code').value)) { U.close(); app.toTitle(); } else $('code-err').textContent = 'That code isn’t complete. Copy the whole thing and try again.'; } }, { t: 'Cancel' }]);
+    $('code').focus();
+  };
+  U.tip = function (title, body, then) { U.modal('<h2>' + title + '</h2><p>' + body + '</p>', [{ t: 'Got it', f: then }]); };
+  void esc;
+})();

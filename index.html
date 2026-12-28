@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Through the Trees</title>
+<meta name="claude:search" content="A cozy pixel-art time-management game about refurbishing donated computers and giving them to people who need them. The player taps around a brick-walled workshop to wipe, upgrade and install machines, serves waiting clients, wins grants and buys upgrades between days. Plays like Diner Dash, in landscape, and saves by itself.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Fix up donated computers. Find them new homes.">
+<meta name="theme-color" content="#2f4a3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Through the Trees">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" aria-label="The workshop"></canvas>
+  <div id="loading">Through the Trees</div>
+
+  <section id="title" hidden>
+    <h1>Through<br>the Trees</h1>
+    <p>Fix up donated computers. Find them new homes.</p>
+    <div><button class="go" id="t-play">Open the shop</button><button class="quiet" id="t-new" hidden>New shop</button><button class="quiet" id="t-more">Options</button></div>
+    <p id="t-tip" hidden>On iPhone, tap Share, then <b>Add to Home Screen</b>. It plays full screen and keeps your save safe.</p>
+  </section>
+
+  <header id="hud" hidden>
+    <div class="l"><b id="h-day"></b><span id="h-clock"></span></div>
+    <div id="h-pills"></div>
+    <div class="r"><span class="cash" id="h-cash"></span><span class="parts"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1h2v2H8v2h2V4h1V3h1v3h-1v1H8v1H7v1H6v1H5v1H4v1H1V9h1V8h1V7h1V6h1V3h1V2h1V1z" fill="currentColor"/></svg><b id="h-parts"></b></span>
+      <button id="h-mute" aria-label="Turn sound off"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4h2V3h1V2h1V1h1v10H5v-1H4V9H3V8H1z" fill="currentColor"/><path class="wave" d="M8 4h1v4H8zM10 2h1v8h-1z" fill="currentColor"/><path class="x" d="M7 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7H9v1H8v1H7V8h1V7h1V6H8V5H7z" fill="currentColor"/></svg></button>
+      <button id="h-pause" aria-label="Pause"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor"/></svg></button></div>
+  </header>
+  <div id="coach" hidden><p id="coach-text"></p><button id="coach-skip" class="quiet">Skip tutorial</button></div>
+  <div id="banner" role="status" hidden></div>
+  <div id="ref" hidden><div id="ref-in"></div></div>
+
+  <section id="receipt" hidden><div id="receipt-in"></div></section>
+
+  <section id="hub" hidden>
+    <nav><button id="b-home" class="quiet" aria-label="Title screen"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 1h2v1h1v1h1v1h1v1h1v1h-1v5H7V8H5v3H2V6H1V5h1V4h1V3h1V2h1z" fill="currentColor"/></svg></button>
+      <div role="tablist"><button role="tab" id="tab-grants">Grants</button><button role="tab" id="tab-upgrades">Upgrades</button><button role="tab" id="tab-shop">Parts &amp; boosts</button></div></nav>
+    <div id="hub-in"></div>
+    <aside><div class="purse"><b id="b-cash"></b><span id="b-parts"></span></div><button class="go" id="b-start"></button></aside>
+  </section>
+
+  <div id="modal" hidden><div id="modal-in" role="dialog" aria-modal="true"><div id="modal-body"></div><div id="modal-row"></div></div></div>
+  <div id="nosave" hidden>This browser is blocking saves. Use Options, Backup code before you leave.</div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/view.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
