@@ -108,6 +108,15 @@
       R.clients.forEach(function (c) { if (c.st !== 'wait') movers.push({ y: c.y, d: function () { person(c); } }); });
       R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { walker(A.LOOK[e.k], e.k, e, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 15); } }); });
     }
+    movers.push({ y: 139, d: function () {
+      layer('sell', 'x', function (q, p) { A.sellTable(p); });
+      text('SELL ONLINE', 455.5, 138, 7, '#fff8e8');
+      S.sell.forEach(function (j, i) {
+        if (!j) return;
+        V.device(j.d, T.SELL_X[i], 114);
+        box(T.SELL_X[i] - 9, 99, 18, 5, '#3a2430', '#3a2430'); rect('#f7ecd2', T.SELL_X[i] - 8, 100, 16, 3); rect('#9474bf', T.SELL_X[i] - 8, 100, 16 * (1 - j.t / T.SELL.time), 3);
+      });
+    } });
     movers.push({ y: S.py + .1, d: function () { hero(S); } });
     movers.sort(function (a, b) { return a.y - b.y; }).forEach(function (m) { m.d(); });
 
@@ -124,7 +133,7 @@
     }
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') { person(c); meter(c.p, c.x + 13, 168, 4, 26, 1); } });
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') V.bubble(c, S); });
-    if (T.shelfSize(S) < 13) { text(String(S.parts), 418, 160, 14, '#fff8e8', '#3a2430'); text('PARTS', 418, 171, 8, '#fff8e8', '#3a2430'); } text('SCRAP', 451, 201, 8, '#fff8e8', '#3a2430');
+    if (T.shelfSize(S) < 13) { text(String(S.parts), 418, 160, 14, '#fff8e8', '#3a2430'); text('PARTS', 418, 171, 8, '#fff8e8', '#3a2430'); } text('SCRAP', 451, 196, 8, '#fff8e8', '#3a2430');
 
     if (R && R.q.length) queue(S, R.q);
     effects(S);
@@ -154,7 +163,8 @@
     if (t.k === 'spot') return [T.SPOTS[t.i] - 16, 48, 32, 52];
     if (t.k === 'seat') return [T.SEATS[t.i] - 18, 136, 36, 66];
     if (t.k === 'shelf') { var q = T.shelfPos(t.i); return [q.x - 13, q.y - 12, 26, 25]; }
-    if (t.k === 'bin') return [430, 152, 43, 42];
+    if (t.k === 'bin') return [430, 159, 43, 42];
+    if (t.k === 'sell') return [431, 103, 48, 41];
     if (t.k === 'table') return [T.TABLE.x - T.tableSize(S) * 11.5 - 5, 150, T.tableSize(S) * 23 + 10, 48];
     return [T.BENCH_X[t.k] - 33, 56, 66, 46];
   };
@@ -167,7 +177,7 @@
     });
     q.forEach(function (t, i) {
       var b = V.focusBox(t, S), id = t.k + (t.i === undefined ? '' : t.i), off = (n[id] = (n[id] || 0) + 1) - 1;
-      var x = b[0] + b[2] / 2 + off * 13, y = t.k === 'seat' ? 188 : t.k === 'shelf' ? b[1] + 14 : t.k === 'table' || t.k === 'bin' ? b[1] + 26 : b[1] + b[3] - 12;
+      var x = b[0] + b[2] / 2 + off * 13, y = t.k === 'seat' ? 188 : t.k === 'shelf' ? b[1] + 14 : t.k === 'table' || t.k === 'bin' || t.k === 'sell' ? b[1] + 26 : b[1] + b[3] - 12;
       var r = 7 + (i ? 0 : Math.sin(clock * 8) * .8);
       g.beginPath(); g.arc(x, y, r + 1.5, 0, 7); g.fillStyle = '#3a2430'; g.fill();
       g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = i ? '#ffe9a3' : '#ffcf3f'; g.fill();
@@ -262,6 +272,7 @@
       if (x > 45 && x < 156) { i = near(T.SPOTS.slice(0, T.spots(S)), 40); return i < 0 ? null : { k: 'spot', i: i }; }
       if (x >= 158 && x <= 360) return x >= 226 && x < 292 ? { k: 'hw', b: T.bays(S, 'hw') > 1 && x > T.BENCH_X.hw ? 1 : 0 } : { k: x < 226 ? 'wipe' : 'os' };
     }
+    if (x > 429 && y >= 106 && y < 151) return { k: 'sell' };
     if (y > 134) {
       if (T.shelfSize(S) > 12 && x > 351 && x < 429 && y > 146) return { k: 'shelf', i: 12 + (y < 174 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((x - 352.5) / 25))) };
       if (x > (T.shelfSize(S) > 12 ? 429 : 396)) return { k: 'bin' };

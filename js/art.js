@@ -291,15 +291,21 @@
     p('#e0b27a', x - 1, 170, w + 2, 11); p('#f0c890', x - 1, 170, w + 2, 2); p('#5a3520', x - 1, 181, w + 2, 1);
   }
   T.tableX = function (S, i) { return T.TABLE.x + (i - (T.tableSize(S) - 1) / 2) * 23; };
-  function bin(p) {
+  function bin(q) {
+    var p = function (c, x, y, w, h) { q(c, x, y + 7, w, h); };
     p('rgba(40,25,20,.3)', 432, 190, 40, 4); p('#3a4a44', 434, 160, 35, 31); p('#4f9b72', 436, 164, 31, 25); p('#3f7f5c', 436, 182, 31, 7); p('#62b586', 436, 164, 4, 25);
     p('#3a4a44', 431, 158, 41, 7); p('#62b586', 432, 159, 39, 4);
     p('#fff', 449, 168, 5, 8); for (var i = 0; i < 6; i++) p('#fff', 446 + i, 175 + i, 11 - i * 2, 1);
     p('#8f9aa3', 438, 155, 6, 4); p('#6f7b84', 448, 153, 8, 6); p('#c65b4a', 459, 156, 5, 3);
   }
 
+  function sellTable(p) {
+    p('rgba(70,35,20,.25)', 432, 140, 46, 4); p('#5a3520', 433, 125, 45, 16); p('#7b5aa6', 435, 130, 41, 10); p('#9474bf', 435, 130, 41, 2);
+    p('#e0b27a', 432, 122, 47, 6); p('#f0c890', 432, 122, 47, 2); p('#5a3520', 432, 128, 47, 1);
+    p('#5a3520', 435, 141, 3, 3); p('#5a3520', 473, 141, 3, 3);
+  }
   T.art = { make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
-    paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, table: table, bin: bin, grid: grid, plant: plant };
+    paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, grid: grid, plant: plant };
   // an <img>-ready picture of a sprite for the page's own panels
   T.pic = function (cv, scale) { return '<img alt="" class="px" src="' + cv.toDataURL() + '" style="width:' + cv.width * scale + 'px;height:' + cv.height * scale + 'px">'; };
 })();

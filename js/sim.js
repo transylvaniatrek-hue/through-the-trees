@@ -18,7 +18,7 @@
 
   T.newGame = function () {
     var S = { v: 1, day: 1, phase: 'tut', cash: 0, parts: 0, lv: {}, shelf: [], wipe: [null, null, null], hw: [null, null], os: [null, null, null],
-      table: [null, null, null, null, null], counter: [null, null, null], hands: [], px: 230, py: 128, dir: 'f',
+      table: [null, null, null, null, null], counter: [null, null, null], sell: [null, null], hands: [], px: 230, py: 128, dir: 'f',
       grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
       stats: { delivered: 0, earned: 0, grants: 0, scrapped: 0, best: 0, bulk: 0 } };
     for (var k in T.UP) S.lv[k] = T.UP[k].base;
@@ -214,6 +214,7 @@
       else { for (i = 0; i < 3 && S.counter[i]; i++); if (i < 3) S.counter[i] = e.hold; else (S.spill = S.spill || []).push(e.hold); }
       e.hold = null;
     });
+    S.sell.forEach(function (j, i) { if (j) sold(S, i); }); // anything still listed sells overnight
     // tidy the counter overnight so leftovers never block tomorrow's donors
     for (var c = 0; c < 3; c++) { var f = S.counter[c] ? freeShelf(S) : -1; if (f >= 0) { S.shelf[f] = S.counter[c]; S.counter[c] = null; } }
     S.grants = S.grants.filter(function (a) {
@@ -225,10 +226,11 @@
       return st === 'open';
     });
     S.cash += paid;
-    S.stats.earned += R.stipends + R.bonus + paid;
+    S.stats.earned += R.stipends + R.bonus + paid + (R.online || 0);
     S.stats.best = Math.max(S.stats.best, R.stipends + R.bonus);
     S.receipt = { day: S.day, delivered: R.delivered, types: R.types, stipends: R.stipends, bonus: R.bonus, grants: res, paid: paid,
       walkD: R.walkD, walkC: R.walkC, away: R.away, scrapped: R.scrapped, bulk: R.bulk };
+    S.receipt.sold = R.sold || 0; S.receipt.online = R.online || 0;
     S.R = null; S.phase = 'receipt'; S.day++;
     S.rerolled = false; T.rollBoard(S);
   };
@@ -330,6 +332,18 @@
       if (R.sure === H[0].id) { d = H.shift(); d.known = d.dead; scrap(S, d); R.sure = 0; return; }
       R.sure = H[0].id; return say(S, 'Still good! Tap again to scrap', 1);
     }
+    if (t.k === 'sell') {
+      var can = H.filter(function (d) { return d.stage > 0 && !d.known; }), listed = 0;
+      can.forEach(function (d) {
+        i = S.sell.indexOf(null); if (i < 0) return;
+        drop(S, d); S.sell[i] = { d: d, t: T.SELL.time, price: T.sellPrice(d) }; listed += S.sell[i].price;
+      });
+      if (listed) { say(S, 'Listed for $' + listed); return emit('sfx', { s: 'put' }); }
+      if (can.length) return say(S, 'Both spots are taken', 1);
+      if (H.length) return say(S, H[0].known ? 'Dead. Take it to scrap' : 'Wipe it first', 1);
+      for (i = 1; i >= 0; i--) if (S.sell[i]) { H.push(S.sell[i].d); S.sell[i] = null; say(S, 'Taken off sale'); return emit('sfx', { s: 'pick' }); }
+      return say(S, 'Bring a machine to sell');
+    }
     if (t.k === 'table') {
       if (!T.tableSize(S)) return;
       var o = T.org(S), full = o && T.staged(S, o).length >= o.n, did = false;
@@ -367,6 +381,11 @@
     }
     bench(S, t.k, t.b || 0);
   };
+  function sold(S, i) {
+    var j = S.sell[i], R = S.R; S.sell[i] = null;
+    S.cash += j.price; R.online = (R.online || 0) + j.price; R.sold = (R.sold || 0) + 1;
+    emit('sfx', { s: 'cash' }); emit('float', { x: T.SELL_X[i], y: 112, text: '+$' + j.price, gold: 1 });
+  }
   function slot(S) { for (var i = 0; i < T.tableSize(S); i++) if (!S.table[i]) return i; return -1; }
   function needText(c) { var p = T.PERSONAS[c.who]; return 'Needs ' + '★★★'.slice(0, p.tier) + (p.types === 'cld' ? ' any' : ' ' + p.types.split('').map(function (y) { return T.DEVICES[y].name; }).join('/')); }
   function handBulk(S, o) {
@@ -511,7 +530,7 @@
     var there = step(o, g.x, g.y, T.speed(S) * dt);
     S.px = o.x; S.py = o.y; S.dir = o.dir;
     if (there) {
-      S.dir = t.k === 'seat' || t.k === 'table' || t.k === 'bin' || t.i >= 12 ? 'f' : 'b';
+      S.dir = t.k === 'sell' ? 'r' : t.k === 'seat' || t.k === 'table' || t.k === 'bin' || t.i >= 12 ? 'f' : 'b';
       S.moving = false; R.q.shift(); T.interact(S, t); R.pause = .12;
       emit('did', { k: t.k, i: t.i });
     }
@@ -654,6 +673,7 @@
       if (before < T.DOORS_CLOSE && R.time >= T.DOORS_CLOSE) emit('closing', {});
       if (S.spill && S.spill.length) { var f = freeShelf(S); if (f >= 0) { S.shelf[f] = S.spill.shift(); } }
     }
+    if (!R.tut) S.sell.forEach(function (j, i) { if (j && (j.t -= dt) <= 0) sold(S, i); });
     player(S, dt); team(S, dt); benches(S, dt); people(S, R.donors, dt); people(S, R.clients, dt);
     if (!R.tut && R.time >= T.SHIFT) { T.endShift(S); emit('end', {}); }
   };

@@ -87,12 +87,13 @@
   U.receipt = function () {
     var S = app.S, r = S.receipt, stock = S.shelf.filter(Boolean).length + S.table.filter(Boolean).length + S.counter.filter(Boolean).length + S.hands.length;
     ['wipe', 'hw', 'os'].forEach(function (k) { stock += S[k].filter(Boolean).length; });
+    var online = r.online || 0;
     U.show(['receipt']);
     var walk = r.walkC + r.walkD;
     $('receipt-in').innerHTML = '<div class="slip"><h1>Day ' + r.day + ' done</h1>' +
-      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid) + '</b><span>earned today</span></div></div>' +
+      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid + online) + '</b><span>earned today</span></div></div>' +
       '<div class="cols"><dl><dt>Stipends</dt><dd>' + money(r.stipends) + '</dd>' + (r.bulk ? '<dt>Bulk order bonus (' + r.bulk + ')</dt><dd>' + money(r.bonus) + '</dd>' : '') +
-      '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
+      (r.sold ? '<dt>Sold online (' + r.sold + ')</dt><dd>' + money(online) + '</dd>' : '') + '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
       '<div class="gr">' + (r.grants.length ? r.grants.map(function (a) { var g = T.G[a.id]; return '<div class="' + a.st + '"><b>' + g.name + '</b><span>' + { done: 'Complete! +' + money(a.pay), open: Math.min(a.p, g.n) + ' of ' + g.n + ', ' + days(a.left).toLowerCase(), expired: 'Ended at ' + a.p + ' of ' + g.n + '. No penalty.', failed: 'Missed, too many walk-outs. No penalty.' }[a.st] + '</span></div>'; }).join('') : '<p>No grants were active today.</p>') + '</div></div></div>' +
       '<button class="go" id="r-next">To the workshop hub</button>';
     $('r-next').onclick = function () { T.sfx('tap'); app.toHub(); };
@@ -154,7 +155,7 @@
   U.guide = function (back) {
     var d = function (y, s, t, x) { return devPic({ y: y, stage: s, tier: t || 1, known: x }, 1.7); };
     U.modal('<h2>How the shop works</h2><div class="guide"><div>' + d('l', 0) + '<p><b>Raw.</b> Take it to the Wipe Bench.</p></div><div>' + d('l', 0, 1, 1) + '<p><b>Dead.</b> Take it to the Scrap Bin for parts.</p></div><div>' + d('l', 1) + '<p><b>Wiped.</b> Take it to the OS Bench, or to the Hardware Bench for more stars.</p></div><div>' + d('l', 2, 2) + '<p><b>Ready.</b> Hand it to someone who needs it.</p></div></div>' +
-      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>Tap the Hardware Bench again while it’s working to give that machine two passes in a row, using 2 parts in total.</li><li>A finished machine can go back to the Hardware Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
+      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>Tap the Hardware Bench again while it’s working to give that machine two passes in a row, using 2 parts in total.</li><li>Too many of one kind? Put wiped or finished machines on the Sell Online table. They sell in 10 seconds for about half the usual stipend, and don’t count toward grants.</li><li>A finished machine can go back to the Hardware Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
   };
   U.pause = function () {
     var S = app.S;

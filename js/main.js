@@ -59,6 +59,7 @@
     ['t3', function (S) { return S.lv.out >= 3; }, 'Artists need ★★★', 'That’s two passes on the Hardware Bench, which use 2 parts.'],
     ['twice', function (S) { return S.lv.out >= 3 || S.lv.hwT; }, 'Two passes in one go', 'Set a machine on the Hardware Bench, then tap the bench again. It stays there for both passes, and nobody will take it early.'],
     ['bulk', function (S) { return S.lv.out >= 4; }, 'Bulk orders', 'When a Community Org sits down, place matching finished machines on the table, then tap them to hand over the whole batch.'],
+    ['sell', function (S) { return S.day >= 2; }, 'Sell what you don’t need', 'Set a wiped or finished machine on the Sell Online table by the Scrap Bin. It pays about half the usual stipend, and doesn’t count toward grants.'],
     ['team', function (S) { return S.lv.clerk || S.lv.wipeT || S.lv.osT || S.lv.hwT; }, 'Your first teammate', 'They work on their own all shift, and you can still step in at any station.']
   ];
   app.startDay = function () {

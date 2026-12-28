@@ -41,6 +41,9 @@ T.WAIT = [ // patience drain, starting bonus, coffee recovery
   { drain: 1, bonus: 1 }, { drain: 1, bonus: 1 }, { drain: .85, bonus: 1 },
   { drain: .75, bonus: 1.1 }, { drain: .65, bonus: 1.1, sip: .08 }, { drain: .55, bonus: 1.1, sip: .08 }
 ];
+/* Selling online: a share of the usual stipend for that machine and tier, rounded to $5. */
+T.SELL = { ready: .6, wiped: .4, time: 10 };
+T.sellPrice = function (d) { return Math.max(5, Math.round(T.PAY[d.tier][d.y] * (d.stage === 2 ? T.SELL.ready : T.SELL.wiped) / 5) * 5); };
 T.PART_PRICE = 20; T.PACK_PRICE = 90; T.BOOST_PRICE = 50;
 
 /* Upgrades. `base` is the level owned on a new save; steps are what can be bought, in order. */
@@ -150,7 +153,8 @@ T.SEATS = [30, 71, 112, 153, 194];
 T.BENCH_X = { wipe: 193, hw: 259, os: 325 };
 T.BAY_DX = 19;
 T.TABLE = { x: 289, y: 176 };
-T.BIN = { x: 451, y: 168 };
+T.BIN = { x: 451, y: 175 };
+T.SELL_X = [445, 467];
 T.shelfPos = function (i) { // slot 0 is bottom left, filling upward; 12 and up are the floor rack
   if (i >= 12) return { x: 365 + (i % 3) * 25, y: 187 - Math.floor((i - 12) / 3) * 26 };
   return { x: 382 + (i % 4) * 26, y: 80 - Math.floor(i / 4) * 26 };
@@ -160,7 +164,8 @@ T.stand = function (t) {
   if (t.k === 'seat') return { x: T.SEATS[t.i], y: 146 };
   if (t.k === 'shelf' && t.i >= 12) return { x: T.shelfPos(t.i).x, y: 142 };
   if (t.k === 'shelf') return { x: Math.min(462, T.shelfPos(t.i).x), y: 114 };
-  if (t.k === 'bin') return { x: 446, y: 146 };
+  if (t.k === 'bin') return { x: 446, y: 152 };
+  if (t.k === 'sell') return { x: 424, y: 136 };
   if (t.k === 'table') return { x: T.TABLE.x, y: 152 };
   return { x: T.BENCH_X[t.k], y: 116 };
 };
