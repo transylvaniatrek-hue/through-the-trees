@@ -72,10 +72,25 @@
     app.paused = true; S.seen[t[0]] = 1; U.tip(t[2], t[3], nextTip);
   }
   function ambience() { T.music(app.S && app.S.lv.wait >= 5); }
-  function goFull() { // phones: use the whole screen where the browser allows it
-    if (window.top !== window || !matchMedia('(pointer: coarse)').matches || !document.documentElement.requestFullscreen) return;
-    try { document.documentElement.requestFullscreen().then(function () { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function () {}); } catch (e) {}
+  /* Full screen: on by default on phones, remembered if turned off. iPhones only allow it from a Home Screen icon. */
+  var FULL = 'through-the-trees.full', de = document.documentElement;
+  function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  app.canFull = function () { return window.top === window && !!(de.requestFullscreen || de.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled || false) && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || isFull(); };
+  app.isFull = isFull;
+  function enter() {
+    try {
+      var p = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' });
+      if (p && p.then) p.then(function () { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function () {});
+    } catch (e) {}
   }
+  function goFull() {
+    var off = false; try { off = localStorage.getItem(FULL) === 'off'; } catch (e) {}
+    if (!off && V.phone() && !isFull() && app.canFull()) enter();
+  }
+  app.toggleFull = function () {
+    var on = !isFull(); try { localStorage.setItem(FULL, on ? 'on' : 'off'); } catch (e) {}
+    if (on) enter(); else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  };
 
   /* ---------- touch ---------- */
   var down = null;
@@ -155,6 +170,8 @@
     document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     $('t-play').onclick = function () { T.wakeAudio(); T.sfx('bell'); app.play(); };
     $('t-new').onclick = function () { U.modal('<h2>Start a new shop?</h2><p>This replaces the shop saved on this device.</p>', [{ t: 'Keep my shop' }, { t: 'Start over', cls: 'danger', f: function () { memory = null; try { localStorage.removeItem(KEY); } catch (e) {} app.S = null; app.startTutorial(); } }]); };
+    $('t-full').onclick = function () { T.sfx('tap'); app.toggleFull(); };
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, function () { V.resize(); U.full(); }); });
     $('t-more').onclick = function () { T.sfx('tap'); U.settings(); };
     $('h-pause').onclick = function () { if (U.open()) return; app.paused = true; app.save(); T.sfx('tap'); U.pause(); };
     $('h-mute').onclick = function () { T.muted = !T.muted; try { localStorage.setItem(PREF, T.muted ? 'off' : 'on'); } catch (e) {} U.sound(); T.music(false); ambience(); T.sfx('tap'); };
@@ -162,7 +179,7 @@
     $('coach-skip').onclick = function () { T.sfx('tap'); app.step = 99; app.tutorialDone(); };
     ['grants', 'upgrades', 'shop'].forEach(function (t) { $('tab-' + t).onclick = function () { T.sfx('tap'); U.tab = t; U.hub(); }; });
     $('hub-in').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled) U.hubTap(b); };
-    $('b-start').onclick = function () { T.sfx('bell'); app.startDay(); };
+    $('b-start').onclick = function () { goFull(); T.sfx('bell'); app.startDay(); };
     $('b-home').onclick = function () { T.sfx('tap'); app.toTitle(); };
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && app.screen === 'shift' && !U.open()) $('h-pause').click(); });
     U.title(read()); $('loading').remove();

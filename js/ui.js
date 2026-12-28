@@ -73,12 +73,14 @@
     return '<div class="bar ' + st + '"><i style="width:' + Math.min(100, a.p / g.n * 100) + '%"></i><span>' + (st === 'failed' ? 'Missed: someone walked out' : Math.min(a.p, g.n) + ' of ' + g.n) + '</span></div>';
   }
 
+  U.full = function () { var b = $('t-full'); b.hidden = !app.canFull(); b.textContent = app.isFull() ? 'Exit full screen' : 'Full screen'; };
+
   /* title */
   U.title = function (save) {
     U.show(['title']); U.coach('');
     var on = save && save.phase !== 'tut';
     $('t-play').textContent = on ? 'Continue: Day ' + save.day : 'Open the shop';
-    $('t-new').hidden = !on;
+    $('t-new').hidden = !on; U.full();
     var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     $('t-tip').hidden = !(ios && !navigator.standalone && window.top === window);
   };
@@ -158,9 +160,9 @@
       '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>Tap the Hardware Bench again while it’s working to give that machine two passes in a row, using 2 parts in total.</li><li>Too many of one kind? Put wiped or finished machines on the Sell Online table. They sell in 10 seconds for about half the usual stipend, and don’t count toward grants.</li><li>A finished machine can go back to the Hardware Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
   };
   U.pause = function () {
-    var S = app.S;
+    var S = app.S, full = app.canFull() ? [{ t: app.isFull() ? 'Exit full screen' : 'Full screen', f: function () { app.toggleFull(); app.paused = false; } }] : [];
     U.modal('<h2>Paused</h2><p>' + (S.phase === 'tut' ? 'Practice shift' : 'Day ' + S.day) + '. Your progress is saved.</p>', [
-      { t: 'Resume', f: function () { app.paused = false; } }, { t: 'How to play', f: function () { U.guide(U.pause); } }, { t: 'Title screen', f: function () { app.toTitle(); } }], 'stack');
+      { t: 'Resume', f: function () { app.paused = false; } }, { t: 'How to play', f: function () { U.guide(U.pause); } }].concat(full, [{ t: 'Title screen', f: function () { app.toTitle(); } }]), 'stack');
   };
   U.settings = function () {
     U.modal('<h2>Backup and options</h2><p>The game saves by itself on this device. A backup code moves your shop to another phone or computer.</p>', [

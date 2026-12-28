@@ -5,8 +5,10 @@
   var FONT = '"Pixelify Sans", monospace';
 
   V.init = function (canvas) { cv = canvas; g = cv.getContext('2d'); };
+  // some phones with a stylus report a mouse-like pointer, so ask about any pointer and the screen size
+  V.phone = function () { return (matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0) && Math.min(screen.width, screen.height) < 820; };
   V.resize = function () {
-    var w = window.innerWidth, h = window.innerHeight, touch = matchMedia('(pointer: coarse)').matches, st = document.getElementById('stage');
+    var w = window.innerWidth, h = window.innerHeight, touch = V.phone(), st = document.getElementById('stage');
     // some phones enlarge all text; allow a little of that and rein in the rest so panels still fit
     var pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;font-size:100px;line-height:1;white-space:nowrap'; pr.textContent = 'M'; document.body.appendChild(pr);
     var z = pr.offsetHeight / 100 || 1; pr.remove();
