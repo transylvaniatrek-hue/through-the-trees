@@ -99,16 +99,20 @@ T.UPGRADES = [
       ['Grant Strategist Software', 1800, 'Track 3 grants at once. All payouts another +20%.']] }] },
   { group: 'Team', items: [
     { k: 'clerk', name: 'Intake Clerk', base: 0, start: 'Open position', steps: [
-      ['Hire', 1000, 'Greets donors and shelves what they bring.']] },
+      ['Hire', 1000, 'Greets donors and shelves what they bring.'],
+      ['Training', 1200, 'Takes donations straight to an open Wipe Bench, and only shelves them when it’s full.']] },
     { k: 'wipeT', name: 'Wipe Tech', base: 0, start: 'Open position', steps: [
-      ['Hire', 1400, 'Runs the Wipe Bench and recycles dead machines.']] },
+      ['Hire', 1400, 'Runs the Wipe Bench and recycles dead machines.'],
+      ['Training', 1500, 'Carries wiped machines straight to the bench they need next, skipping the shelf.']] },
     { k: 'osT', name: 'OS Tech', base: 0, start: 'Open position', steps: [
-      ['Hire', 1600, 'Runs the OS Bench and shelves finished machines.']] },
+      ['Hire', 1600, 'Runs the OS Bench and shelves finished machines.'],
+      ['Training', 1700, 'Works first on what waiting clients need, and sets finished machines out for bulk orders.']] },
     { k: 'hwT', name: 'Hardware Tech', base: 0, start: 'Open position', steps: [
-      ['Hire', 2000, 'Upgrades machines when a waiting client needs ★★ or ★★★.']] }] },
+      ['Hire', 2000, 'Upgrades machines when a waiting client needs ★★ or ★★★.'],
+      ['Training', 2200, 'Plans ahead: starts as clients walk in, and keeps ★★ and ★★★ machines ready. Leaves you 2 spare parts.']] }] },
   { group: 'Shop pets', kind: 'pet', items: [
-    { k: 'cat', name: 'Biscuit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.']] },
-    { k: 'dog', name: 'Maple the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.']] }] },
+    { k: 'cat', name: 'Bit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.'], ['Cat tree', 800, 'A tall perch by the door. Everyone waits a little more happily.']] },
+    { k: 'dog', name: 'Byte the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.'], ['Chew bone', 800, 'His very own bone. Everyone waits a little more happily.']] }] },
   { group: 'Art for the walls', kind: 'art', items: [
     { k: 'art1', name: 'Autumn Path', base: 0, steps: [['Hang it', 400, 'A walk under golden leaves.']] },
     { k: 'art2', name: 'Mountain Lake', base: 0, steps: [['Hang it', 600, 'Still water, early morning.']] },
@@ -123,6 +127,7 @@ T.UPGRADES = [
 ];
 T.ART = [null, 214, 282, 346, 49, 69, 89, 109, 129]; // where each picture hangs
 T.SHOP2_DAILY = 500;
+T.CAT_TREE = { x: 12, y: 151, top: 34 }; T.BONE_X = 92;
 T.UP = {};
 T.UPGRADES.forEach(function (g) { g.items.forEach(function (u) { T.UP[u.k] = u; }); });
 

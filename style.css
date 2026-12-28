@@ -129,6 +129,7 @@ h2 small{font:700 calc(14px*var(--fz)) Nunito,sans-serif;color:var(--dim)}h2 .qu
 #m-status{margin-left:auto}
 #m-canvas{display:block;touch-action:none}
 .card.art{padding-right:66px;min-height:96px}.card.art>.px{top:10px}.card.art h3,.card.pet h3{padding-right:0!important}.card.pet{padding-right:62px}.card.pet>.px{top:8px}.card.pet .row{margin-right:-52px}
-.card.dream{grid-column:1/-1;background:#fff0bd}.card .thumb{float:left;width:min(42%,190px);margin-right:12px;border:2px solid var(--ink);border-radius:6px;margin-bottom:6px}.card.game h3{padding:0!important}
+.trio .px{display:inline-block;vertical-align:bottom;margin-right:10px}
+.card.dream{grid-column:1/-1;background:#fff0bd}.card .thumb{float:left;width:min(42%,190px);aspect-ratio:2.3;object-fit:cover;margin-right:12px;border:2px solid var(--ink);border-radius:6px;margin-bottom:6px}.card.game h3{padding:0!important}
 @media(max-width:560px){html:not(.rot) #title{width:auto;right:0}html:not(.rot) .cols{grid-template-columns:1fr}html:not(.rot) #h-pills .pill:nth-child(n+2){display:none}html:not(.rot) #hub{grid-template:auto 1fr auto/1fr}html:not(.rot) #hub aside{flex-direction:row;align-items:center;padding-left:12px}html:not(.rot) #hub nav{gap:6px}html:not(.rot) #hub nav [role=tab]{padding-inline:8px;font-size:calc(16px*var(--fz))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

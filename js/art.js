@@ -344,8 +344,26 @@
       if (!cat) p('#c8463c', x + 1, y + 7, 5, 1);
     }, true);
   }
+  function petRest(k, f) { // curled up on the tree, or lying down with a bone
+    return sprite('rest' + k + f, 26, 16, function (p) {
+      var cat = k === 'cat', a = cat ? '#e8964a' : '#b9793f', d = cat ? '#c97430' : '#8f5829', w = '#fff3dc', e = '#3a2430', y = cat ? 0 : f;
+      p(a, 3, 8, 13, 6); p(a, 5, 7, 9, 1); p(d, 6, 7, 1, 4); p(d, 9, 7, 1, 4); p(w, 12, 12, 6, 2);
+      if (cat) { p(a, 2, 13, 9, 1); p(d, 2, 11 - f, 2, 3); p(a, 14, 5, 8, 7); p(a, 14, 3, 2, 2); p(a, 20, 3, 2, 2); p('#f0907f', 15, 4); p('#f0907f', 20, 4); p(d, 17, 5, 2, 2); p(w, 17, 9, 3, 2); p(e, 15, 8, 2, 1); p(e, 19, 8, 2, 1); p('#e0605a', 18, 9); }
+      else { p(a, 1, 9 - f * 2, 3, 3); p(a, 14, 4 + y, 8, 7); p(d, 13, 5 + y, 2, 5); p(d, 20, 5 + y, 2, 4); p(w, 17, 8 + y, 5, 3); p(e, 16, 6 + y, 1, 2); p(e, 19, 6 + y, 1, 2); p(e, 21, 8 + y); p('#c8463c', 14, 11, 3, 1); }
+    }, true);
+  }
+  function bone() { return sprite('bone', 14, 8, function (p) { p('#fff8e6', 3, 3, 8, 2); p('#fff8e6', 1, 1, 3, 2); p('#fff8e6', 1, 5, 3, 2); p('#fff8e6', 10, 1, 3, 2); p('#fff8e6', 10, 5, 3, 2); p('#e2d2a8', 3, 4, 8, 1); }, true); }
+  function ball(f) { return sprite('ball' + f, 9, 9, function (p) { p('#e0483c', 2, 1, 5, 7); p('#e0483c', 1, 2, 7, 5); if (f) p('#ffcf3f', 1, 4, 7, 1); else p('#ffcf3f', 4, 1, 1, 7); p('#ffb0a5', 2, 2, 2, 1); }, true); }
+  function catTree() {
+    return sprite('cattree', 30, 46, function (p) {
+      p('#a9825a', 3, 41, 24, 4); p('#c9a27a', 3, 41, 24, 2);
+      [[8, 12, 30], [19, 25, 17]].forEach(function (q) { p('#d8b98c', q[0], q[1], 5, q[2]); for (var y = q[1] + 1; y < q[1] + q[2]; y += 3) p('#b08a5a', q[0], y, 5, 1); });
+      p('#7f6bb0', 1, 9, 20, 4); p('#a08fd0', 1, 9, 20, 2); p('#7f6bb0', 14, 23, 15, 4); p('#a08fd0', 14, 23, 15, 2);
+      p('#5a4a50', 26, 27, 1, 6); p('#e8586a', 25, 33, 3, 3);
+    }, true);
+  }
 
-  T.art = { painting: painting, pet: pet, make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
+  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, painting: painting, pet: pet, make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
     paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, grid: grid, plant: plant };
   // an <img>-ready picture of a sprite for the page's own panels
   T.pic = function (cv, scale) { return '<img alt="" class="px" src="' + cv.toDataURL() + '" style="width:' + cv.width * scale + 'px;height:' + cv.height * scale + 'px">'; };

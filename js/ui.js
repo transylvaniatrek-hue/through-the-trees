@@ -127,10 +127,10 @@
         var lv = S.lv[u.k] - u.base, s = u.steps[lv], hire = gr.group === 'Team' || !!gr.kind, now = lv ? u.steps[lv - 1][0] : u.start;
         var pips = u.steps.length > 1 ? '<span class="pips">' + u.steps.map(function (_, i) { return '<i' + (i < lv ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
         var face = gr.kind === 'art' ? T.pic(A.painting(+u.k.slice(3)), 3) : gr.kind === 'pet' ? T.pic(A.pet(u.k, 0, 0), 2) : gr.kind ? '' : hire ? T.pic(A.person(u.k, A.LOOK[u.k], 'f', 'stand', 0, 'happy'), 1.4) : '';
-        if (gr.kind) return '<div class="card ' + gr.kind + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + '</h3><p>' + (s ? s[2] : { pet: 'Part of the family.', art: 'On the wall.', dream: 'Open, and doing wonderfully. It sends home $500 a day.' }[gr.kind]) + '</p><div class="row">' + (s ? '<span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + s[0] + ' ' + money(s[1]) + '</button>' : '<span class="owned">✓ Yours</span>' + (gr.kind === 'dream' ? '<button class="quiet" data-finale="1">See the party again</button>' : '')) + '</div></div>';
+        if (gr.kind) return '<div class="card ' + gr.kind + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + '</h3><p>' + (s ? (gr.kind === 'pet' && lv ? '<b>' + s[0] + '.</b> ' : '') + s[2] : { pet: u.k === 'cat' ? 'Part of the family, and queen of the cat tree.' : 'Part of the family, with a bone to guard.', art: 'On the wall.', dream: 'Open, and doing wonderfully. It sends home $500 a day.' }[gr.kind]) + '</p><div class="row">' + (s ? '<span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (gr.kind === 'pet' && lv ? 'Buy' : s[0]) + ' ' + money(s[1]) + '</button>' : '<span class="owned">✓ Yours</span>' + (gr.kind === 'dream' ? '<button class="quiet" data-finale="1">See the party again</button>' : '')) + '</div></div>';
         return '<div class="card' + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + pips + '</h3>' +
-          (s ? (hire ? '' : '<p class="small">Now: ' + now + '</p>') + '<p>' + (hire ? '' : '<b>' + s[0] + '.</b> ') + s[2] + '</p><div class="row"><span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (hire ? 'Hire ' : 'Buy ') + money(s[1]) + '</button></div>'
-            : '<p>' + (hire ? 'On the team.' : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? 'Hired' : 'Fully upgraded') + '</span></div>') + '</div>';
+          (s ? (hire ? '' : '<p class="small">Now: ' + now + '</p>') + '<p>' + (hire && !lv ? '' : '<b>' + s[0] + '.</b> ') + s[2] + '</p><div class="row"><span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (hire ? lv ? 'Train ' : 'Hire ' : 'Buy ') + money(s[1]) + '</button></div>'
+            : '<p>' + (hire ? u.steps[1][2] : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? 'Hired and trained' : 'Fully upgraded') + '</span></div>') + '</div>';
       }).join('') + '</div>';
     }).join('');
   }
@@ -150,7 +150,7 @@
     else if (d.finale) return app.finale();
     else if (d.mini) return T.mini.open(d.mini);
     else if (d.reroll) { ok = T.reroll(S); T.sfx('pick'); }
-    else if (d.buy) { ok = T.buy(S, d.buy); if (ok) T.sfx('buy'); if (ok && d.buy === 'shop2') { app.save(); return app.finale(); } }
+    else if (d.buy) { ok = T.buy(S, d.buy); if (ok) T.sfx('buy'); if (ok && d.buy === 'shop2') { app.save(); return app.finale(); } if (ok && (d.buy === 'cat' || d.buy === 'dog') && S.lv.cat > 1 && S.lv.dog > 1) { app.save(); U.hub(); T.sfx('fanfare'); return U.modal('<h2>A surprise!</h2><p class="trio">' + T.pic(A.pet('cat', 0, 0), 2.5) + ' ' + T.pic(A.ball(0), 3) + ' ' + T.pic(A.pet('dog', 0, 0), 2.5) + '</p><p>Bit and Byte found a ball under the workbench. Watch for them playing together during the day.</p>', [{ t: 'Aww!' }], 'party'); } }
     else if (d.parts) { ok = T.buyParts(S, +d.parts); if (ok) T.sfx('buy'); }
     else if (d.boost) { ok = T.buyBoost(S, d.boost); if (ok) T.sfx('buy'); }
     if (ok) { app.save(); U.hub(); }

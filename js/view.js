@@ -110,6 +110,8 @@
       R.clients.forEach(function (c) { if (c.st !== 'wait') movers.push({ y: c.y, d: function () { person(c); } }); });
       R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { walker(A.LOOK[e.k], e.k, e, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 15); } }); });
     }
+    if (S.lv.cat > 1) movers.push({ y: T.CAT_TREE.y, d: function () { rect('rgba(60,30,20,.25)', T.CAT_TREE.x - 13, 149, 28, 4); img(A.catTree(), T.CAT_TREE.x - 15, T.CAT_TREE.y - 44); } });
+    if (R) (R.pets || []).forEach(function (a) { if (a.y < 170) movers.push({ y: a.y + 1, d: function () { pet(a); } }); });
     movers.push({ y: 139, d: function () {
       layer('sell', 'x', function (q, p) { A.sellTable(p); });
       text('SELL ONLINE', 455.5, 138, 7, '#fff8e8');
@@ -134,7 +136,11 @@
       text(org ? staged.length + '/' + org.n + ' READY' : 'BULK ORDERS', T.TABLE.x, 190.5, 8, '#fff8e8');
     }
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') { person(c); meter(c.p, c.x + 13, 168, 4, 26, 1); } });
-    if (R) (R.pets || []).forEach(function (a) { rect('rgba(60,30,20,.25)', a.x - 8, a.y - 2, 16, 2); img(A.pet(a.k, a.moving, Math.floor(clock * (a.moving ? 8 : 1.5)) % 2), a.x - 12, a.y - 17, a.dir === 'l'); });
+    if (R) {
+      if (S.lv.dog > 1 && !(R.pets || []).some(function (a) { return a.act === 'chew'; })) img(A.bone(), T.BONE_X, 195);
+      (R.pets || []).forEach(function (a) { if (!(a.y < 170)) pet(a); });
+      if (R.ball) { rect('rgba(60,30,20,.25)', R.ball.x - 3, 201, 6, 2); img(A.ball(Math.floor(R.ball.x / 7) % 2), R.ball.x - 4, 194 - R.ball.h); }
+    }
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') V.bubble(c, S); });
     if (T.shelfSize(S) < 13) { text(String(S.parts), 418, 160, 14, '#fff8e8', '#3a2430'); text('PARTS', 418, 171, 8, '#fff8e8', '#3a2430'); } text('SCRAP', 451, 196, 8, '#fff8e8', '#3a2430');
 
@@ -276,6 +282,13 @@
     });
   }
 
+  function pet(a) {
+    var hop = a.hop > 0 ? Math.sin((.3 - a.hop) / .3 * Math.PI) * 7 : 0, y = a.y || 203, slow = Math.floor(clock * 1.2) % 2;
+    if (a.act === 'tree') return img(A.petRest('cat', slow), a.x - 16, y - T.CAT_TREE.top - 16 - hop);
+    rect('rgba(60,30,20,.25)', a.x - 8, y - 2, 16, 2);
+    if (a.act === 'chew') { img(A.petRest('dog', Math.floor(clock * 5) % 2), a.x - 13, y - 15); return img(A.bone(), a.x + 5, y - 7); }
+    img(A.pet(a.k, a.moving, Math.floor(clock * (a.moving ? 8 : 1.5)) % 2), a.x - 12, y - 17 - hop, a.dir === 'l');
+  }
   V.draw = function (app, dt) {
     clock += dt; V.dt = dt; cheer = Math.max(0, cheer - dt);
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
