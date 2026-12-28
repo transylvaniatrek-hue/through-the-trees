@@ -105,8 +105,24 @@ T.UPGRADES = [
     { k: 'osT', name: 'OS Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 1600, 'Runs the OS Bench and shelves finished machines.']] },
     { k: 'hwT', name: 'Hardware Tech', base: 0, start: 'Open position', steps: [
-      ['Hire', 2000, 'Upgrades machines when a waiting client needs ★★ or ★★★.']] }] }
+      ['Hire', 2000, 'Upgrades machines when a waiting client needs ★★ or ★★★.']] }] },
+  { group: 'Shop pets', kind: 'pet', items: [
+    { k: 'cat', name: 'Biscuit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.']] },
+    { k: 'dog', name: 'Maple the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.']] }] },
+  { group: 'Art for the walls', kind: 'art', items: [
+    { k: 'art1', name: 'Autumn Path', base: 0, steps: [['Hang it', 400, 'A walk under golden leaves.']] },
+    { k: 'art2', name: 'Mountain Lake', base: 0, steps: [['Hang it', 600, 'Still water, early morning.']] },
+    { k: 'art3', name: 'Sunflowers', base: 0, steps: [['Hang it', 800, 'Bright, even on gray days.']] },
+    { k: 'art4', name: 'Little Fox', base: 0, steps: [['Hang it', 1000, 'Curious about everything.']] },
+    { k: 'art5', name: 'Starry Pines', base: 0, steps: [['Hang it', 1250, 'The forest after closing time.']] },
+    { k: 'art6', name: 'The Heron', base: 0, steps: [['Hang it', 1500, 'Patience, in a frame.']] },
+    { k: 'art7', name: 'Golden Leaf', base: 0, steps: [['Hang it', 2000, 'It looks a lot like her necklace.']] },
+    { k: 'art8', name: 'Under the Old Oak', base: 0, steps: [['Hang it', 2500, 'Two people, one tree, all afternoon.']] }] },
+  { group: 'The big dream', kind: 'dream', items: [
+    { k: 'shop2', name: 'The Second Branch', base: 0, start: 'One shop', steps: [['Open a second shop', 30000, 'Everything has been leading here. It also sends home $500 a day.']] }] }
 ];
+T.ART = [null, 214, 282, 346, 49, 69, 89, 109, 129]; // where each picture hangs
+T.SHOP2_DAILY = 500;
 T.UP = {};
 T.UPGRADES.forEach(function (g) { g.items.forEach(function (u) { T.UP[u.k] = u; }); });
 
@@ -155,6 +171,7 @@ T.BAY_DX = 19;
 T.TABLE = { x: 289, y: 176 };
 T.BIN = { x: 451, y: 175 };
 T.SELL_X = [445, 467];
+T.prize = function (S) { return { cash: Math.min(300, 40 + 10 * S.day), parts: 2 }; }; // one Break Room prize a day
 T.shelfPos = function (i) { // slot 0 is bottom left, filling upward; 12 and up are the floor rack
   if (i >= 12) return { x: 365 + (i % 3) * 25, y: 187 - Math.floor((i - 12) / 3) * 26 };
   return { x: 382 + (i % 4) * 26, y: 80 - Math.floor(i / 4) * 26 };

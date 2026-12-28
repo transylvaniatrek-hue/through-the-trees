@@ -19,7 +19,7 @@
   T.newGame = function () {
     var S = { v: 1, day: 1, phase: 'tut', cash: 0, parts: 0, lv: {}, shelf: [], wipe: [null, null, null], hw: [null, null], os: [null, null, null],
       table: [null, null, null, null, null], counter: [null, null, null], sell: [null, null], hands: [], px: 230, py: 128, dir: 'f',
-      grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
+      mini: { day: 0, wins: {} }, grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
       stats: { delivered: 0, earned: 0, grants: 0, scrapped: 0, best: 0, bulk: 0 } };
     for (var k in T.UP) S.lv[k] = T.UP[k].base;
     for (var i = 0; i < 18; i++) S.shelf.push(null);
@@ -201,6 +201,7 @@
     [['clerk', 150], ['wipeT', 193], ['hwT', 259], ['osT', 325]].forEach(function (e) {
       if (S.lv[e[0]]) S.R.emp.push({ k: e[0], x: e[1], y: 126, home: e[1], hold: null, task: null, wait: 1, dir: 'f' });
     });
+    S.R.pets = ['cat', 'dog'].filter(function (k) { return S.lv[k]; }).map(function (k, i) { return { k: k, x: 60 + i * 80, y: 203, to: 60 + i * 80, wait: 2 + i * 2, dir: 'r' }; });
     S.boost = {};
   };
 
@@ -230,6 +231,7 @@
     S.stats.best = Math.max(S.stats.best, R.stipends + R.bonus);
     S.receipt = { day: S.day, delivered: R.delivered, types: R.types, stipends: R.stipends, bonus: R.bonus, grants: res, paid: paid,
       walkD: R.walkD, walkC: R.walkC, away: R.away, scrapped: R.scrapped, bulk: R.bulk };
+    if (S.lv.shop2) { S.cash += T.SHOP2_DAILY; S.stats.earned += T.SHOP2_DAILY; S.receipt.branch = T.SHOP2_DAILY; }
     S.receipt.sold = R.sold || 0; S.receipt.online = R.online || 0;
     S.R = null; S.phase = 'receipt'; S.day++;
     S.rerolled = false; T.rollBoard(S);
@@ -479,7 +481,8 @@
       }
       if (R.tut) continue;
       var was = c.p;
-      c.p -= dt * W.drain / c.max;
+      var calm = c.k === 'client' && (R.pets || []).some(function (a) { return Math.abs(a.x - c.x) < 30; }) ? .5 : 1; // a pet at your feet
+      c.p -= dt * W.drain * calm / c.max;
       if (W.sip && (c.sip -= dt) <= 0) { c.sip = 15; if (c.p < .95) { c.p = Math.min(1, c.p + W.sip); emit('sip', { x: c.x, y: c.k === 'donor' ? 50 : 160 }); } }
       if (was >= .2 && c.p < .2) emit('low', {});
       if (c.p <= 0) {
@@ -534,6 +537,23 @@
       S.moving = false; R.q.shift(); T.interact(S, t); R.pause = .12;
       emit('did', { k: t.k, i: t.i });
     }
+  }
+
+  function pets(S, dt) {
+    (S.R.pets || []).forEach(function (a, n) {
+      a.moving = false;
+      if (a.wait > 0) { a.wait -= dt; return; }
+      if (Math.abs(a.to - a.x) > 1) {
+        a.moving = true; a.dir = a.to > a.x ? 'r' : 'l';
+        a.x += (a.to > a.x ? 1 : -1) * Math.min(Math.abs(a.to - a.x), (a.k === 'dog' ? 52 : 34) * dt);
+        if (Math.abs(a.to - a.x) <= 1) { a.wait = R0(5, 9); if (S.R.clients.some(function (c) { return c.st === 'wait' && Math.abs(c.x - a.x) < 30; })) emit('heart', { x: a.x, y: 186 }); }
+        return;
+      }
+      // go to the least patient person nobody is sitting with
+      var c = S.R.clients.filter(function (c) { return c.st === 'wait' && !S.R.pets.some(function (o, m) { return m !== n && Math.abs(o.to - c.x) < 30; }); }).sort(function (x, y) { return x.p - y.p; })[0];
+      a.to = c && Math.random() < .8 ? c.x + (c.x > 180 ? -17 : 17) : R0(24, 204);
+      if (S.R.pets.some(function (o, m) { return m !== n && Math.abs(o.to - a.to) < 26; })) { a.to = a.x; a.wait = .5; } // no sitting on each other
+    });
   }
 
   /* ---------- the team ---------- */
@@ -674,7 +694,7 @@
       if (S.spill && S.spill.length) { var f = freeShelf(S); if (f >= 0) { S.shelf[f] = S.spill.shift(); } }
     }
     if (!R.tut) S.sell.forEach(function (j, i) { if (j && (j.t -= dt) <= 0) sold(S, i); });
-    player(S, dt); team(S, dt); benches(S, dt); people(S, R.donors, dt); people(S, R.clients, dt);
+    pets(S, dt); player(S, dt); team(S, dt); benches(S, dt); people(S, R.donors, dt); people(S, R.clients, dt);
     if (!R.tut && R.time >= T.SHIFT) { T.endShift(S); emit('end', {}); }
   };
 })();

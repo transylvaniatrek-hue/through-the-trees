@@ -6,7 +6,7 @@
   var stars = function (n) { return '<span class="stars">' + '★★★'.slice(0, n) + '<i>' + '★★★'.slice(n) + '</i></span>'; };
   U.money = money; U.tab = 'grants';
   U.init = function (a) { app = a; };
-  U.show = function (id) { ['title', 'hud', 'hub', 'receipt'].forEach(function (k) { $(k).hidden = id.indexOf(k) < 0; }); };
+  U.show = function (id) { ['title', 'hud', 'hub', 'receipt', 'mini', 'finale'].forEach(function (k) { $(k).hidden = id.indexOf(k) < 0; }); };
 
   /* HUD: only touch the page when something changed */
   var last = {};
@@ -93,9 +93,9 @@
     U.show(['receipt']);
     var walk = r.walkC + r.walkD;
     $('receipt-in').innerHTML = '<div class="slip"><h1>Day ' + r.day + ' done</h1>' +
-      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid + online) + '</b><span>earned today</span></div></div>' +
+      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid + online + (r.branch || 0)) + '</b><span>earned today</span></div></div>' +
       '<div class="cols"><dl><dt>Stipends</dt><dd>' + money(r.stipends) + '</dd>' + (r.bulk ? '<dt>Bulk order bonus (' + r.bulk + ')</dt><dd>' + money(r.bonus) + '</dd>' : '') +
-      (r.sold ? '<dt>Sold online (' + r.sold + ')</dt><dd>' + money(online) + '</dd>' : '') + '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
+      (r.sold ? '<dt>Sold online (' + r.sold + ')</dt><dd>' + money(online) + '</dd>' : '') + (r.branch ? '<dt>The Second Branch</dt><dd>' + money(r.branch) + '</dd>' : '') + '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
       '<div class="gr">' + (r.grants.length ? r.grants.map(function (a) { var g = T.G[a.id]; return '<div class="' + a.st + '"><b>' + g.name + '</b><span>' + { done: 'Complete! +' + money(a.pay), open: Math.min(a.p, g.n) + ' of ' + g.n + ', ' + days(a.left).toLowerCase(), expired: 'Ended at ' + a.p + ' of ' + g.n + '. No penalty.', failed: 'Missed, too many walk-outs. No penalty.' }[a.st] + '</span></div>'; }).join('') : '<p>No grants were active today.</p>') + '</div></div></div>' +
       '<button class="go" id="r-next">To the workshop hub</button>';
     $('r-next').onclick = function () { T.sfx('tap'); app.toHub(); };
@@ -109,9 +109,9 @@
     $('b-cash').textContent = money(S.cash); $('b-parts').textContent = S.parts + (S.parts === 1 ? ' part' : ' parts');
     $('b-start').textContent = 'Start Day ' + S.day;
     $('b-start').classList.toggle('pulse', !!(S.tutHub && S.grants.length));
-    ['grants', 'upgrades', 'shop'].forEach(function (t) { $('tab-' + t).setAttribute('aria-selected', U.tab === t); });
+    ['grants', 'upgrades', 'shop', 'play'].forEach(function (t) { $('tab-' + t).setAttribute('aria-selected', U.tab === t); });
     var e = $('hub-in'), y = e.dataset.tab === U.tab ? e.scrollTop : 0;
-    e.innerHTML = { grants: grants, upgrades: upgrades, shop: shop }[U.tab](S); e.dataset.tab = U.tab; e.scrollTop = y;
+    e.innerHTML = { grants: grants, upgrades: upgrades, shop: shop, play: T.mini.list }[U.tab](S); e.dataset.tab = U.tab; e.scrollTop = y;
   };
   function grants(S) {
     var n = T.grantSlots(S), full = S.grants.length >= n;
@@ -124,9 +124,10 @@
   function upgrades(S) {
     return T.UPGRADES.map(function (gr) {
       return '<h2>' + gr.group + '</h2><div class="cards">' + gr.items.map(function (u) {
-        var lv = S.lv[u.k] - u.base, s = u.steps[lv], hire = gr.group === 'Team', now = lv ? u.steps[lv - 1][0] : u.start;
+        var lv = S.lv[u.k] - u.base, s = u.steps[lv], hire = gr.group === 'Team' || !!gr.kind, now = lv ? u.steps[lv - 1][0] : u.start;
         var pips = u.steps.length > 1 ? '<span class="pips">' + u.steps.map(function (_, i) { return '<i' + (i < lv ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
-        var face = hire ? T.pic(A.person(u.k, A.LOOK[u.k], 'f', 'stand', 0, 'happy'), 1.4) : '';
+        var face = gr.kind === 'art' ? T.pic(A.painting(+u.k.slice(3)), 3) : gr.kind === 'pet' ? T.pic(A.pet(u.k, 0, 0), 2) : gr.kind ? '' : hire ? T.pic(A.person(u.k, A.LOOK[u.k], 'f', 'stand', 0, 'happy'), 1.4) : '';
+        if (gr.kind) return '<div class="card ' + gr.kind + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + '</h3><p>' + (s ? s[2] : { pet: 'Part of the family.', art: 'On the wall.', dream: 'Open, and doing wonderfully. It sends home $500 a day.' }[gr.kind]) + '</p><div class="row">' + (s ? '<span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + s[0] + ' ' + money(s[1]) + '</button>' : '<span class="owned">✓ Yours</span>' + (gr.kind === 'dream' ? '<button class="quiet" data-finale="1">See the party again</button>' : '')) + '</div></div>';
         return '<div class="card' + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + pips + '</h3>' +
           (s ? (hire ? '' : '<p class="small">Now: ' + now + '</p>') + '<p>' + (hire ? '' : '<b>' + s[0] + '.</b> ') + s[2] + '</p><div class="row"><span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (hire ? 'Hire ' : 'Buy ') + money(s[1]) + '</button></div>'
             : '<p>' + (hire ? 'On the team.' : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? 'Hired' : 'Fully upgraded') + '</span></div>') + '</div>';
@@ -146,8 +147,10 @@
     else if (d.drop) {
       return U.modal('<h2>Drop this grant?</h2><p>' + T.G[d.drop].name + ' will lose its progress. There’s no other penalty.</p>', [{ t: 'Keep it' }, { t: 'Drop it', f: function () { T.dropGrant(S, d.drop); app.save(); U.hub(); } }]);
     }
+    else if (d.finale) return app.finale();
+    else if (d.mini) return T.mini.open(d.mini);
     else if (d.reroll) { ok = T.reroll(S); T.sfx('pick'); }
-    else if (d.buy) { ok = T.buy(S, d.buy); if (ok) T.sfx('buy'); }
+    else if (d.buy) { ok = T.buy(S, d.buy); if (ok) T.sfx('buy'); if (ok && d.buy === 'shop2') { app.save(); return app.finale(); } }
     else if (d.parts) { ok = T.buyParts(S, +d.parts); if (ok) T.sfx('buy'); }
     else if (d.boost) { ok = T.buyBoost(S, d.boost); if (ok) T.sfx('buy'); }
     if (ok) { app.save(); U.hub(); }

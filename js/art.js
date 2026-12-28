@@ -210,6 +210,7 @@
     floor(g, x0, 62, x1, y1);
     p('rgba(70,35,20,.22)', x0, 64, x1 - x0, 4);
     // windows looking out to the trees
+    var gallery = [1, 2, 3, 4, 5, 6, 7, 8].some(function (i) { return L['art' + i]; });
     [[160, 14], [228, 14], [296, 14]].forEach(function (w, n) {
       p('#5a3520', w[0], w[1], 58, 30); p('#a8d8e0', w[0] + 3, w[1] + 3, 52, 24); p('#cdeae6', w[0] + 3, w[1] + 3, 52, 8);
       var T1 = ['#7fb58a', '#4f8f62', '#356e4c'];
@@ -218,6 +219,10 @@
     });
     // leafy garland over the wall
     for (i = Math.floor(x0 / 9) * 9; i < x1; i += 9) { var yy = 5 + Math.round(Math.sin(i / 21) * 3); p('#3f7f4c', i, yy, 7, 4); p('#5aa35e', i + 2, yy - 2, 5, 4); p('#2f6340', i + 5, yy + 2, 4, 3); if ((i / 9 | 0) % 4 === 0) p('#ffd98a', i + 3, yy + 5, 2, 2); }
+    if (gallery) { // slimmer windows leave wall to hang pictures on
+      g.save(); g.beginPath(); [[218, 10], [286, 10], [348, 10]].forEach(function (w) { g.rect(w[0] - 6, 12, w[1] + 12, 35); }); g.clip(); bricks(g, 200, 0, 366, 62); g.restore();
+      [212, 234, 280, 302, 348].forEach(function (x, i) { if (i === 4) x = 342; p('#5a3520', x - (i % 2 ? 0 : 3), 14, 3, 30); p('#7a4a2e', x - (i % 2 ? 2 : 3), 43, 5, 3); });
+    }
     // front door
     p('#5a3520', 5, 14, 34, 52); p('#3f7f5c', 8, 17, 28, 49); p('#336a4c', 8, 41, 28, 2); p('#cdeae6', 12, 21, 20, 17); p('#7fb58a', 12, 30, 8, 8); p('#4f8f62', 19, 27, 9, 11); p('#356e4c', 27, 31, 5, 7); p('#5a3520', 21, 21, 2, 17);
     p('#ffd95a', 31, 47, 3, 4); p('#336a4c', 12, 46, 14, 14); p('#fff3d6', 13, 8, 18, 7); p('#7a4a2e', 13, 14, 18, 1); p('#2f6340', 16, 10, 3, 3); p('#2f6340', 20, 10, 8, 1); p('#2f6340', 20, 12, 6, 1);
@@ -228,6 +233,7 @@
     if (L.out > 1) post(130, 18, '#7b6bb0', '#ffd95a');
     if (L.out > 2) { p('#3a2430', 142, 40, 13, 13); p('#fff3d6', 143, 41, 11, 11); p('#c77796', 145, 43, 5, 5); p('#4fa8b8', 149, 46, 3, 4); }
     if (L.wait >= 2) { p('#fff3d6', 41, 40, 15, 13); p('#3a86d0', 44, 43, 9, 1); p('#3a86d0', 46, 46, 5, 1); p('#3a86d0', 48, 49, 1, 1); }
+    for (i = 1; i <= 8; i++) if (L['art' + i]) g.drawImage(painting(i), T.ART[i], i < 4 ? 19 : 17);
     // waiting room rug, chairs and comforts
     p('#8f3f3f', 8, 156, 210, 46); p('#a94f48', 10, 158, 206, 42); p('#e0b060', 12, 160, 202, 1); p('#e0b060', 12, 197, 202, 1);
     for (i = 0; i < 13; i++) { p('#c4685a', 18 + i * 16, 177, 6, 2); p('#c4685a', 20 + i * 16, 175, 2, 6); }
@@ -304,7 +310,42 @@
     p('#e0b27a', 432, 122, 47, 6); p('#f0c890', 432, 122, 47, 2); p('#5a3520', 432, 128, 47, 1);
     p('#5a3520', 435, 141, 3, 3); p('#5a3520', 473, 141, 3, 3);
   }
-  T.art = { make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
+  /* ---------- pictures for the wall: 17 x 21 with the frame ---------- */
+  function painting(n) {
+    return sprite('art' + n, 17, 21, function (p) {
+      p('#5a3520', 0, 0, 17, 21); p('#d9a441', 1, 1, 15, 19); p('#f3cf74', 1, 1, 15, 1);
+      var q = function (c, x, y, w, h) { p(c, 2 + x, 2 + y, w, h); }, i;
+      if (n === 1) { q('#f7d9a0', 0, 0, 13, 17); q('#e08a3a', 0, 0, 5, 9); q('#f0b23e', 8, 0, 5, 8); q('#c8603a', 1, 2, 3, 3); q('#e08a3a', 9, 3, 3, 3); q('#6b4428', 2, 6, 1, 7); q('#6b4428', 10, 6, 1, 7); q('#b5733f', 0, 12, 13, 5); q('#ecd2a8', 5, 11, 3, 2); q('#ecd2a8', 4, 13, 4, 2); q('#ecd2a8', 3, 15, 6, 2); }
+      if (n === 2) { q('#bfe3ea', 0, 0, 13, 17); q('#6f8fa8', 3, 4, 6, 6); q('#6f8fa8', 1, 7, 11, 3); q('#fff', 5, 3, 2, 3); q('#55748f', 8, 6, 5, 4); q('#3f7f5c', 0, 9, 13, 1); q('#4f9bd0', 0, 10, 13, 7); q('#8cc4e8', 3, 12, 6, 1); q('#8cc4e8', 5, 14, 5, 1); }
+      if (n === 3) { q('#a8d8e0', 0, 0, 13, 17); q('#4f8f62', 0, 13, 13, 4); [[1, 4], [7, 2], [5, 8]].forEach(function (f) { q('#4f8f62', f[0] + 2, f[1] + 4, 1, 8); q('#ffcf3f', f[0], f[1], 5, 5); q('#fff0a0', f[0], f[1] + 1, 1, 1); q('#7a4a2e', f[0] + 1, f[1] + 1, 3, 3); }); }
+      if (n === 4) { q('#d7e8c2', 0, 0, 13, 17); q('#5a8f5c', 0, 13, 13, 4); q('#e07a35', 3, 4, 7, 6); q('#e07a35', 3, 2, 2, 2); q('#e07a35', 8, 2, 2, 2); q('#fff6e2', 3, 8, 2, 2); q('#fff6e2', 8, 8, 2, 2); q('#3a2430', 4, 6); q('#3a2430', 8, 6); q('#3a2430', 6, 9); q('#e07a35', 4, 10, 5, 5); q('#fff6e2', 5, 11, 3, 3); q('#e07a35', 9, 12, 3, 2); q('#fff6e2', 12, 12); }
+      if (n === 5) { q('#1f2f5a', 0, 0, 13, 17); q('#2f4478', 0, 6, 13, 5); q('#fff3b0', 9, 2, 3, 3); q('#1f2f5a', 9, 2, 1, 1); [[1, 2], [4, 1], [6, 4], [2, 6], [11, 7]].forEach(function (z) { q('#fff', z[0], z[1]); }); for (i = 0; i < 4; i++) { q('#173a35', i * 3 + 1, 8 + i % 2, 1, 9); q('#173a35', i * 3, 11 + i % 2, 3, 6); } }
+      if (n === 6) { q('#f6d9b8', 0, 0, 13, 17); q('#f3a98a', 0, 0, 13, 4); q('#6fa3b5', 0, 12, 13, 5); q('#a8c9d2', 2, 14, 5, 1); q('#55748f', 5, 6, 4, 4); q('#55748f', 5, 2, 1, 5); q('#55748f', 4, 2, 2, 1); q('#e0a030', 2, 2, 2, 1); q('#3d5468', 8, 7, 3, 3); q('#3a2430', 6, 10, 1, 5); q('#3f7f4c', 11, 7, 1, 8); q('#3f7f4c', 1, 9, 1, 6); }
+      if (n === 7) { q('#24402f', 0, 0, 13, 17); q('#ffcf3f', 5, 2, 3, 11); q('#ffcf3f', 3, 4, 7, 7); q('#ffcf3f', 2, 6, 9, 3); q('#fff0a8', 4, 4, 2, 4); q('#c98f2e', 6, 3, 1, 12); q('#c98f2e', 4, 7, 2, 1); q('#c98f2e', 7, 9, 2, 1); }
+      if (n === 8) { q('#fbe3b0', 0, 0, 13, 17); q('#4f8a5c', 1, 0, 11, 6); q('#6ba36c', 3, 1, 4, 2); q('#3f7f4c', 0, 3, 13, 3); q('#6b4428', 6, 5, 2, 8); q('#7da765', 0, 13, 13, 4); q('#edbb4c', 3, 9, 2, 2); q('#27407a', 3, 11, 2, 3); q('#4a2f27', 9, 9, 2, 2); q('#c65b4a', 9, 11, 2, 3); q('#e8586a', 6, 8, 1, 1); }
+    });
+  }
+  /* ---------- pets: 22 x 16, facing right, feet at y=15 ---------- */
+  function pet(k, moving, f) {
+    return sprite('pet' + k + (moving ? 'w' : 's') + f, 24, 18, function (p) {
+      var cat = k === 'cat', a = cat ? '#e8964a' : '#b9793f', d = cat ? '#c97430' : '#8f5829', w = '#fff3dc', e = '#3a2430';
+      if (moving) {
+        p(a, 5, 8, 11, 5); p(w, 7, 12, 7, 1); if (cat) { p(d, 7, 8, 1, 3); p(d, 10, 8, 1, 3); p(d, 13, 8, 1, 3); } else p(d, 8, 8, 5, 3);
+        var o = f % 2; p(a, 5 + o, 13, 2, 3); p(d, 8 - o, 13, 2, 3); p(a, 12 + o, 13, 2, 3); p(d, 15 - o, 13, 2, 3);
+        if (cat) { p(a, 3, 3 + o, 2, 6); p(d, 3, 3 + o, 2, 1); } else { p(a, 3, 5 - o, 2, 4); }
+        p(a, 14, 3, 7, 7); 
+      } else {
+        p(a, 8, 7, 8, 8); p(w, 12, 9, 4, 5); p(a, 7, 11, 5, 4); p(d, 7, 13, 5, 2); p(w, 13, 14, 4, 1); if (cat) { p(a, 3, 13 - f, 5, 2); p(d, 3, 13 - f, 1, 2); } else p(a, 4, 11 - f * 2, 3, 3);
+        p(a, 12, 2, 8, 7);
+      }
+      var x = moving ? 14 : 12, y = moving ? 3 : 2;
+      if (cat) { p(a, x, y - 2, 2, 2); p(a, x + 5, y - 2, 2, 2); p('#f0907f', x + 1, y - 1); p('#f0907f', x + 5, y - 1); p(d, x + 3, y, 1, 2); } else { p(d, x - 1, y, 2, 5); p(d, x + 6, y, 2, 5); }
+      p(w, x + 3, y + 4, 4, 3); p(e, x + 2, y + 2, 1, 2); p(e, x + 5, y + 2, 1, 2); p(cat ? '#e0605a' : e, x + 4, y + 4);
+      if (!cat) p('#c8463c', x + 1, y + 7, 5, 1);
+    }, true);
+  }
+
+  T.art = { painting: painting, pet: pet, make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
     paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, grid: grid, plant: plant };
   // an <img>-ready picture of a sprite for the page's own panels
   T.pic = function (cv, scale) { return '<img alt="" class="px" src="' + cv.toDataURL() + '" style="width:' + cv.width * scale + 'px;height:' + cv.height * scale + 'px">'; };

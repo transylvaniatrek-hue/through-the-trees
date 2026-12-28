@@ -36,6 +36,14 @@
     buy: function () { note(659, 0, .08, .07); note(988, .08, .22, .07); }
   };
   T.sfx = function (k) { if (!T.muted && FX[k] && on()) try { FX[k](); } catch (e) {} };
+  T.blip = function (f) { if (!T.muted && on()) note(f, 0, .06, .03, 'sine'); };
+  var nb = null;
+  T.noise = function (len, vol) { // a puff of air
+    if (T.muted || !on()) return;
+    if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); var d = nb.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = nb; f.type = 'highpass'; f.frequency.value = 2200;
+    g.gain.setValueAtTime(vol, t); g.gain.linearRampToValueAtTime(0, t + len); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + len);
+  };
   // the Ambient Music System upgrade: a slow, soft loop
   var CH = [[262, 330, 392, 494], [220, 262, 330, 392], [175, 220, 262, 330], [196, 247, 294, 349]], beat = 0;
   T.music = function (play) {

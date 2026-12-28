@@ -44,6 +44,10 @@
     else if (S.phase === 'receipt' && S.receipt) { app.screen = 'receipt'; U.receipt(); }
     else app.toHub();
   };
+  app.finale = function () {
+    app.screen = 'finale'; U.show(['finale']); V.party(); T.sfx('fanfare'); setTimeout(function () { if (app.screen === 'finale') T.sfx('fanfare'); }, 1300); T.music(true);
+    $('f-next').hidden = true; setTimeout(function () { $('f-next').hidden = false; }, 2500);
+  };
   app.startTutorial = function () { app.replay = null; app.screen = 'shift'; app.paused = false; U.show(['hud']); $('coach-skip').hidden = false; T.tut.begin(app); };
   app.replayTutorial = function () { var S = read(); app.startTutorial(); app.replay = S; };
   app.tutorialDone = function () {
@@ -153,14 +157,14 @@
       app.advance(dt);
       if (now - saveAt > 3000) { saveAt = now; app.save(); }
     }
-    if (app.screen === 'title' || app.S) V.draw(app, app.paused || app.card ? 0 : dt);
+    if (app.screen !== 'mini' && (app.screen === 'title' || app.S)) V.draw(app, app.paused || app.card ? 0 : dt);
     if (app.screen === 'shift' && app.S.R) U.hud();
   }
 
   function away() { app.save(); if (app.screen === 'shift' && !app.paused && !U.open() && app.S && app.S.phase === 'shift') { app.paused = true; U.pause(); } }
 
   function start() {
-    V.init($('game')); V.resize(); U.init(app);
+    V.init($('game')); V.resize(); U.init(app); T.mini.init();
     try { T.muted = localStorage.getItem(PREF) === 'off'; } catch (e) {}
     U.sound();
     window.addEventListener('resize', V.resize); if (window.visualViewport) visualViewport.addEventListener('resize', V.resize);
@@ -177,9 +181,10 @@
     $('h-mute').onclick = function () { T.muted = !T.muted; try { localStorage.setItem(PREF, T.muted ? 'off' : 'on'); } catch (e) {} U.sound(); T.music(false); ambience(); T.sfx('tap'); };
     $('h-pills').onclick = function (e) { var b = e.target.closest('[data-peek]'); if (!b || U.open()) return; app.paused = true; U.peek(b.dataset.peek); $('modal-row').firstChild.addEventListener('click', function () { app.paused = false; }); };
     $('coach-skip').onclick = function () { T.sfx('tap'); app.step = 99; app.tutorialDone(); };
-    ['grants', 'upgrades', 'shop'].forEach(function (t) { $('tab-' + t).onclick = function () { T.sfx('tap'); U.tab = t; U.hub(); }; });
+    ['grants', 'upgrades', 'shop', 'play'].forEach(function (t) { $('tab-' + t).onclick = function () { T.sfx('tap'); U.tab = t; U.hub(); }; });
     $('hub-in').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled) U.hubTap(b); };
     $('b-start').onclick = function () { goFull(); T.sfx('bell'); app.startDay(); };
+    $('f-next').onclick = function () { T.music(false); T.sfx('tap'); app.toHub(); };
     $('b-home').onclick = function () { T.sfx('tap'); app.toTitle(); };
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && app.screen === 'shift' && !U.open()) $('h-pause').click(); });
     U.title(read()); $('loading').remove();
