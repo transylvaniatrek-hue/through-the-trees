@@ -139,13 +139,13 @@
     printer: { name: 'Printer', parts: [{ r: [130, 34, 240, 100], s: [300, 44, 56, 34] }], draw: function (f) { box(176, 8, 148, 34, '#fff', '#8494a2'); box(130, 34, 240, 100, '#cfd6dc'); glass(this.parts[0].s, f); rect('#8494a2', 142, 48, 140, 3); rect('#8494a2', 142, 56, 140, 3); box(158, 92, 184, 14, '#39434f'); box(170, 100, 160, 44, '#fff', '#8494a2'); for (var i = 0; i < 3; i++) rect('#b9c6cf', 182, 112 + i * 9, 110 - i * 22, 3); } }
   };
 
-  /* ---------- 2. Dust Off: three tools, three messy devices ---------- */
-  var TOOLS = [['air', 'AIR', 'dust'], ['wipe', 'WIPE', 'smudges'], ['rag', 'RAG', 'grime']], REACH = [-36, -32]; // the air works up and left of the finger, so the finger never hides it
+  /* ---------- 2. Dust Off: three tools, one messy device ---------- */
+  var TOOLS = [['air', 'AIR', 'dust'], ['wipe', 'WIPE', 'smudges'], ['rag', 'RAG', 'grime']], REACH = [-36, -32], SLOP = 20; // the air works up and left of the finger, so the finger never hides it
   M.games.dust = { name: 'Dust Off', w: 460, h: 184, bg: '#7a5a48',
-    blurb: 'Clean up three very messy devices.',
-    how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. The bars show how clean each part is. Clean three devices before time runs out.',
+    blurb: 'Clean up one very messy device.',
+    how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. The bars on the tools show how clean each part is, and the tall bar shows the air left in the can. Finish before time runs out.',
     start: function (api) {
-      var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 3), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 100, dev: null };
+      var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 1), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 67, dev: null };
       var hold = null, prev = null, air = 1, iced = false, over = 0, puff = 0, hiss = 0, shine = 0, note = '', nt = 0;
       function into(r, m) { return [r[0] + m + Math.random() * (r[2] - 2 * m), r[1] + m + Math.random() * (r[3] - 2 * m)]; }
       function load() {
@@ -172,8 +172,8 @@
         update: function (dt) {
           if (over) return; nt -= dt; var p = tip(), i;
           var clean = S.dust.length + S.marks.length;
-          api.status('Device ' + (S.n + 1) + ' of 3 · ' + Math.ceil(Math.max(0, S.left)) + 's');
-          if (shine > 0) { if ((shine -= dt) <= 0) { if (++S.n > 2) { S.n = 2; over = 1; return api.win('All three look brand new.'); } load(); } return; }
+          api.status(Math.ceil(Math.max(0, S.left)) + ' seconds left');
+          if (shine > 0) { if ((shine -= dt) <= 0) { over = 1; api.win('The ' + S.dev.name.toLowerCase() + (S.dev === DEV.keyboard ? ' look' : ' looks') + ' brand new.'); } return; }
           S.left -= dt;
           var on = hold && S.tool === 'air' && !iced;
           if (on) { air -= dt / 4.2; if (air <= 0) { air = 0; iced = true; api.sfx('no'); } if ((hiss -= dt) <= 0) { hiss = .09; api.hiss(); } } else { air = Math.min(1, air + dt / 2.2); if (air > .45) iced = false; }
@@ -185,18 +185,19 @@
             if (q.x < r[0] || q.x > r[0] + r[2] || q.y < r[1] || q.y > r[1] + r[3]) S.dust.splice(i, 1);
           }
           if (hold && S.tool !== 'air') {
-            var go = Math.min(30, Math.hypot(p.x - prev.x, p.y - prev.y)); prev = p; var gl = onGlass(p.x, p.y, 0);
-            if (go && S.tool === 'rag' && onGlass(p.x, p.y, -6)) { note = 'No rag on the glass! Use the green wipe'; nt = 1.2; }
-            else if (go && S.tool === 'wipe' && !gl) { note = S.all.wipe ? 'The green wipe is only for screens' : 'No screen here. Use the air and the rag'; nt = 1.2; }
+            var go = Math.min(30, Math.hypot(p.x - prev.x, p.y - prev.y)); prev = p; 
+            var near = S.marks.some(function (m) { return m.k === S.tool && Math.hypot(m.x - p.x, m.y - p.y) < 34; }); // straying a little is fine, so only speak up when well off
+            if (go && !near && S.tool === 'rag' && onGlass(p.x, p.y, -SLOP)) { note = 'No rag on the glass! Use the green wipe'; nt = 1.2; }
+            else if (go && !near && S.tool === 'wipe' && !onGlass(p.x, p.y, SLOP)) { note = S.all.wipe ? 'The green wipe is only for screens' : 'No screen here. Use the air and the rag'; nt = 1.2; }
             for (i = S.marks.length - 1; i >= 0; i--) {
-              q = S.marks[i]; if (Math.hypot(q.x - p.x, q.y - p.y) > 17) continue;
-              if (q.k !== S.tool || (q.k === 'rag' && onGlass(p.x, p.y, -6)) || (q.k === 'wipe' && !onGlass(p.x, p.y, 6))) continue;
+              q = S.marks[i]; if (Math.hypot(q.x - p.x, q.y - p.y) > 24) continue;
+              if (q.k !== S.tool || (q.k === 'rag' && onGlass(p.x, p.y, -SLOP)) || (q.k === 'wipe' && !onGlass(p.x, p.y, SLOP))) continue;
               q.hp -= go / 75; if (go && (hiss -= dt) <= 0) { hiss = .12; api.hiss(); }
               if (q.hp <= 0) { S.marks.splice(i, 1); api.sfx('put'); }
             }
           }
           if (S.dust.length < 2 && !S.marks.length) { S.dust = []; shine = 1; api.sfx('chime'); }
-          else if (S.left <= 0) { over = 1; api.lose('Time’s up on device ' + (S.n + 1) + ' of 3.'); }
+          else if (S.left <= 0) { over = 1; api.lose('Time’s up, and the ' + S.dev.name.toLowerCase() + (S.dev === DEV.keyboard ? ' are' : ' is') + ' still messy.'); }
         },
         draw: function (t) {
           var i, p = tip(); rect('#8a6850', 0, 0, 460, 184); for (i = 0; i < 9; i++) rect('#7a5a48', 0, i * 22, 460, 1);
@@ -212,17 +213,19 @@
           });
           var pc = done(S.tool); box(300, 163, 152, 17, '#4a352a'); rect({ air: '#4f9bd0', wipe: '#4ca85c', rag: '#3f7fd0' }[S.tool], 302, 165, 148 * pc, 13);
           txt({ air: 'Dust', wipe: 'Screen', rag: 'Stains' }[S.tool] + (S.all[S.tool] ? ' ' + Math.floor(pc * 100 + .001) + '% clean' : ': none here'), 376, 172, 11, '#fff');
+          if (S.tool === 'air') { // the can's level, clear of the finger
+            box(69, 2, 18, 178, iced ? '#d8f0ff' : PAPER); box(71, 17, 14, 161, '#4a352a', INK); rect(iced ? '#8fd0ea' : air < .3 ? '#e8702f' : '#4f9bd0', 72.5, 18.5 + 158 * (1 - air), 11, 158 * air); txt('AIR', 78, 10, 8, INK);
+          }
           if (iced) txt('Iced up. Let go!', 290, 172, 11, '#d8f0ff', 'right');
-          if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); else if (shine <= 0) txt(S.dev.name, 76, 174, 11, '#f0dcc0', 'left');
+          if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); else if (shine <= 0) txt(S.dev.name, 94, 174, 11, '#f0dcc0', 'left');
           if (p) {
             if (puff) { for (i = 0; i < 14; i++) { var a = i * .449 + t * 3, r = 8 + ((t * 90 + i * 11) % 34); g.globalAlpha = .6 * (1 - r / 46); rect('#fff', p.x + Math.cos(a) * r - 1.5, p.y + Math.sin(a) * r - 1.5, 3, 3); } g.globalAlpha = 1; }
-            if (S.tool === 'air') { line('#e0483c', 2.5, [[p.x, p.y], [p.x + 22, p.y + 19]]); can(p.x + 33, p.y + 14, 42, iced, air); }
+            if (S.tool === 'air') { line('#e0483c', 2.5, [[p.x, p.y], [p.x + 22, p.y + 19]]); can(p.x + 33, p.y + 14, 42, iced); }
             else cloth(S.tool, p.x, p.y, 1.9);
           }
         } };
       function speck(q) { g.fillStyle = q.c; if (q.cr) { g.fillStyle = '#c98f4e'; g.fillRect(q.x - q.z * .9, q.y - q.z * .6, q.z * 1.8, q.z * 1.2); } else { g.fillRect(q.x - q.z / 2, q.y - q.z * .35, q.z, q.z * .7); g.fillRect(q.x - q.z * .3, q.y - q.z / 2, q.z * .6, q.z); } }
-      function can(x, y, h, ice, fill) { box(x - 3, y - 4, 6, 6, '#e0483c'); box(x - h * .22, y, h * .44, h, ice ? '#bfe3f0' : '#4f9bd0'); if (fill === undefined) return rect('#fff', x - h * .22 + 2.5, y + h * .35, h * .44 - 5, h * .28);
-        rect('#24405c', x - 4, y + 5, 8, h - 10); rect(fill < .3 ? '#ff9a3a' : '#e8f6ff', x - 3, y + h - 6 - (h - 12) * fill, 6, (h - 12) * fill); } // the gauge on the can is the air left in it
+      function can(x, y, h, ice) { box(x - 3, y - 4, 6, 6, '#e0483c'); box(x - h * .22, y, h * .44, h, ice ? '#bfe3f0' : '#4f9bd0'); rect('#fff', x - h * .22 + 2.5, y + h * .35, h * .44 - 5, h * .28); }
       function cloth(k, x, y, z) { var c = k === 'wipe' ? ['#5cb85a', '#8fdb84', '#3a8a45'] : ['#3f7fd0', '#7fb0ec', '#2a5a9c']; box(x - 13 * z, y - 9 * z, 26 * z, 18 * z, c[0], INK, 3); rect(c[1], x - 10 * z, y - 6 * z, 9 * z, 3 * z); rect(c[2], x - 2 * z, y + 2 * z, 12 * z, 2 * z); if (k === 'wipe') rect('#d6f5d0', x + 5 * z, y - 5 * z, 3 * z, 3 * z); else { rect('#dce9fb', x - 10 * z, y + 5 * z, 20 * z, 1.4 * z); rect('#dce9fb', x + 4 * z, y - 5 * z, 1.4 * z, 9 * z); } }
       function mess(k, x, y, al, s) {
         g.globalAlpha = al * (k === 'wipe' ? .8 : .95); g.save(); g.translate(x, y); g.rotate(s);
