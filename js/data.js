@@ -100,16 +100,16 @@ T.UPGRADES = [
   { group: 'Team', items: [
     { k: 'clerk', name: 'Intake Clerk', base: 0, start: 'Open position', steps: [
       ['Hire', 1000, 'Greets donors and shelves what they bring.'],
-      ['Training', 1200, 'Takes donations straight to an open Wipe Bench, and only shelves them when it’s full.']] },
+      ['Training', 2000, 'Takes donations straight to an open Wipe Bench, and only shelves them when it’s full.']] },
     { k: 'wipeT', name: 'Wipe Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 1400, 'Runs the Wipe Bench and recycles dead machines.'],
-      ['Training', 1500, 'Carries wiped machines straight to the bench they need next, skipping the shelf.']] },
+      ['Training', 2800, 'Carries wiped machines straight to the bench they need next, skipping the shelf.']] },
     { k: 'osT', name: 'OS Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 1600, 'Runs the OS Bench and shelves finished machines.'],
-      ['Training', 1700, 'Works first on what waiting clients need, and sets finished machines out for bulk orders.']] },
+      ['Training', 3200, 'Works first on what waiting clients need, and sets finished machines out for bulk orders.']] },
     { k: 'hwT', name: 'Hardware Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 2000, 'Upgrades machines when a waiting client needs ★★ or ★★★.'],
-      ['Training', 2200, 'Plans ahead: starts as clients walk in, and keeps ★★ and ★★★ machines ready. Leaves you 2 spare parts.']] }] },
+      ['Training', 4000, 'Plans ahead: starts as clients walk in, and keeps ★★ and ★★★ machines ready. Leaves you 2 spare parts.']] }] },
   { group: 'Shop pets', kind: 'pet', items: [
     { k: 'cat', name: 'Bit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.'], ['Cat tree', 800, 'A tall perch by the door. Everyone waits a little more happily.']] },
     { k: 'dog', name: 'Byte the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.'], ['Chew bone', 800, 'His very own bone. Everyone waits a little more happily.']] }] },

@@ -677,6 +677,13 @@
     }
     return null;
   }
+  function needed(S, d) { // is someone in a chair counting on this one? Bulk orders are more patient, so they come second
+    var ready = S.shelf.concat(S.hands).filter(function (x) { return x && x.stage === 2; });
+    return S.R.clients.filter(function (c) { return c.st === 'wait' && !c.org; }).some(function (c) {
+      var i = ready.findIndex(function (x) { return T.accepts(c.who, x); }); if (i >= 0) { ready.splice(i, 1); return false; }
+      return T.accepts(c.who, d);
+    }) || (!ready.length && T.org(S).p > .5); // and keep one on the shelf for whoever walks in next, unless the order is getting urgent
+  }
   function dest(S, e) { // where the machine in hand goes
     var d = e.hold, s = freeShelf(S), i;
     if (d.known) return { k: 'bin' };
@@ -693,7 +700,7 @@
       else if ((d.y === 'c' || S.lv.out < 2 || s < 0 || spares(S).some(function (o) { return o.y === d.y; })) && (i = handy(S, e, 'os')) >= 0) return { k: 'os', i: i }; // one plain laptop and desktop stay back for upgrades
     }
     var o = e.k === 'osT' && S.lv.osT > 1 && d.stage === 2 && T.org(S);
-    if (o && T.accepts(o.who, d) && T.staged(S, o).length < o.n && (i = slot(S)) >= 0) return { k: 'table', i: i };
+    if (o && T.accepts(o.who, d) && T.staged(S, o).length < o.n && (i = slot(S)) >= 0 && !needed(S, d)) return { k: 'table', i: i };
     if (e.k === 'hwT') { if (S.parts > 0 && e.goal > d.tier && (i = freeBay(S, 'hw')) >= 0) return { k: 'hw', i: i }; }
     if ((e.k === 'hwT' || e.k === 'osT') && d.stage === 1 && (i = freeBay(S, 'os')) >= 0) return { k: 'os', i: i };
     if (s >= 0) return { k: 'shelf', i: s };
