@@ -23,22 +23,22 @@
   }
 
   /* ---------- people: 26 x 40, feet at y=38 ---------- */
-  var SKIN = [['#fbd3b4', '#eeb18f'], ['#e8b088', '#d09068'], ['#c58a5e', '#a96f47'], ['#8d5a3c', '#74462d'], ['#f6c9a0', '#e3a87d']];
+  var SKIN = [['#fbd3b4', '#eeb18f'], ['#e8b088', '#d09068'], ['#c58a5e', '#a96f47'], ['#8d5a3c', '#74462d'], ['#f6c9a0', '#e3a87d'], ['#ecc09a', '#d49c76']];
   var HAIR = ['#4a2f27', '#2b2330', '#8a4b2a', '#c9773a', '#6d6a75', '#d9a441'];
   function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (s) { return Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k))); }; return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
 
   var LOOK = {
     hero: { skin: 0, hair: '#edbb4c', hi: '#fbdc83', lo: '#c98f2e', style: 'curly', shirt: '#27407a', shirtLo: '#1b2d5a', pants: '#6b5a4d', shoes: '#8a4b2a', leaf: 1 },
-    clerk: { skin: 2, hair: '#2b2330', style: 'bun', shirt: '#e9dcc0', shirtLo: '#cdbd9c', apron: '#c65b4a', pants: '#4a4560', shoes: '#2b2330' },
-    wipeT: { skin: 1, hair: '#8a4b2a', style: 'short', shirt: '#f0e6d2', shirtLo: '#d2c4a8', apron: '#3f8fb0', pants: '#3f4a66', shoes: '#2b2330', glasses: 1 },
-    osT: { skin: 3, hair: '#2b2330', style: 'afro', shirt: '#f0d9a0', shirtLo: '#d0b577', apron: '#4d8f5a', pants: '#54443f', shoes: '#2b2330' },
-    hwT: { skin: 4, hair: '#c9773a', style: 'cap', cap: '#d58a34', shirt: '#dfe3e6', shirtLo: '#b9c0c6', apron: '#7a5aa0', pants: '#3f4a66', shoes: '#5a3a2a' }
+    clerk: { skin: 0, hair: '#6e4a32', hi: '#94694a', style: 'quiff', beard: '#8f6a48', specs: '#4a2f27', shirt: '#e9e2da', shirtLo: '#8b7b80', plaid: ['#6a5560', '#b98a5a'], tee: '#1f1c26', print: '#e0687a', pants: '#3f5a8a', shoes: '#3a2a24' },
+    wipeT: { skin: 5, hair: '#1f1a24', hi: '#453c50', style: 'bun', tall: 2, blazer: '#f4efe8', blouse: '#8a5fa8', shirt: '#f4efe8', shirtLo: '#d0c6bc', pants: '#2f3148', shoes: '#1f1a24', lips: '#b8434e' },
+    osT: { skin: 0, hair: '#2f2320', hi: '#4a3932', style: 'short', beanie: '#4d4a55', stubble: '#c49a80', specs: '#6b625e', shirt: '#7f9a92', shirtLo: '#647d76', keffi: ['#9fbf4a', '#26301c'], pants: '#3a619c', shoes: '#4a3a30' },
+    hwT: { skin: 4, hair: '#33231f', hi: '#7a4128', lo: '#241815', style: 'wavy', beard: '#2a1d1a', full: 1, shirt: '#6f9a86', shirtLo: '#567c6b', hood: 1, cat: '#22282a', pants: '#3b4252', shoes: '#2b2330' }
   };
-  var PRO = { // after training: jackets, shades and better sneakers
-    clerk: { shirt: '#c23b4a', shirtLo: '#f4efe4', jacket: '#c23b4a', tee: '#2b2330', pants: '#2f3550', shoes: '#fff', chain: 1, phones: '#ffcf3f' },
-    wipeT: { shirt: '#1f7f96', shirtLo: '#155c70', jacket: '#1f7f96', tee: '#d8f4f0', pants: '#23283c', shoes: '#ff8a4a', shades: 1, glasses: 0 },
-    osT: { shirt: '#2f7d45', shirtLo: '#ffcf3f', jacket: '#2f7d45', tee: '#fff6e2', pants: '#2b2330', shoes: '#fff', shades: 1, chain: 1 },
-    hwT: { shirt: '#33303f', shirtLo: '#1f1c28', jacket: '#33303f', tee: '#b58be0', pants: '#4a5a8a', shoes: '#e0483c', cap: '#7a4ac0', shades: 1 }
+  var PRO = { // after training: the same people, dressed up a notch
+    clerk: { shirt: '#c23b4a', shirtLo: '#7e2230', plaid: ['#3a1c28', '#ffcf3f'], phones: '#ffcf3f', shoes: '#fff', pants: '#2f3550' },
+    wipeT: { blazer: '#b3324a', blouse: '#fff6e2', shirt: '#b3324a', shirtLo: '#86203a', chain: 1, shades: 1, pants: '#1f1c28', shoes: '#b3324a' },
+    osT: { beanie: '#26232e', keffi: ['#b9e04a', '#26301c'], jacket: '#33303f', tee: '#7f9a92', shirt: '#33303f', shirtLo: '#1f1c28', shades: 1, specs: 0, shoes: '#fff' },
+    hwT: { style: 'pony', shirt: '#2f3f6a', shirtLo: '#22305a', cat: '#ffcf3f', shoes: '#e0483c', chain: 0, pants: '#4a5a8a', shades: 1 }
   };
   Object.keys(PRO).forEach(function (k) { var L = {}, q; for (q in LOOK[k]) L[q] = LOOK[k][q]; delete L.apron; for (q in PRO[k]) L[q] = PRO[k][q]; LOOK[k + '+'] = L; });
   function staff(S, k) { return S.lv[k] > 1 ? k + '+' : k; }
@@ -63,7 +63,8 @@
     } else if (L.style === 'long') { p(h, 6, y + 4, 14, 15); p(lo, 6, y + 15, 3, 5); p(lo, 17, y + 15, 3, 5); }
     else if (L.style === 'bob') { p(h, 6, y + 4, 14, 11); }
     else if (L.style === 'afro') { p(h, 6, y - 1, 14, 14); p(h, 4, y + 1, 18, 10); p(h, 8, y - 2, 10, 2); }
-    else if (L.style === 'bun') { p(h, 10, y - 4, 6, 5); p(lo, 10, y, 6, 1); }
+    else if (L.style === 'bun') { p(h, 10, y - (L.tall ? 2 : 4), 6, 5); p(lo, 10, y, 6, 1); }
+    else if (L.style === 'wavy') { p(h, 5, y + 1, 16, 18); p(h, 4, y + 5, 18, 14); p(lo, 7, y + 15, 12, 4); }
   }
   function head(p, L, dir, y, face) {
     var s = SKIN[L.skin][0], sl = SKIN[L.skin][1], h = L.hair, hi = L.hi || shade(h, 1.22), lo = L.lo || shade(h, .76), i;
@@ -78,9 +79,12 @@
       else { p('#3a2430', 9 + ex, y + 7, 2, 3); p('#fff', 9 + ex, y + 7); if (ex < 2 || 1) { p('#3a2430', 15 + (ex ? 1 : 0), y + 7, 2, 3); p('#fff', 15 + (ex ? 1 : 0), y + 7); } }
       if (face === 'angry') { p('#3a2430', 8, y + 5, 2, 1); p('#3a2430', 10, y + 6); p('#3a2430', 16, y + 5, 2, 1); p('#3a2430', 15, y + 6); }
       p('#f0907f', 7 + ex, y + 10, 2, 1); p('#f0907f', 17, y + 10, 2, 1);
+      if (L.stubble) { p(L.stubble, 8, y + 12, 10, 1); p(L.stubble, 9, y + 13, 8, 1); }
+      if (L.beard) { p(L.beard, 7, y + 9, L.full ? 2 : 1, 4); p(L.beard, L.full ? 17 : 18, y + 9, L.full ? 2 : 1, 4); p(L.beard, 8, y + 11, 10, L.full ? 5 : 3); p(L.beard, 10 + ex, y + 10, 6, 1); if (L.full) p(L.beard, 9, y + 15, 8, 2); }
       if (face === 'happy') { p('#a33d3d', 11 + ex, y + 11, 4, 1); p('#a33d3d', 12 + ex, y + 12, 2, 1); }
       else if (face === 'angry') p('#a33d3d', 11, y + 12, 4, 1);
-      else p('#a34d45', 12 + ex, y + 11, 2, 1);
+      else p(L.lips || (L.beard ? '#c9756a' : '#a34d45'), 12 + ex, y + 11, 2, 1);
+      if (L.specs) { p(L.specs, 8 + ex, y + 6, 4, 1); p(L.specs, 14 + (ex ? 1 : 0), y + 6, 4, 1); if (!L.stubble) { p(L.specs, 8 + ex, y + 10, 4, 1); p(L.specs, 14 + (ex ? 1 : 0), y + 10, 4, 1); } p(L.specs, 12 + ex, y + 7, ex ? 1 : 2, 1); p(L.specs, 7, y + 7, 1 + ex, 1); }
       if (L.glasses) { p('#5a4a5a', 8 + ex, y + 6, 4, 1); p('#5a4a5a', 14 + ex, y + 6, 4, 1); p('#5a4a5a', 8 + ex, y + 10, 4, 1); p('#5a4a5a', 14 + ex, y + 10, 4, 1); p('#5a4a5a', 12 + ex, y + 7, 2, 1); }
       if (L.shades) { p('#1b1724', 7 + ex, y + 7, 12 - (ex ? 1 : 0), 1); p('#1b1724', 8 + ex, y + 7, 4, 3); p('#1b1724', 14 + ex, y + 7, 4, 3); p('#6fd0e8', 9 + ex, y + 8); p('#6fd0e8', 15 + ex, y + 8); }
       // hair on top and bangs
@@ -91,24 +95,27 @@
         p(lo, 9, y + 5); p(lo, 12, y + 5); p(lo, 15, y + 4); p(lo, 5, y + 8); p(lo, 4, y + 12, 1, 2); p(lo, 20, y + 9); p(lo, 21, y + 13, 1, 2);
         p(hi, 5, y + 5, 1, 2); p(hi, 20, y + 6, 1, 2); p(hi, 4, y + 10); p(hi, 14, y + 2, 3, 1); p(hi, 21, y + 10); p(hi, 7, y + 4, 2, 1); p(hi, 12, y + 4);
       } else if (L.style === 'long' || L.style === 'bob') { p(h, 6, y + 4, 2, L.style === 'long' ? 13 : 9); p(h, 18, y + 4, 2, L.style === 'long' ? 13 : 9); p(h, 8, y + 4, 6, 1); }
+      else if (L.style === 'wavy' || L.style === 'pony') { p(h, 6, y + 3, 2, 4); p(h, 18, y + 3, 2, 4); p(s, 9, y + 3, 8, 2); }
+      else if (L.style === 'quiff') { p(h, 6, y + 4, 1, 4); p(h, 19, y + 4, 1, 4); p(s, 8, y + 4, 9, 1); p(h, 8, y - 2, 11, 3); p(h, 10, y - 3, 8, 1); p(hi, 10, y - 2, 6, 1); p(hi, 14, y - 1, 4, 1); }
       else if (L.style === 'afro') { p(h, 5, y + 1, 16, 4); p(h, 4, y + 3, 3, 7); p(h, 19, y + 3, 3, 7); }
       else { p(h, 6, y + 4, 1, 4); p(h, 19, y + 4, 1, 4); p(h, 8, y + 4, 4, 1); }
     }
     if (L.style === 'cap') { p(L.cap, 6, y - 1, 14, 5); p(L.cap, 8, y - 2, 10, 1); p(shade(L.cap, .75), dir === 'b' ? 6 : 5, y + 4, 16, 1); }
+    if (L.beanie) { p(L.beanie, 6, y - 1, 14, 4); p(L.beanie, 7, y - 2, 12, 1); p(L.beanie, 9, y - 3, 8, 1); p(shade(L.beanie, 1.25), 5, y + 2, 16, 2); [7, 10, 13, 16, 19].forEach(function (x) { p(shade(L.beanie, .8), x, y + 2, 1, 2); }); if (dir !== 'b') { p(h, 8, y + 4, 9, 1); p(h, 9, y + 5, 2, 1); p(h, 13, y + 5, 2, 1); } }
     if (L.beret) { p(L.beret, 5, y - 2, 15, 4); p(L.beret, 7, y - 3, 11, 1); p(shade(L.beret, .75), 6, y + 2, 13, 1); p(L.beret, 12, y - 4); }
     if (L.phones) { p(L.phones, 6, y - 1, 14, 1); p(L.phones, 4, y + 5, 2, 5); p(L.phones, 20, y + 5, 2, 5); p(L.phones, 5, y, 1, 5); p(L.phones, 20, y, 1, 5); }
   }
   function person(key, L, dir, pose, f, face) {
     // dir f|b|r (l is flipped by the caller); pose stand|walk|hold|sit; f is the walk frame
     return sprite(['p', key, dir, pose, f, face].join(), 26, 40, function (p) {
-      var bob = pose !== 'sit' && f % 2 ? 1 : 0, y = pose === 'sit' ? 8 : 6 - 1 + bob, b = y + 14, legs = L.pants, lo = shade(L.pants, .8), s = SKIN[L.skin][0];
+      var bob = pose !== 'sit' && f % 2 ? 1 : 0, y = pose === 'sit' ? 8 : 6 - 1 + bob - (L.tall || 0), b = y + 14, legs = L.pants, lo = shade(L.pants, .8), s = SKIN[L.skin][0];
       hairBack(p, L, y);
       if (pose === 'sit') { p(legs, 8, b + 9, 10, 4); p(lo, 12, b + 10, 2, 3); p(legs, 8, b + 12, 4, 3); p(legs, 14, b + 12, 4, 3); p(L.shoes, 7, b + 15, 5, 2); p(L.shoes, 14, b + 15, 5, 2); }
       else {
         var a = f === 1 ? 2 : 0, c = f === 3 ? 2 : 0;
         if (dir === 'r' && f % 2) { p(legs, f === 1 ? 14 : 8, 29, 4, 6); p(lo, f === 1 ? 8 : 14, 29, 4, 5); p(L.shoes, f === 1 ? 15 : 8, 35, 5, 3); p(L.shoes, f === 1 ? 7 : 14, 34, 4, 3); }
         else { p(legs, 8, 29, 4, 7 - a); p(legs, 14, 29, 4, 7 - c); p(L.shoes, 8, 35 - a, 4, 3); p(L.shoes, 14, 35 - c, 4, 3); }
-        p(legs, 8, 28, 10, 3);
+        p(legs, 8, 28 - (L.tall || 0), 10, 3 + (L.tall || 0));
       }
       // torso
       p(L.shirt, 7, b, 12, 11); p(L.shirt, 6, b + 1, 14, 5); p(L.shirtLo, 7, b + 9, 12, 2);
@@ -120,20 +127,42 @@
         if (L.tie) { p('#f4efe4', 11, b, 4, 5); p(L.tie, 12, b + 1, 2, 7); }
         if (L.cardigan) { p('#f4efe4', 11, b, 4, 9); p('#d9d2c2', 13, b + 2); p('#d9d2c2', 13, b + 5); }
         if (L.vest) { p(L.vest, 7, b, 3, 10); p(L.vest, 16, b, 3, 10); }
+        if (L.plaid) { // flannel worn open over a printed tee
+          [8, 17].forEach(function (x) { p(L.plaid[0], x, b, 1, 10); }); p(L.plaid[0], 7, b + 3, 12, 1); p(L.plaid[0], 7, b + 7, 12, 1); p(L.plaid[1], 7, b + 5, 12, 1);
+          p(L.tee, 11, b, 4, 10); p(L.print, 11, b + 6, 4, 1); p(L.print, 12, b + 7, 3, 1); p('#c9d3e6', 12, b + 4, 2, 1); p(shade(L.shirt, .8), 9, b - 1, 2, 3); p(shade(L.shirt, .8), 15, b - 1, 2, 3); p(s, 12, b - 1, 2, 1);
+        }
+        if (L.blazer) { p(L.blouse, 11, b, 4, 6); p(s, 12, b, 2, 2); p(shade(L.blazer, .82), 10, b, 1, 5); p(shade(L.blazer, .82), 15, b, 1, 5); p(shade(L.blazer, .82), 11, b + 5, 1, 1); p(shade(L.blazer, .82), 14, b + 5, 1, 1); p(shade(L.blazer, .7), 12, b + 6, 2, 1); p('#ffcf3f', 13, b + 8); p(L.blouse, 8, b + 3, 2, 1); if (L.chain) { p('#ffcf3f', 12, b + 2, 2, 1); p('#ffcf3f', 11, b + 1); p('#ffcf3f', 14, b + 1); } }
+        if (L.hood) { p(shade(L.shirt, .72), 8, b - 1, 10, 3); p(shade(L.shirt, 1.12), 8, b + 1, 3, 1); p(shade(L.shirt, 1.12), 15, b + 1, 3, 1); p('#c9d3dc', 12, b, 2, 1); p(s, 11, b - 1, 4, 1); }
+        if (L.cat) { p(L.cat, 10, b + 4); p(L.cat, 15, b + 4); p(L.cat, 10, b + 5, 6, 3); p(L.shirt, 11, b + 6); p(L.shirt, 14, b + 6); p(L.cat, 9, b + 8, 8, 1); }
         if (L.jacket) { // worn open over a tee
           p(L.tee, 10, b, 6, 10); p(shade(L.jacket, 1.25), 9, b, 1, 9); p(shade(L.jacket, .7), 16, b, 1, 9); p(shade(L.jacket, 1.25), 8, b - 1, 3, 2); p(shade(L.jacket, 1.25), 15, b - 1, 3, 2); p('#ffcf3f', 17, b + 3, 2, 1);
           if (L.chain) { p('#ffcf3f', 11, b); p('#ffcf3f', 14, b); p('#ffcf3f', 12, b + 1, 2, 2); }
         }
         if (L.scarf) { p(L.scarf, 9, b - 1, 8, 2); p(L.scarf, 14, b + 1, 2, 5); }
-      } else if (L.jacket) { p('#ffcf3f', 12, b + 2, 2, 5); p('#ffcf3f', 10, b + 3, 6, 2); p('#ffcf3f', 11, b + 6); p('#ffcf3f', 14, b + 6); } // a star on the back
+      } else if (L.plaid) { [9, 13, 17].forEach(function (x) { p(L.plaid[0], x, b, 1, 10); }); p(L.plaid[0], 7, b + 3, 12, 1); p(L.plaid[0], 7, b + 7, 12, 1); p(L.plaid[1], 7, b + 5, 12, 1); }
+      else if (L.hood) { p(shade(L.shirt, .8), 8, b, 10, 5); p(shade(L.shirt, .68), 9, b + 4, 8, 1); }
+      else if (L.jacket) { p('#ffcf3f', 12, b + 2, 2, 5); p('#ffcf3f', 10, b + 3, 6, 2); p('#ffcf3f', 11, b + 6); p('#ffcf3f', 14, b + 6); } // a star on the back
       else if (L.apron) { p(L.apron, 7, b + 5, 12, 1); p(L.apron, 12, b + 6, 3, 3); }
+      if (L.keffi) { // a big checked scarf, with a point down the front
+        p(L.keffi[0], 8, b - 1, 10, 4); p(L.keffi[1], 9, b); p(L.keffi[1], 12, b); p(L.keffi[1], 15, b); p(L.keffi[1], 10, b + 1); p(L.keffi[1], 13, b + 1); p(L.keffi[1], 16, b + 1);
+        if (dir !== 'b') { p(L.keffi[0], 11, b + 3, 6, 2); p(L.keffi[0], 13, b + 5, 4, 2); p(L.keffi[0], 15, b + 7, 1, 2); p(L.keffi[1], 12, b + 3); p(L.keffi[1], 14, b + 4); p(L.keffi[1], 16, b + 3); p(L.keffi[1], 14, b + 6); }
+      }
       // arms
       if (pose === 'hold') { p(L.shirtLo, 5, b + 2, 2, 5); p(L.shirtLo, 19, b + 2, 2, 5); p(L.shirt, 6, b + 6, 4, 2); p(L.shirt, 16, b + 6, 4, 2); p(s, 9, b + 6, 2, 2); p(s, 15, b + 6, 2, 2); }
       else if (pose === 'cheer') { p(L.shirt, 3, b - 3, 2, 6); p(L.shirt, 21, b - 3, 2, 6); p(L.shirt, 4, b + 2, 3, 2); p(L.shirt, 19, b + 2, 3, 2); p(s, 3, b - 5, 2, 2); p(s, 21, b - 5, 2, 2); }
-      else { var sw = pose === 'walk' ? (f === 1 ? 1 : f === 3 ? -1 : 0) : 0; p(L.shirtLo, 5, b + 2, 2, 6 + sw); p(L.shirtLo, 19, b + 2, 2, 6 - sw); p(s, 5, b + 8 + sw, 2, 2); p(s, 19, b + 8 - sw, 2, 2); }
+      else { var sw = pose === 'walk' ? (f === 1 ? 1 : f === 3 ? -1 : 0) : 0; p(L.shirtLo, 5, b + 2, 2, 6 + sw); p(L.shirtLo, 19, b + 2, 2, 6 - sw); if (L.plaid) { p(L.plaid[0], 5, b + 4 + sw, 2, 1); p(L.plaid[0], 19, b + 4 - sw, 2, 1); } p(s, 5, b + 8 + sw, 2, 2); p(s, 19, b + 8 - sw, 2, 2); }
       if (L.style === 'curly' && dir !== 'b') { p(L.hair, 4, b, 3, 2); p(L.hair, 19, b, 3, 2); p(L.lo, 5, b + 2, 2, 1); p(L.lo, 19, b + 2, 2, 1); }
       head(p, L, dir, y, face);
       if (L.style === 'long' && dir === 'b') p(L.hair, 6, y + 12, 14, 8);
+      if (L.style === 'wavy') {
+        if (dir === 'b') { p(L.hair, 5, y + 3, 16, 17); p(L.hair, 4, y + 8, 18, 11); [[6, 7], [12, 9], [17, 6], [8, 13], [14, 14], [19, 12], [5, 16], [11, 18], [17, 17]].forEach(function (q) { p(L.hi, q[0], y + q[1], 2, 2); }); [[9, 6], [15, 10], [6, 11], [12, 15], [18, 15]].forEach(function (q) { p(L.lo, q[0], y + q[1], 2, 1); }); }
+        else { p(L.hair, 4, y + 4, 3, 16); p(L.hair, 19, y + 4, 3, 16); p(L.hair, 3, y + 8, 3, 10); p(L.hair, 20, y + 8, 3, 10); [[4, 7], [3, 11], [5, 14], [4, 18], [20, 6], [21, 10], [20, 14], [21, 17]].forEach(function (q) { p(L.hi, q[0], y + q[1], 1, 2); }); p(L.lo, 6, y + 9, 1, 2); p(L.lo, 19, y + 12, 1, 2); }
+      }
+      if (L.style === 'pony') {
+        if (dir === 'b') { p('#e0483c', 12, y + 5, 3, 1); p(L.hair, 11, y + 6, 5, 13); p(L.hair, 10, y + 9, 7, 8); p(L.hi, 11, y + 9, 1, 3); p(L.hi, 15, y + 12, 1, 3); p(L.hi, 13, y + 16, 2, 2); }
+        else if (dir === 'r') { p(L.hair, 4, y + 5, 3, 13); p(L.hair, 3, y + 8, 3, 8); p(L.hi, 4, y + 8, 1, 3); p(L.hi, 5, y + 13, 1, 3); p('#e0483c', 5, y + 4, 2, 1); }
+        else { p(L.hair, 19, y + 5, 3, 13); p(L.hair, 20, y + 8, 3, 8); p(L.hi, 21, y + 8, 1, 3); p(L.hi, 20, y + 13, 1, 3); p('#e0483c', 19, y + 4, 2, 1); }
+      }
     }, true);
   }
 
