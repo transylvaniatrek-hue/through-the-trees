@@ -104,9 +104,9 @@ h2 small{font:700 calc(14px*var(--fz)) Nunito,sans-serif;color:var(--dim)}h2 .qu
 .card .go,.card .quiet{font-size:calc(17px*var(--fz));min-height:44px;padding:4px 14px;margin-bottom:3px}
 .card.on{background:#e6f0ec}.card.max{background:#f4ece0;border-color:#c0a08e}.card.glow{animation:glow 1.2s infinite}
 @keyframes glow{50%{box-shadow:0 0 0 5px var(--gold)}}
-.card>.px{position:absolute;right:5px;top:3px}.card>.px~h3{padding-right:42px}
+.card>.px{position:absolute;right:5px;top:3px}.card>.px~h3{padding-right:48px}
 .card.buy{flex-direction:row;align-items:center;gap:12px}.card.buy>.px{position:static}.card.buy h3{flex:1;padding:0}
-.pay{color:var(--leaf);font-size:calc(21px*var(--fz))}.owned{color:var(--leaf);font-weight:800}
+.card,.card>*{min-width:0}.card h3{overflow-wrap:anywhere}.pay{flex:none;white-space:nowrap;color:var(--leaf);font-size:calc(21px*var(--fz))}.owned{color:var(--leaf);font-weight:800}
 .pips{display:flex;gap:3px;align-self:center}.pips i{width:9px;height:9px;border:2px solid var(--ink);border-radius:2px;background:#fff}.pips .on{background:var(--gold)}
 .empty,.lead{grid-column:1/-1;font-size:calc(15px*var(--fz));color:var(--dim)}.lead{margin-bottom:8px!important}
 .hint{background:var(--gold);border:2px solid var(--ink);border-radius:8px;padding:8px 14px;margin-bottom:12px!important;font-size:calc(16px*var(--fz))}
@@ -125,10 +125,14 @@ h2 small{font:700 calc(14px*var(--fz)) Nunito,sans-serif;color:var(--dim)}h2 .qu
 #m-quit{min-height:30px;font-size:calc(15px*var(--fz));padding:2px 12px;box-shadow:none;position:relative}#m-quit::after{content:"";position:absolute;inset:-6px}
 #m-status{margin-left:auto}
 #m-canvas{display:block;touch-action:none}
-.card.pet h3{padding-right:0!important}.card.pet{padding-right:62px}.card.pet>.px{top:8px}.card.pet .row{margin-right:-52px}
+.card.pet h3{padding-right:0!important}.card.pet{padding-right:70px}.card.pet>.px{top:8px}.card.pet .row{margin-right:-60px}
 .lounge{margin:0 0 12px;border:3px solid var(--ink);border-radius:8px;overflow:hidden;background:#e1b593}.lounge .px{display:block;width:100%!important;height:auto!important;position:static}
 .card.staff p{padding-right:44px}
 .trio .px{display:inline-block;vertical-align:bottom;margin-right:10px}
 .card.dream{grid-column:1/-1;background:#fff0d2}.card .thumb{float:left;width:min(42%,190px);aspect-ratio:2.3;object-fit:cover;margin-right:12px;border:2px solid var(--ink);border-radius:6px;margin-bottom:6px}.card.game h3{padding:0!important}
 @media(max-width:560px){html:not(.rot) #title{width:auto;right:0}html:not(.rot) .cols{grid-template-columns:1fr}html:not(.rot) #h-pills .pill:nth-child(n+2){display:none}html:not(.rot) #hub{grid-template:auto 1fr auto/1fr}html:not(.rot) #hub aside{flex-direction:row;align-items:center;padding-left:12px}html:not(.rot) #hub nav{gap:6px}html:not(.rot) #hub nav [role=tab]{padding-inline:8px;font-size:calc(16px*var(--fz))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.card.locked{background:#ece6df;border-color:#b3a69d;color:#7d7370}.card.locked>.px{filter:grayscale(1);opacity:.55}.needs{font-weight:800;color:#74605b}
+.steps{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0!important}.steps i{font-style:normal;font-weight:900;color:var(--leaf)}.steps .px{flex:none}
+.pips,.card .row button,.card.buy button,.purse b{flex:none;white-space:nowrap}.short .steps .px{zoom:.6}.short .steps{margin:2px 0!important}

@@ -18,7 +18,7 @@
     { say: 'Let’s see how this one does…', done: function (S) { return T.jobDone(S.wipe[0]); } },
     { say: 'It’s dead, but its parts are good. <b>Tap the Wipe Bench, then the Scrap Bin.</b> She’ll do both in order.', at: function (S) { return S.hands.length || S.R.q.some(is('wipe')) ? { k: 'bin' } : { k: 'wipe' }; },
       ok: function (t, S) { return t.k === (S.hands.length || S.R.q.some(is('wipe')) ? 'bin' : 'wipe') && !S.R.q.some(is(t.k)); }, done: function (S) { return S.parts > 0; } },
-    { say: 'One new part for the parts pool. That’s the whole job!', wait: 1.8 }
+    { say: 'That part is saved for upgrades later on. That’s the whole job!', wait: 1.8 }
   ];
   T.tut = {
     begin: function (app) {

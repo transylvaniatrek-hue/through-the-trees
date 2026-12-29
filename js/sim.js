@@ -41,6 +41,9 @@
   };
   T.shelfSize = function (S) { return T.SHELF[S.lv.shelf]; };
   T.tableSize = function (S) { return S.lv.out < 4 ? 0 : S.lv.table ? 5 : 3; };
+  T.locked = function (S, k) { var n = T.NEEDS[k]; return n && S.lv[n[0]] < n[1] ? n[2] : ''; }; // the upgrade that opens it, or nothing
+  T.hwOpen = function (S) { return !T.locked(S, 'hw') || S.hw.some(Boolean); }; // a machine left there by an older save can still be picked up
+  T.topTier = function (S, d) { return Math.min(T.DEVICES[d.y].maxTier, S.lv.out >= 3 ? 3 : 2); }; // no third star until someone asks for one
   T.bays = function (S, k) { return T.BENCH[k][S.lv[k] - 1][1]; };
   T.seats = function (S) { return S.lv.wait ? 5 : 3; };
   T.spots = function (S) { return S.lv.wait ? 3 : 2; };
@@ -60,7 +63,7 @@
   /* ---------- upgrades, shop, grants ---------- */
   T.nextStep = function (S, k) { var u = T.UP[k]; return u.steps[S.lv[k] - u.base] || null; };
   T.buy = function (S, k) {
-    var s = T.nextStep(S, k); if (!s || S.cash < s[1]) return false;
+    var s = T.nextStep(S, k); if (!s || S.cash < s[1] || T.locked(S, k)) return false;
     S.cash -= s[1]; S.lv[k]++;
     if (k === 'brk' && S.lv.brk === 1) S.brk.next = S.day; // the first break comes at the end of the very next day
     if (k === 'brk' && S.lv.brk > 1) S.brk.due = 0;
@@ -68,7 +71,7 @@
     if (k === 'grant' && S.lv.grant === 4) T.rollBoard(S);
     return true;
   };
-  T.buyParts = function (S, n) { var c = n === 5 ? T.PACK_PRICE : T.PART_PRICE; if (S.cash < c) return false; S.cash -= c; S.parts += n; return true; };
+  T.buyParts = function (S, n) { if (T.locked(S, 'hw')) return false; var c = n === 5 ? T.PACK_PRICE : T.PART_PRICE; if (S.cash < c) return false; S.cash -= c; S.parts += n; return true; };
   T.buyBoost = function (S, k) { if (S.boost[k] || S.cash < T.BOOST_PRICE) return false; S.cash -= T.BOOST_PRICE; S.boost[k] = 1; return true; };
 
   function eligible(S, g) {
@@ -107,6 +110,7 @@
     S.grants.push({ id: id, p: 0, left: T.G[id].days, walk: 0 });
     return true;
   };
+  T.tutPicks = function (S) { return S.tutHub ? Math.min(S.board.length, T.grantSlots(S) - S.grants.length) : 0; }; // grants still to pick before the first day
   T.dropGrant = function (S, id) { S.grants = S.grants.filter(function (a) { return a.id !== id; }); };
   T.grantState = function (a) {
     var g = T.G[a.id];
@@ -203,7 +207,7 @@
     [['clerk', 150], ['wipeT', 193], ['hwT', 259], ['osT', 325]].forEach(function (e) {
       if (S.lv[e[0]]) S.R.emp.push({ k: e[0], x: e[1], y: T.WALK_Y, home: e[1], hold: null, task: null, wait: 1, dir: 'f' });
     });
-    S.R.pets = ['cat', 'dog'].filter(function (k) { return S.lv[k]; }).map(function (k, i) { return { k: k, x: 60 + i * 80, y: 203, ty: 203, to: 60 + i * 80, wait: 2 + i * 2, dir: 'r' }; });
+    S.R.pets = ['cat', 'dog'].filter(function (k) { return S.lv[k]; }).map(function (k, i) { return { k: k, x: 235 + i * 60, y: 118 + i * 12, path: [], wait: 1 + i * 2, dir: 'l' }; });
     S.boost = {};
     S.R.pep = 1 + T.PEP * ((S.brk.win ? 1 : 0) + (S.brk.cup ? 1 : 0)); S.brk.win = S.brk.cup = 0;
     if (S.R.pep > 1) emit('float', { x: S.px, y: S.py - 40, text: 'Feeling quick today!', gold: 1 });
@@ -251,7 +255,7 @@
   function canBench(S, k, d) {
     if (k === 'wipe') return d.stage === 0 && !d.known;
     if (k === 'os') return d.stage === 1;
-    return d.stage >= 1 && d.tier < T.DEVICES[d.y].maxTier; // a finished machine may go back; it needs its OS again after
+    return !T.locked(S, 'hw') && d.stage >= 1 && d.tier < T.topTier(S, d); // a finished machine may go back; it needs its OS again after
   }
   function putBench(S, k, i, d) {
     var dur = (S.R && S.R.tut ? 2.6 : T.BENCH[k][S.lv[k] - 1][0]) * T.DEVICES[d.y].mod;
@@ -295,7 +299,7 @@
   }
   function leave(c, mood) {
     c.st = 'out'; c.mood = mood;
-    c.path = c.k === 'donor' ? [[T.DOOR.x, 84], [T.DOOR.x, T.DOOR.y]] : [[c.x, 190], [T.DOOR.x - 6, 170], [T.DOOR.x, T.DOOR.y]];
+    c.path = c.k === 'donor' ? [[T.DOOR.x, 84], [T.DOOR.x, T.DOOR.y]] : [[c.x, 190], [48, 180], [48, 122], [T.DOOR.x + 1, 102], [T.DOOR.x, T.DOOR.y]] /* around the cat tree */;
   }
   function takeDonation(S, c) {
     var d = c.dev; c.dev = null; S.R.accepted++; credit(S, 'accept', 1, {});
@@ -401,6 +405,7 @@
   }
   // Tapping the Upgrade Bench again while it works asks for a second pass straight after the first.
   function twice(S, bay, holding) {
+    if (S.lv.out < 3) return false; // one pass at a time until artists visit
     var c = [bay, 0, 1].map(function (i) { return S.hw[i]; }).filter(function (j) {
       return j && j.t > 0 && !j.two && j.d.tier + 1 < T.DEVICES[j.d.y].maxTier && (!holding || S.R.time - j.at < 2.5); // with another machine in hand, only right after setting one down
     });
@@ -430,12 +435,13 @@
     if (H.length) {
       if (mine.length) return say(S, 'Bench is busy', 1);
       var d = H[0];
-      return say(S, d.known ? 'Dead. Take it to scrap' : k === 'wipe' ? 'Already wiped' : d.stage === 0 ? 'Wipe it first' : k === 'hw' ? (d.y === 'c' ? 'Chromebooks can’t upgrade' : 'Fully upgraded') : 'Already finished', 1);
+      return say(S, d.known ? 'Dead. Take it to scrap' : k === 'wipe' ? 'Already wiped' : d.stage === 0 ? 'Wipe it first' : k === 'hw' ? (d.y === 'c' ? 'Chromebooks can’t upgrade' : d.tier < T.DEVICES[d.y].maxTier ? 'Enough stars for now' : 'Fully upgraded') : 'Already finished', 1);
     }
   }
 
   T.tap = function (S, t) {
     var R = S.R; if (!R) return;
+    if (t.k === 'hw' && !T.hwOpen(S)) { emit('sfx', { s: 'no' }); return emit('float', { x: T.BENCH_X.hw, y: 58, text: 'Opens with ' + T.locked(S, 'hw'), bad: 1 }); }
     if (R.q.length >= 8) return emit('sfx', { s: 'no' });
     R.q.push(t); emit('sfx', { s: 'tap' });
   };
@@ -465,7 +471,7 @@
       if (i >= T.seats(S)) return false;
       i = order[i];
       R.clients.push({ id: R.n++, k: 'client', look: RI(0, 999), seat: i, who: e.who, org: e.org ? 1 : 0, n: e.n, st: 'in', x: T.DOOR.x, y: T.DOOR.y,
-        path: [[T.DOOR.x - 6, 160], [T.SEATS[i], 190], [T.SEATS[i], 200]], p: 1, max: (e.org ? T.ORG_PATIENCE : T.PERSONAS[e.who].patience) * T.WAIT[S.lv.wait].bonus });
+        path: [[T.DOOR.x + 1, 102], [48, 122], [48, 180], [T.SEATS[i], 190], [T.SEATS[i], 200]], p: 1, max: (e.org ? T.ORG_PATIENCE : T.PERSONAS[e.who].patience) * T.WAIT[S.lv.wait].bonus });
     }
     emit('sfx', { s: 'bell' });
     return true;
@@ -486,7 +492,8 @@
       }
       if (R.tut) continue;
       var was = c.p;
-      var calm = c.k === 'client' && (R.pets || []).some(function (a) { return Math.abs(a.x - c.x) < 30 && !(a.y < 190); }) ? .5 : 1; // a pet at your feet
+      var calm = c.k === 'client' && (R.pets || []).some(function (a) { return Math.abs(a.x - c.x) < 30 && !(a.y < 190); }) ? .45 : 1; // a pet at your feet
+      if (c.k === 'client') calm *= Math.pow(.91, (R.pets || []).length); // they're fun to watch from across the room too
       if (S.lv.cat > 1) calm *= .95; if (S.lv.dog > 1) calm *= .95; if (R.ball && R.ball.on) calm *= .7; // everyone watches the ball
       c.p -= dt * W.drain * calm / c.max;
       if (W.sip && (c.sip -= dt) <= 0) { c.sip = 15; if (c.p < .95) { c.p = Math.min(1, c.p + W.sip); emit('sip', { x: c.x, y: c.k === 'donor' ? 50 : 160 }); } }
@@ -545,45 +552,86 @@
     }
   }
 
+  /* Bit and Byte. They live on two strips of floor: the aisle by the desks, and the front row by the chairs.
+     Bit also jumps up on desks and window sills. An act is what they do once they get there. */
+  var AISLE = 150, FRONT = 203, LINK = 220, FLOOR = 112;
+  T.perches = function (S) { // where Bit can hop up: x and y of the paws
+    var L = [[226, 76], [292, 76], [345, 76], [152, 79], [188, 44], [256, 44], [340, 44]];
+    if (T.shelfSize(S) < 9) L.push([421, 93 - Math.ceil(T.shelfSize(S) / 4) * 26]); // on top of the storage shelves
+    return L;
+  };
+  T.naps = function (S) { // where Byte can curl up without covering anything
+    var L = [[168, 116], [372, 118], [T.BONE.x + 4, T.BONE.y]];
+    if (T.shelfSize(S) < 13) L.push([414, 200]);
+    if (!T.tableSize(S)) L.push([290, 178], [325, 196]);
+    return L;
+  };
+  function send(a, x, y) { // plan the walk, going around the chairs between the two strips
+    a.path = []; if (a.up) { a.path.push([a.x, FLOOR, 1]); a.up = 0; }
+    var from = a.path.length ? FLOOR : a.y, cx = a.x;
+    if ((from > 165) !== (y > 165)) { var l = Math.max(cx, x) < 60 ? T.BONE.x : LINK, low = [l, FRONT], high = [l, AISLE]; a.path.push(from > 165 ? low : high, from > 165 ? high : low); }
+    else if (y > 165 && Math.abs(x - cx) > 40 && (y < 200 || from < 200)) a.path.push([cx, FRONT], [x, FRONT]);
+    a.path.push([x, y]); a.to = x; a.ty = y; a.act = null; a.wait = 0;
+  }
+  function chase(R, P) { // once around the shop, Bit in front
+    var way = [[250, 130], [400, 126], [330, 148], [LINK, AISLE], [LINK, FRONT], [70, FRONT], [150, FRONT]];
+    P.forEach(function (a) { send(a, way[0][0], way[0][1]); a.path = a.path.concat(way.slice(1)); a.to = way[6][0] + (a.k === 'dog' ? -34 : 0); a.path[a.path.length - 1] = [a.to, FRONT]; a.ty = FRONT; a.go = 'sit'; a.run = 1; if (a.k === 'dog') a.wait = .5; });
+  }
   function pets(S, dt) {
-    var R = S.R, P = R.pets || [], both = S.lv.cat > 1 && S.lv.dog > 1 && P.length > 1, B = R.ball;
-    if (both && !B && (R.ballT = (R.ballT === undefined ? R0(14, 26) : R.ballT) - dt) <= 0 && !P.some(function (a) { return a.act; })) {
-      B = R.ball = { x: 106, h: 0, dir: 1, t: 9, on: false };
-      P.forEach(function (a) { a.go = 'ball'; a.to = a.k === 'cat' ? 74 : 138; a.ty = 203; a.wait = 0; });
+    var R = S.R, P = R.pets || [], pair = P.length > 1, toys = S.lv.cat > 1 && S.lv.dog > 1 && pair, B = R.ball, idle = pair && P.every(function (a) { return !a.act && !a.go; });
+    P.forEach(function (a) { if (!a.path) { a.path = []; a.y = FRONT; a.act = a.go = null; a.to = a.x; a.ty = a.y; a.wait = 1; if (B) B = R.ball = null; } }); // saved mid-shift by an older version
+    if (pair && !B && (R.ballT = (R.ballT === undefined ? R0(10, 20) : R.ballT) - dt) <= 0 && idle) {
+      if (!toys || Math.random() < .4) { chase(R, P); R.ballT = R0(26, 40); }
+      else { // a game of ball, by the chairs or out in the aisle
+        var at = pick([[106, FRONT], [106, FRONT], [262, 126], [330, 140]]);
+        B = R.ball = { x: at[0], y: at[1], c: at[0], h: 0, dir: 1, t: 9, on: false };
+        P.forEach(function (a) { send(a, at[0] + (a.k === 'cat' ? -32 : 32), at[1]); a.go = 'ball'; a.run = 1; });
+      }
     }
     if (B) {
       if (!B.on) B.on = P.every(function (a) { return a.act === 'ball'; });
       else {
-        B.x += B.dir * 46 * dt; B.h = Math.abs(Math.sin((B.x - 84) / 44 * Math.PI)) * 13; B.t -= dt;
-        if ((B.dir > 0 && B.x > 127) || (B.dir < 0 && B.x < 85)) { B.dir *= -1; P.forEach(function (a) { if ((a.k === 'dog') === (B.dir < 0)) a.hop = .3; }); }
-        if (B.t <= 0) { P.forEach(function (a) { a.act = a.go = null; a.wait = 1; emit('heart', { x: a.x, y: 186 }); }); R.ball = null; R.ballT = R0(28, 45); }
+        B.x += B.dir * 46 * dt; B.h = Math.abs(Math.sin((B.x - B.c + 22) / 44 * Math.PI)) * 13; B.t -= dt;
+        if ((B.dir > 0 && B.x > B.c + 21) || (B.dir < 0 && B.x < B.c - 21)) { B.dir *= -1; P.forEach(function (a) { if ((a.k === 'dog') === (B.dir < 0)) a.hop = .3; }); }
+        if (B.t <= 0) { P.forEach(function (a) { a.act = a.go = null; a.wait = 1; emit('heart', { x: a.x, y: a.y - 17 }); }); R.ball = null; R.ballT = R0(28, 45); }
       }
     }
     P.forEach(function (a, n) {
-      if (a.y === undefined) a.y = 203;
-      if (a.ty === undefined) a.ty = 203;
+      var o = P[1 - n];
       a.moving = false; a.hop = Math.max(0, (a.hop || 0) - dt);
+      if (a.leap) { // in the air, on the way up or down
+        a.leap.t += dt / .5; var u = Math.min(1, a.leap.t); a.y = a.leap.a + (a.leap.b - a.leap.a) * u; a.air = Math.sin(u * Math.PI) * 12;
+        if (u < 1) return; a.leap = null; a.air = 0; if (a.go === 'perch') { a.act = 'perch'; a.go = null; a.wait = R0(8, 14); } return;
+      }
       if (a.act === 'ball') { a.dir = a.k === 'cat' ? 'r' : 'l'; return; }
       if (a.wait > 0) { a.wait -= dt; return; }
-      if (a.act) { a.act = null; a.ty = 203; a.to = a.x + 20; }
-      var dx = a.to - a.x, dy = a.ty - a.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d > 1) {
-        var go = Math.min(d, (a.k === 'dog' ? 52 : 34) * (a.go === 'ball' ? 1.6 : 1) * dt);
-        a.moving = true; if (Math.abs(dx) > 1) a.dir = dx > 0 ? 'r' : 'l'; a.x += dx / d * go; a.y += dy / d * go;
-        if (d - go > 1) return;
-        a.moving = false;
-        if (a.go) { a.act = a.go; a.go = null; if (a.act !== 'ball') { a.wait = R0(8, 13); a.dir = 'r'; if (a.act === 'tree') a.hop = .3; } return; }
-        a.wait = R0(5, 9); if (R.clients.some(function (c) { return c.st === 'wait' && Math.abs(c.x - a.x) < 30; })) emit('heart', { x: a.x, y: 186 });
+      if (a.path.length) {
+        a.act = null; var w = a.path[0], dx = w[0] - a.x, dy = w[1] - a.y, d = Math.sqrt(dx * dx + dy * dy), go = Math.min(d, (a.k === 'dog' ? 58 : 46) * (a.run ? 1.7 : 1) * dt);
+        if (w[2]) { a.leap = { a: a.y, b: w[1], t: 0 }; a.up = w[2] === 2 ? 1 : 0; a.path.shift(); return; }
+        a.moving = true; if (Math.abs(dx) > 1) a.dir = dx > 0 ? 'r' : 'l'; if (d > 0) { a.x += dx / d * go; a.y += dy / d * go; }
+        if (d - go > .5) return;
+        a.path.shift(); if (a.path.length) return;
+        a.moving = false; a.run = 0;
+        if (a.go) { a.act = a.go; a.go = null; if (a.act === 'sit') { a.act = null; a.wait = R0(4, 7); emit('heart', { x: a.x, y: a.y - 17 }); } else if (a.act !== 'ball') { a.wait = R0(9, 15); a.dir = 'r'; if (a.act === 'tree') a.hop = .3; } return; }
+        a.wait = a.y > 190 ? R0(6, 10) : R0(2.5, 5); if (a.y > 190 && R.clients.some(function (c) { return c.st === 'wait' && Math.abs(c.x - a.x) < 30; })) emit('heart', { x: a.x, y: a.y - 17 });
         return;
       }
-      if (S.lv[a.k] > 1 && a.last !== 'toy' && Math.random() < .45 && (a.k === 'cat' || !P.some(function (o) { return o !== a && Math.abs(o.to - T.BONE_X + 8) < 28; }))) { // time for the cat tree or the bone
-        a.last = 'toy'; a.go = a.k === 'cat' ? 'tree' : 'chew'; a.to = a.k === 'cat' ? T.CAT_TREE.x : T.BONE_X - 8; a.ty = a.k === 'cat' ? T.CAT_TREE.y : 203; return;
+      a.act = null;
+      var clear = function (x, y) { return !o || Math.abs((o.to === undefined ? o.x : o.to) - x) > 32 || Math.abs((o.ty === undefined ? o.y : o.ty) - y) > 24; };
+      // someone waiting alone comes first, about half the time; the rest is for fun
+      var c = R.clients.filter(function (c) { return c.st === 'wait' && clear(c.x, FRONT); }).sort(function (x, y) { return x.p - y.p; })[0], z = Math.random(), q;
+      if (c && (a.last !== 'visit' ? z < .62 : z < .4)) { send(a, c.x + (c.x > 180 ? -17 : 17), FRONT); a.last = 'visit'; return; }
+      z = Math.random();
+      if (S.lv[a.k] > 1 && a.last !== 'toy' && z < .3) {
+        q = a.k === 'cat' ? [T.CAT_TREE.x, T.CAT_TREE.y] : [T.BONE.x, T.BONE.y];
+        if (clear(q[0], q[1])) { send(a, q[0], q[1]); a.go = a.k === 'cat' ? 'tree' : 'chew'; a.last = 'toy'; return; }
       }
-      a.last = '';
-      // go to the least patient person nobody is sitting with
-      var c = R.clients.filter(function (c) { return c.st === 'wait' && !P.some(function (o, m) { return m !== n && Math.abs(o.to - c.x) < 30; }); }).sort(function (x, y) { return x.p - y.p; })[0];
-      a.ty = 203; a.to = c && Math.random() < .8 ? c.x + (c.x > 180 ? -17 : 17) : R0(24, 204);
-      if (P.some(function (o, m) { return m !== n && Math.abs(o.to - a.to) < 26; })) { a.to = a.x; a.ty = a.y; a.wait = .5; } // no sitting on each other
+      if (a.last !== 'rest' && z < .8) {
+        if (a.k === 'cat') { q = pick(T.perches(S)); send(a, q[0], FLOOR); a.path.push([q[0], q[1], 2]); a.go = 'perch'; a.ty = q[1]; a.last = 'rest'; return; }
+        q = pick(T.naps(S).filter(function (q) { return clear(q[0], q[1]); })); if (q) { send(a, q[0], q[1]); a.go = 'nap'; a.last = 'rest'; return; }
+      }
+      q = [R0(60, 400), R0(114, 148)]; if (Math.random() < .3) q = [R0(30, 205), FRONT];
+      if (clear(q[0], q[1])) { send(a, q[0], q[1]); a.last = 'walk'; } else a.wait = .5;
     });
   }
 

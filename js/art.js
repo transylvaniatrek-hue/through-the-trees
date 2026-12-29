@@ -155,8 +155,7 @@
     k.S(R(16, 7, 13, 3), '#f1f4e6', { line: '#5a8a68' }); k.px('#5a8a68', 18, 8, 20, 8, 22, 8, 24, 8, 26, 8);
     k.S(R(6, 13, 32, 51), '#a3705d'); k.S(R(9, 16, 26, 48), '#8f6055'); var g = R(12, 19, 20, 18); k.S(g, '#bfe0e2', { d: 0, l: 0 }); k.f(and(E(17, 37, 9, 8), g), '#a9cba6'); k.f(and(E(29, 38, 8, 9), g), '#8fb88e'); k.f(and(g, function (x, y) { return (x + y) % 22 < 2; }), '#e6f4f1'); k.r('#8f6055', 21, 19, 2, 18); k.r('#83564f', 13, 43, 17, 18); k.S(R(31, 44, 2, 5), '#f2b957');
     if (L.wait >= 2) { k.r('#fdf9ef', 23, 21, 9, 8); k.r('#5f86c4', 24, 22, 7, 1); k.r('#5f86c4', 25, 24, 5, 1); k.r('#5f86c4', 27, 26, 1, 2); }
-    // waiting area: a long bench table behind the chairs
-    k.shadow(113, 203, 106, 3); k.S(R(12, 187, 6, 14), '#a3705d'); k.S(R(208, 187, 6, 14), '#a3705d'); k.r('#8f6055', 19, 177, 189, 11); k.S(R(9, 157, 208, 21, 1), WD, { n: 2 }); k.r('#d3a283', 10, 172, 206, 1); k.S(R(9, 178, 8, 9), '#c99270'); k.S(R(209, 178, 8, 9), '#c99270');
+    // waiting area
     var at = [1, 0, 2, 3, 4].slice(0, T.seats(S)).sort(); at.forEach(function (n) { chair(k, T.SEATS[n], L.wait); });
     // the back corner, and plants
     k.S(R(401, 147, 74, 44), '#a8765c', { n: 2 }); k.S(R(400, 133, 34, 17, 1), WD); k.r('#8f6055', 435, 149, 39, 2);
@@ -184,6 +183,12 @@
     if (S.lv.scan) { k.S(R(145, 61, 9, 15, 1), '#f1f0e6'); k.r('#7dbb86', 147, 63, 5, 6); k.px('#d9625a', 147, 72, 148, 72, 151, 72); k.r('#e3f3dc', 148, 65, 3, 1); }
   }
   function benchArt(k, S, b) {
+    if (b === 'hw' && !T.hwOpen(S)) { // closed for now: grey, under a dust sheet, with a padlock
+      var X = T.BENCH_X.hw; k.shadow(X, 102, 35, 3); k.S(R(X - 30, 84, 60, 18), '#b9b3ad', { line: '#8d8681', n: 2 }); k.S(R(X - 32, 72, 64, 13, 1), '#cbc6bf', { line: '#8d8681', n: 2 });
+      k.S(P([[X - 30, 71], [X + 30, 71], [X + 32, 86], [X + 22, 83], [X + 12, 87], [X, 83], [X - 12, 87], [X - 22, 83], [X - 32, 86]]), '#e6e2db', { line: '#a09a94', d: .08 }); [-20, -8, 14, 23].forEach(function (q, n) { k.r('#d3cec6', X + q, 74 + n % 2, 1, 8); });
+      k.f(and(E(X, 66.5, 5, 6), function (i, j) { return !E(X, 67, 2.6, 3.6)(i, j) && j < 69; }), '#8d8681'); k.S(R(X - 6, 68, 13, 10, 1), '#c9c4bb', { line: '#8d8681' }); k.r('#6f6863', X, 71, 1, 4); k.r('#6f6863', X - 1, 71, 3, 2);
+      return;
+    }
     var x = T.BENCH_X[b], lv = S.lv[b], c = { wipe: '#8cb6d9', hw: '#f0ac4a', os: '#79b57f' }[b], n = T.bays(S, b), i;
     desk(k, x - 32, 72, 64, 30, 13, lv >= 4 ? '#b06f5c' : lv >= 2 ? '#b98468' : '#c4967c'); if (lv >= 3) k.r('#f6dcbd', x - 30, 73, 60, 1);
     k.r(c, x - 29, 87, 58, 3); for (i = 0; i < lv; i++) k.r('#fff3cf', x + 7 + i * 5, 87, 3, 3);
@@ -247,13 +252,13 @@
       k.put(q, 0, 0, true);
     });
   }
-  function petRest(kind, f) { // curled up on the tree, or lying down with a bone; 28 x 19, facing right
-    return kit('rest' + kind + f, 28, 19, function (k) {
-      var cat = kind === 'cat', a = cat ? '#eda55e' : '#dcab74', d = cat ? '#c97b42' : '#9b6b4d', w = '#fbf0de', ey = '#43323a', h, y = cat ? 0 : f;
+  function petRest(kind, f, nap) { // curled up on the tree, or lying down with a bone; 28 x 19, facing right
+    return kit('rest' + kind + f + (nap ? 'z' : ''), 28, 19, function (k) {
+      var cat = kind === 'cat', a = cat ? '#eda55e' : '#dcab74', d = cat ? '#c97b42' : '#9b6b4d', w = '#fbf0de', ey = '#43323a', h, y = cat || nap ? 0 : f;
       k.S(R(3, 9, 16, 8, 3), a, { n: 2 }); if (cat) { [7, 10, 13].forEach(function (x) { k.r(d, x, 9, 1, 4); }); k.S(R(2, 14 - f, 3, 3, 1), a); k.S(R(12, 15, 6, 2, 1), w, { d: .1 }); } else { k.f(E(9, 12, 4, 2), d); k.S(R(1, 10 - f * 2, 2, 4), w, { d: .1 }); k.S(R(15, 15, 7, 2, 1), w, { d: .1 }); }
       k.oy = -y;
       if (cat) { h = or(E(19, 9.6, 6.4, 5), P([[13, 7], [13, 1], [18, 5]]), P([[20, 5], [25, 1], [25, 7]])); k.S(h, a); k.r(d, 18, 5, 1, 2); k.r(d, 20, 5, 1, 2); k.f(E(19, 12, 3, 1.6), w); k.px(ey, 14, 9, 15, 10, 16, 9, 22, 9, 23, 10, 24, 9); k.px('#c4615c', 19, 11); }
-      else { h = E(19.4, 8.6, 6, 5); k.S(h, w, { d: .12 }); k.f(and(h, function (x, y) { return x < 18 && y < 9; }), a); k.S(E(13.6, 9, 2, 4, 14), d); k.S(E(25.4, 8.6, 1.2, 3.6, -10), d); k.r(ey, 16, 7, 2, 2); k.r(ey, 22, 7, 2, 2); k.r(ey, 19, 9, 3, 2); }
+      else { h = E(19.4, 8.6, 6, 5); k.S(h, w, { d: .12 }); k.f(and(h, function (x, y) { return x < 18 && y < 9; }), a); k.S(E(13.6, 9, 2, 4, 14), d); k.S(E(25.4, 8.6, 1.2, 3.6, -10), d); if (nap) k.px(ey, 15, 8, 16, 9, 17, 8, 21, 8, 22, 9, 23, 8); else { k.r(ey, 16, 7, 2, 2); k.r(ey, 22, 7, 2, 2); } k.r(ey, 19, 9, 3, 2); }
     });
   }
   function bone() { return kit('bone', 16, 9, function (k) { k.S(or(R(4, 3, 8, 3), E(3, 2.5, 1.5, 1.5), E(3, 6, 1.5, 1.5), E(12, 2.5, 1.5, 1.5), E(12, 6, 1.5, 1.5)), '#fdf6e6'); }); }

@@ -25,6 +25,8 @@
     V.oy = hud + (V.H - hud - T.H * V.s) * .6;
     k = Math.max(2, Math.min(6, Math.ceil(V.s * Math.min(3, window.devicePixelRatio || 1) - .45))); // whole, so every dot is the same size
     X0 = Math.floor(-V.ox / V.s) - 1; Y0 = Math.floor(-V.oy / V.s) - 1; X1 = Math.ceil((V.W - V.ox) / V.s) + 1; Y1 = Math.ceil((V.H - V.oy) / V.s) + 1;
+    // the pets' things sit against the wall, past the door when the screen is wide enough
+    T.CAT_TREE.x = Math.max(-24, Math.min(12, X0 + 19)); T.BONE.x = Math.max(-22, Math.min(12, X0 + 19)); T.BONE.y = T.BONE.x < -10 ? 187 : 201;
     cv.width = Math.round(V.W / V.s * k); cv.height = Math.round(V.H / V.s * k);
     layers = {}; if (T.ui) T.ui.fit();
   };
@@ -82,12 +84,13 @@
   };
 
   function drawShop(S, app) {
-    var R = S.R, i, key = JSON.stringify(S.lv);
+    var R = S.R, i, open = T.hwOpen(S), key = JSON.stringify(S.lv) + open;
     layer('back', key, function (q) { A.paintShop(q, S, X0, Y0, X1, Y1); ['wipe', 'hw', 'os'].forEach(function (b) { A.bench(q, S, b); }); A.shelves(q, S); if (T.shelfSize(S) > 12) A.rack(q); A.bin(q); });
-    text('WIPE', T.BENCH_X.wipe, 98, 7.5, PAPER); text('UPGRADE', T.BENCH_X.hw, 98, 7.5, PAPER); text('OS', T.BENCH_X.os, 98, 7.5, PAPER);
+    text('WIPE', T.BENCH_X.wipe, 98, 7.5, PAPER); text('UPGRADE', T.BENCH_X.hw, 98, 7.5, open ? PAPER : '#8d8681'); text('OS', T.BENCH_X.os, 98, 7.5, PAPER);
     if (R) R.donors.forEach(function (c) { person(c); });
     layer('counter', key, function (q) { A.counter(q, S); });
     text('DONATIONS', 68, 97.3, 6.6, PAPER);
+    if (R) (R.pets || []).forEach(function (a) { if (a.act === 'perch' || a.leap) pet(a); }); // up on a desk, behind the machines
     if (R) R.donors.forEach(function (c) { if (c.st === 'wait') { V.device(c.dev, c.x, 80); meter(c.p, c.x - 11, 34, 22, 3); } });
     for (i = 0; i < 3; i++) V.device(S.counter[i], T.SPOTS[i], 80);
     ['wipe', 'hw', 'os'].forEach(function (b) {
@@ -106,8 +109,10 @@
       R.clients.forEach(function (c) { if (c.st !== 'wait') movers.push({ y: c.y, d: function () { person(c); } }); });
       R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { walker(A.LOOK[A.staff(S, e.k)], A.staff(S, e.k), e, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 8); } }); });
     }
-    if (S.lv.cat > 1) movers.push({ y: T.CAT_TREE.y, d: function () { rect(SHADE, T.CAT_TREE.x - 13, 149, 28, 4); img(A.catTree(), T.CAT_TREE.x - 15, T.CAT_TREE.y - 43); } });
-    if (R) (R.pets || []).forEach(function (a) { if (a.y < 170) movers.push({ y: a.y + 1, d: function () { pet(a); } }); });
+    if (R && R.ball && R.ball.y < 170) movers.push({ y: R.ball.y, d: ball });
+    function ball() { var b = R.ball, y = b.y || 203; rect(SHADE, b.x - 3, y - 2, 6, 2); img(A.ball(Math.floor(b.x / 7) % 2), b.x - 5, y - 9 - b.h); }
+    if (S.lv.cat > 1) movers.push({ y: T.CAT_TREE.y, d: function () { img(A.catTree(), T.CAT_TREE.x - 15, T.CAT_TREE.y - 43); } });
+    if (R) (R.pets || []).forEach(function (a) { if (a.act !== 'perch' && !a.leap && a.y < 170) movers.push({ y: a.y + 1, d: function () { pet(a); } }); });
     movers.push({ y: 139, d: function () {
       layer('sell', 'x', function (q) { A.sellTable(q); });
       text('SELL ONLINE', 455, 138, 6.4, PAPER);
@@ -133,9 +138,9 @@
     }
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') { person(c); meter(c.p, c.x + 15, 168, 4, 26, 1); } });
     if (R) {
-      if (S.lv.dog > 1 && !(R.pets || []).some(function (a) { return a.act === 'chew'; })) img(A.bone(), T.BONE_X, 195);
-      (R.pets || []).forEach(function (a) { if (!(a.y < 170)) pet(a); });
-      if (R.ball) { rect(SHADE, R.ball.x - 3, 201, 6, 2); img(A.ball(Math.floor(R.ball.x / 7) % 2), R.ball.x - 4, 194 - R.ball.h); }
+      if (S.lv.dog > 1 && !(R.pets || []).some(function (a) { return a.act === 'chew'; })) img(A.bone(), T.BONE.x - 6, T.BONE.y - 8);
+      (R.pets || []).forEach(function (a) { if (!(a.y < 170) && !a.leap) pet(a); });
+      if (R.ball && !(R.ball.y < 170)) ball();
     }
     if (R) R.clients.forEach(function (c) { if (c.st === 'wait') V.bubble(c, S); });
     if (T.shelfSize(S) < 13) { text(String(S.parts), 418, 160, 14, PAPER, INK); text('PARTS', 418, 171, 7.5, PAPER, INK); } text('SCRAP', 451, 193, 7, PAPER);
@@ -247,6 +252,9 @@
   function pet(a) {
     var hop = a.hop > 0 ? Math.sin((.3 - a.hop) / .3 * Math.PI) * 7 : 0, y = a.y || 203, slow = Math.floor(clock * 1.2) % 2;
     if (a.act === 'tree') return img(A.petRest('cat', slow), a.x - 16, y - T.CAT_TREE.top - 19 - hop);
+    if (a.leap) return img(A.pet(a.k, 1, 0), a.x - 15, y - 25 - (a.air || 0), a.dir === 'l');
+    if (a.act === 'perch') { rect(SHADE, a.x - 9, y - 1, 18, 1); return img(a.wait > 6 ? A.petRest('cat', slow) : A.pet('cat', 0, slow), a.x - (a.wait > 6 ? 14 : 15), y - (a.wait > 6 ? 17 : 25), a.dir === 'l'); }
+    if (a.act === 'nap') { rect(SHADE, a.x - 12, y - 2, 24, 2); img(A.petRest('dog', slow, 1), a.x - 14, y - 18); for (var n = 0; n < 2; n++) { var u = (clock * .4 + n * .5) % 1; g.globalAlpha = 1 - u; text('z', a.x + 12 + u * 5, y - 16 - u * 10, 5 + u * 3, INK, PAPER); g.globalAlpha = 1; } return; }
     rect(SHADE, a.x - 10, y - 2, 20, 2);
     if (a.act === 'chew') { img(A.petRest('dog', Math.floor(clock * 5) % 2), a.x - 14, y - 18); return img(A.bone(), a.x + 5, y - 7); }
     img(A.pet(a.k, a.moving, Math.floor(clock * (a.moving ? 8 : 1.5)) % 2), a.x - 15, y - 26 - hop, a.dir === 'l');

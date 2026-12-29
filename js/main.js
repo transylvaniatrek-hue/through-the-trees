@@ -35,7 +35,7 @@
   /* ---------- screens ---------- */
   app.coach = U.coach;
   app.toTitle = function () { app.save(); app.S = null; app.screen = 'title'; app.focus = null; app.paused = false; T.music(false); U.title(read()); };
-  app.toHub = function () { app.S.phase = 'hub'; app.S.receipt = null; app.screen = 'hub'; app.save(); U.hub();
+  app.toHub = function () { app.focus = null; app.point = 0; app.S.phase = 'hub'; app.S.receipt = null; app.screen = 'hub'; app.save(); U.hub();
     var back = app.S.refund, game = function () { if (app.S && app.S.brk.due) T.mini.breakTime(app.S); };
     if (!back) return game();
     U.modal('<h2>The shop has a new look</h2><p>Fresh white walls, wood floors and a whole new drawing style. The wall art didn’t fit in anymore, so you got back the <b>' + U.money(back) + '</b> you spent on it.</p>', [{ t: 'Lovely', f: function () { delete app.S.refund; app.save(); game(); } }], 'party');
@@ -53,32 +53,31 @@
     app.screen = 'finale'; U.show(['finale']); V.party(); T.sfx('fanfare'); setTimeout(function () { if (app.screen === 'finale') T.sfx('fanfare'); }, 1300); T.music(true);
     $('f-next').hidden = true; setTimeout(function () { $('f-next').hidden = false; }, 2500);
   };
-  app.startTutorial = function () { app.replay = null; app.screen = 'shift'; app.paused = false; U.show(['hud']); $('coach-skip').hidden = false; T.tut.begin(app); };
+  app.startTutorial = function () { app.replay = null; app.point = 0; app.screen = 'shift'; app.paused = false; U.show(['hud']); $('coach-skip').hidden = false; T.tut.begin(app); };
   app.replayTutorial = function () { var S = read(); app.startTutorial(); app.replay = S; };
   app.tutorialDone = function () {
     app.focus = null; U.coach('');
     if (app.replay) { app.S = app.replay; app.replay = null; return app.toTitle(); }
     T.freshDay1(app.S); app.screen = 'hub'; app.paused = true; app.save(); T.sfx('fanfare');
     U.hub();
-    U.modal('<h2>Workshop open!</h2><p>That was practice, so Day 1 starts fresh with two donated machines on the shelf. First, pick a grant to aim for.</p>', [{ t: 'See the grants', f: function () { app.paused = false; } }], 'party');
+    U.modal('<h2>Workshop open!</h2><p>That was practice, so Day 1 starts fresh with two donated machines on the shelf. First, pick two grants to aim for.</p>', [{ t: 'See the grants', f: function () { app.paused = false; } }], 'party');
   };
   var TIPS = [
     ['desktop', function (S) { return S.lv.adv >= 2; }, 'Desktops are coming in', 'They pay more, but one fills both hands and slows her down until you buy Heavy-Duty Straps.'],
-    ['hw', function (S) { return S.lv.out >= 2; }, 'Job Seekers need ★★', 'After wiping, put a laptop or desktop on the Upgrade Bench: each pass uses 1 part and adds a star.'],
-    ['t3', function (S) { return S.lv.out >= 3; }, 'Artists need ★★★', 'That’s two passes on the Upgrade Bench, which use 2 parts.'],
-    ['twice', function (S) { return S.lv.out >= 3 || S.lv.hwT; }, 'Two passes in one go', 'Set a machine on the Upgrade Bench, then tap the bench again. It stays there for both passes, and nobody will take it early.'],
-    ['bulk', function (S) { return S.lv.out >= 4; }, 'Bulk orders', 'When a Community Org sits down, place matching finished machines on the table, then tap them to hand over the whole batch.'],
+    ['hw', function (S) { return S.lv.out >= 2; }, 'The Upgrade Bench is open', '<b>Job Seekers</b> will start visiting, and they need ★★ machines. Wipe a laptop or desktop, then set it on the Upgrade Bench. One pass uses 1 part and adds a star. After that it goes to the OS Bench as usual.', 'hw'],
+    ['t3', function (S) { return S.lv.out >= 3; }, 'New: two passes in a row', '<b>Artists</b> will start visiting, and they need ★★★ machines. That takes two passes and 2 parts. Set a wiped machine on the Upgrade Bench, then <b>tap the bench again</b> while it works, and it stays for both passes.', 'hw'],
+    ['bulk', function (S) { return S.lv.out >= 4; }, 'New: the bulk order table', '<b>Community groups</b> will ask for several machines at once. When one sits down, set matching finished machines on the new table. When it says they’re all ready, tap the table to hand over the whole batch.', 'table'],
     ['sell', function (S) { return S.day >= 2; }, 'Sell what you don’t need', 'Set a wiped or finished machine on the Sell Online table by the Scrap Bin. It pays about half the usual stipend, and doesn’t count toward grants.'],
     ['team', function (S) { return S.lv.clerk || S.lv.wipeT || S.lv.osT || S.lv.hwT; }, 'Your first teammate', 'They work on their own all shift, and you can still step in at any station.']
   ];
   app.startDay = function () {
-    var S = app.S; delete S.tutHub; T.startShift(S); app.screen = 'shift'; app.paused = false; U.show(['hud']); ambience(); app.save();
+    var S = app.S; if (T.tutPicks(S)) return; delete S.tutHub; app.focus = null; T.startShift(S); app.screen = 'shift'; app.paused = false; U.show(['hud']); ambience(); app.save();
     nextTip();
   };
   function nextTip() {
     var S = app.S, t = TIPS.filter(function (t) { return !S.seen[t[0]] && t[1](S); })[0];
     if (!t) { app.paused = false; return; }
-    app.paused = true; S.seen[t[0]] = 1; U.tip(t[2], t[3], nextTip);
+    app.paused = true; S.seen[t[0]] = 1; U.tip(t[2], t[3], function () { if (t[4]) { app.focus = { k: t[4] }; app.point = 5; } nextTip(); }, t[4]);
   }
   function ambience() { T.music(app.S && app.S.lv.wait >= 5); }
   /* Full screen: on by default on phones, remembered if turned off. iPhones only allow it from a Home Screen icon. */
@@ -160,6 +159,7 @@
     if (document.hidden) return;
     if (app.screen === 'shift' && !app.paused && !app.card && app.S.R && !app.hold) {
       app.advance(dt);
+      if (app.point > 0 && (app.point -= dt) <= 0) app.focus = null; // the arrow at something new
       if (now - saveAt > 3000) { saveAt = now; app.save(); }
     }
     if (app.screen !== 'mini' && (app.screen === 'title' || app.S)) V.draw(app, app.paused || app.card ? 0 : dt);

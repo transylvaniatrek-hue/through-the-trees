@@ -76,8 +76,8 @@ T.UPGRADES = [
       ['8 slots', 350, 'Room for 2 more machines.'],
       ['12 slots', 750, 'A full wall of storage.'],
       ['18 slots', 1400, 'A second rack by the Scrap Bin, with room for 6 more.']] },
-    { k: 'table', name: 'Bulk Staging Table', base: 0, start: 'Comes with Nonprofit Coalition', steps: [
-      ['5-slot table', 400, 'Allows bulk orders of 4 and 5. Used once you have Nonprofit Coalition.']] },
+    { k: 'table', name: 'Bulk Staging Table', base: 0, start: '3-slot table', steps: [
+      ['5-slot table', 400, 'Allows bulk orders of 4 and 5.']] },
     { k: 'mob', name: 'Mobility Gear', base: 0, start: 'Everyday shoes', steps: [
       ['Comfy Sneakers', 150, 'Walk 20% faster.'],
       ['Heavy-Duty Straps', 400, 'Desktops no longer slow you down.'],
@@ -115,14 +115,16 @@ T.UPGRADES = [
       ['Break time', 1000, 'Every 3 days, end the day with a surprise mini game. Win for cash, parts, and quicker feet the next day.'],
       ['A real break room', 2500, 'Visit between any two days. Pick any mini game, and pour a coffee to move faster.']] }] },
   { group: 'Shop pets', kind: 'pet', items: [
-    { k: 'cat', name: 'Bit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.'], ['Cat tree', 800, 'A tall perch by the door. Everyone waits a little more happily.']] },
-    { k: 'dog', name: 'Byte the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.'], ['Chew bone', 800, 'His very own bone. Everyone waits a little more happily.']] }] },
+    { k: 'cat', name: 'Bit the cat', base: 0, steps: [['Adopt', 3000, 'Explores the shop, hops up on the desks, and keeps waiting clients company so they stay patient.'], ['Cat tree', 800, 'A tall perch by the wall. Everyone waits a little more happily.']] },
+    { k: 'dog', name: 'Byte the dog', base: 0, steps: [['Adopt', 3000, 'Trots around the shop, naps in cozy spots, and sits with whoever is getting impatient.'], ['Chew bone', 800, 'His very own bone. Everyone waits a little more happily.']] }] },
   { group: 'The big dream', kind: 'dream', items: [
     { k: 'shop2', name: 'The Second Branch', base: 0, start: 'One shop', steps: [['Open a second shop', 30000, 'Everything has been leading here. It also sends home $500 a day.']] }] }
 ];
 T.OLD_ART = [400, 600, 800, 1000, 1250, 1500, 2000, 2500]; // wall art is gone; saves that bought art1 to art8 get these prices back
 T.SHOP2_DAILY = 500;
-T.CAT_TREE = { x: 12, y: 151, top: 34 }; T.BONE_X = 92;
+T.CAT_TREE = { x: 12, y: 151, top: 34 }; T.BONE = { x: 10, y: 187 }; // both move further left when the screen has room beside the shop
+// What has to be bought first: nothing in the shop shows up before there are clients who need it.
+T.NEEDS = { hw: ['out', 2, 'Workforce Center'], hwT: ['out', 2, 'Workforce Center'], table: ['out', 4, 'Nonprofit Coalition'] };
 T.UP = {};
 T.UPGRADES.forEach(function (g) { g.items.forEach(function (u) { T.UP[u.k] = u; }); });
 
