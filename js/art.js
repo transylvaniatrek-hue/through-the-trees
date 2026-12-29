@@ -34,6 +34,14 @@
     osT: { skin: 3, hair: '#2b2330', style: 'afro', shirt: '#f0d9a0', shirtLo: '#d0b577', apron: '#4d8f5a', pants: '#54443f', shoes: '#2b2330' },
     hwT: { skin: 4, hair: '#c9773a', style: 'cap', cap: '#d58a34', shirt: '#dfe3e6', shirtLo: '#b9c0c6', apron: '#7a5aa0', pants: '#3f4a66', shoes: '#5a3a2a' }
   };
+  var PRO = { // after training: jackets, shades and better sneakers
+    clerk: { shirt: '#c23b4a', shirtLo: '#f4efe4', jacket: '#c23b4a', tee: '#2b2330', pants: '#2f3550', shoes: '#fff', chain: 1, phones: '#ffcf3f' },
+    wipeT: { shirt: '#1f7f96', shirtLo: '#155c70', jacket: '#1f7f96', tee: '#d8f4f0', pants: '#23283c', shoes: '#ff8a4a', shades: 1, glasses: 0 },
+    osT: { shirt: '#2f7d45', shirtLo: '#ffcf3f', jacket: '#2f7d45', tee: '#fff6e2', pants: '#2b2330', shoes: '#fff', shades: 1, chain: 1 },
+    hwT: { shirt: '#33303f', shirtLo: '#1f1c28', jacket: '#33303f', tee: '#b58be0', pants: '#4a5a8a', shoes: '#e0483c', cap: '#7a4ac0', shades: 1 }
+  };
+  Object.keys(PRO).forEach(function (k) { var L = {}, q; for (q in LOOK[k]) L[q] = LOOK[k][q]; delete L.apron; for (q in PRO[k]) L[q] = PRO[k][q]; LOOK[k + '+'] = L; });
+  function staff(S, k) { return S.lv[k] > 1 ? k + '+' : k; }
   function visitor(c) {
     var n = c.look, L = { skin: n % 5, hair: HAIR[(n >> 2) % 5], style: ['short', 'long', 'bun', 'afro', 'bob'][(n >> 3) % 5], pants: ['#4a5478', '#54443f', '#3d4650', '#6b5a4d'][n % 4], shoes: '#3a2c2c' };
     var s = ['#c96a52', '#5f9c7b', '#d59a45', '#7b6bb0', '#5b8fc0', '#c77796'][(n >> 1) % 6];
@@ -74,6 +82,7 @@
       else if (face === 'angry') p('#a33d3d', 11, y + 12, 4, 1);
       else p('#a34d45', 12 + ex, y + 11, 2, 1);
       if (L.glasses) { p('#5a4a5a', 8 + ex, y + 6, 4, 1); p('#5a4a5a', 14 + ex, y + 6, 4, 1); p('#5a4a5a', 8 + ex, y + 10, 4, 1); p('#5a4a5a', 14 + ex, y + 10, 4, 1); p('#5a4a5a', 12 + ex, y + 7, 2, 1); }
+      if (L.shades) { p('#1b1724', 7 + ex, y + 7, 12 - (ex ? 1 : 0), 1); p('#1b1724', 8 + ex, y + 7, 4, 3); p('#1b1724', 14 + ex, y + 7, 4, 3); p('#6fd0e8', 9 + ex, y + 8); p('#6fd0e8', 15 + ex, y + 8); }
       // hair on top and bangs
       p(h, 7, y, 12, 3); p(h, 6, y + 1, 14, 4); p(hi, 9, y + 1, 5, 1); p(hi, 8, y + 2, 2, 1);
       if (L.style === 'curly') {
@@ -111,8 +120,13 @@
         if (L.tie) { p('#f4efe4', 11, b, 4, 5); p(L.tie, 12, b + 1, 2, 7); }
         if (L.cardigan) { p('#f4efe4', 11, b, 4, 9); p('#d9d2c2', 13, b + 2); p('#d9d2c2', 13, b + 5); }
         if (L.vest) { p(L.vest, 7, b, 3, 10); p(L.vest, 16, b, 3, 10); }
+        if (L.jacket) { // worn open over a tee
+          p(L.tee, 10, b, 6, 10); p(shade(L.jacket, 1.25), 9, b, 1, 9); p(shade(L.jacket, .7), 16, b, 1, 9); p(shade(L.jacket, 1.25), 8, b - 1, 3, 2); p(shade(L.jacket, 1.25), 15, b - 1, 3, 2); p('#ffcf3f', 17, b + 3, 2, 1);
+          if (L.chain) { p('#ffcf3f', 11, b); p('#ffcf3f', 14, b); p('#ffcf3f', 12, b + 1, 2, 2); }
+        }
         if (L.scarf) { p(L.scarf, 9, b - 1, 8, 2); p(L.scarf, 14, b + 1, 2, 5); }
-      } else if (L.apron) { p(L.apron, 7, b + 5, 12, 1); p(L.apron, 12, b + 6, 3, 3); }
+      } else if (L.jacket) { p('#ffcf3f', 12, b + 2, 2, 5); p('#ffcf3f', 10, b + 3, 6, 2); p('#ffcf3f', 11, b + 6); p('#ffcf3f', 14, b + 6); } // a star on the back
+      else if (L.apron) { p(L.apron, 7, b + 5, 12, 1); p(L.apron, 12, b + 6, 3, 3); }
       // arms
       if (pose === 'hold') { p(L.shirtLo, 5, b + 2, 2, 5); p(L.shirtLo, 19, b + 2, 2, 5); p(L.shirt, 6, b + 6, 4, 2); p(L.shirt, 16, b + 6, 4, 2); p(s, 9, b + 6, 2, 2); p(s, 15, b + 6, 2, 2); }
       else if (pose === 'cheer') { p(L.shirt, 3, b - 3, 2, 6); p(L.shirt, 21, b - 3, 2, 6); p(L.shirt, 4, b + 2, 3, 2); p(L.shirt, 19, b + 2, 3, 2); p(s, 3, b - 5, 2, 2); p(s, 21, b - 5, 2, 2); }
@@ -325,6 +339,21 @@
       if (n === 8) { q('#fbe3b0', 0, 0, 13, 17); q('#4f8a5c', 1, 0, 11, 6); q('#6ba36c', 3, 1, 4, 2); q('#3f7f4c', 0, 3, 13, 3); q('#6b4428', 6, 5, 2, 8); q('#7da765', 0, 13, 13, 4); q('#edbb4c', 3, 9, 2, 2); q('#27407a', 3, 11, 2, 3); q('#4a2f27', 9, 9, 2, 2); q('#c65b4a', 9, 11, 2, 3); q('#e8586a', 6, 8, 1, 1); }
     });
   }
+  /* ---------- the break room, drawn for its tab ---------- */
+  function breakRoom() {
+    return sprite('breakroom', 300, 62, function (p) {
+      p('#e9c79a', 0, 0, 300, 46); p('#dbb384', 0, 0, 300, 2); for (var i = 0; i < 10; i++) p('#e2bd8d', i * 31 + 8, 4, 1, 40); p('#8a5a3c', 0, 44, 300, 3); p('#c98f5e', 0, 47, 300, 15); for (i = 0; i < 8; i++) p('#b87f50', i * 40, 54, 38, 1);
+      // window onto the trees
+      p('#5a3520', 112, 6, 60, 28); p('#a8d8e0', 114, 8, 56, 24); for (i = 0; i < 6; i++) { p('#3f7f5c', 117 + i * 9, 17 - i % 2 * 4, 5, 16 + i % 2 * 4); p('#3f7f5c', 115 + i * 9, 23, 9, 9); } p('#5a3520', 141, 8, 2, 24); p('#7a4a2e', 109, 33, 66, 3);
+      // coffee counter
+      p('#5a3520', 8, 30, 62, 25); p('#b5733f', 10, 34, 58, 20); p('#ecd2a8', 6, 28, 66, 4); p('#94603c', 38, 35, 1, 18); p('#3a2430', 14, 10, 22, 18); p('#5a4a5a', 16, 12, 18, 5); p('#e0584c', 18, 14, 2, 2); p('#4cc08a', 22, 14, 2, 2); p('#1b1724', 18, 19, 14, 8); p('#fff', 22, 23, 6, 4); p('#7a4218', 23, 23, 4, 1); p('#fff', 28, 24, 2, 2); p('#fff', 24, 20, 1, 2);
+      p('#c65b4a', 44, 22, 6, 6); p('#4f9bd0', 52, 22, 6, 6); p('#5cb85a', 60, 22, 6, 6); p('#5a3520', 42, 10, 28, 3); p('#fff6e2', 45, 5, 5, 5); p('#ffcf3f', 53, 5, 5, 5); p('#e8586a', 61, 5, 5, 5);
+      // couch, rug and plant
+      p('#a94f48', 84, 55, 112, 6); p('#e0b060', 86, 56, 108, 1); p('#2f6a5a', 92, 30, 84, 24); p('#3f8a72', 94, 32, 38, 12); p('#3f8a72', 134, 32, 40, 12); p('#4f9f84', 94, 43, 80, 7); p('#2f6a5a', 88, 38, 8, 17); p('#2f6a5a', 172, 38, 8, 17); p('#3a2430', 92, 54, 4, 3); p('#3a2430', 172, 54, 4, 3); p('#ffcf3f', 98, 36, 9, 8); plant(p, 192, 55);
+      // arcade cabinets, one for each kind of trouble
+      [['#4f9bd0', '#1f3550', '#ffcf3f'], ['#a57bd0', '#2a2342', '#e8586a'], ['#5cb85a', '#17352a', '#f0902f']].forEach(function (c, n) { var x = 212 + n * 29; p('#3a2430', x, 7, 24, 49); p(c[0], x + 2, 9, 20, 45); p('#fff6e2', x + 4, 10, 16, 5); p(c[2], x + 6, 11, 12, 3); p('#3a2430', x + 3, 17, 18, 16); p(c[1], x + 5, 19, 14, 12); p(c[2], x + 7, 21 + n * 2, 4, 3); p('#fff', x + 13, 26 - n * 2, 3, 3); p('#3a2430', x + 1, 35, 22, 6); p('#e0584c', x + 5, 34, 2, 4); p('#ffcf3f', x + 14, 36, 2, 2); p('#4cc08a', x + 18, 36, 2, 2); });
+    });
+  }
   /* ---------- pets: 22 x 16, facing right, feet at y=15 ---------- */
   function pet(k, moving, f) {
     return sprite('pet' + k + (moving ? 'w' : 's') + f, 24, 18, function (p) {
@@ -363,7 +392,7 @@
     }, true);
   }
 
-  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, painting: painting, pet: pet, make: make, sprite: sprite, person: person, LOOK: LOOK, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
+  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, painting: painting, pet: pet, make: make, sprite: sprite, person: person, LOOK: LOOK, staff: staff, breakRoom: breakRoom, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
     paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, grid: grid, plant: plant };
   // an <img>-ready picture of a sprite for the page's own panels
   T.pic = function (cv, scale) { return '<img alt="" class="px" src="' + cv.toDataURL() + '" style="width:' + cv.width * scale + 'px;height:' + cv.height * scale + 'px">'; };

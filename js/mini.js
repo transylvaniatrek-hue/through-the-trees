@@ -404,10 +404,18 @@
   /* ---------- the Break Room tab ---------- */
   M.list = function (S) {
     var pr = T.prize(S), got = S.mini.day === S.day;
-    return '<h2>Break room <small>' + (got ? 'Today’s prize is won. Play on for fun.' : 'Win any game today for ' + T.ui.money(pr.cash) + ' and ' + pr.parts + ' parts') + '</small></h2><div class="cards">' + Object.keys(M.games).map(function (id) {
+    return '<h2>Break room <small>' + (got ? 'Today’s prize is won. Play on for fun.' : 'First win today: ' + T.ui.money(pr.cash) + ', ' + pr.parts + ' parts and quicker feet') + '</small></h2><div class="lounge">' + T.pic(T.art.breakRoom(), 2) + '</div><div class="cards">' +
+      '<div class="card cup"><h3>Fresh coffee</h3><p>' + (S.brk.cup ? 'That hit the spot. You’ll walk faster on Day ' + S.day + '.' : 'Walk 10% faster on Day ' + S.day + '. One cup a day, on the house.') + '</p><div class="row"><span></span>' + (S.brk.cup ? '<span class="owned">✓ Refreshed</span>' : '<button class="go" data-cup="1">Drink up</button>') + '</div></div>' +
+      Object.keys(M.games).map(function (id) {
       var G = M.games[id], n = S.mini.wins[id] || 0;
       return '<div class="card game">' + thumb(id) + '<h3>' + G.name + '</h3><p>' + G.blurb + '</p><div class="row"><span>' + (n ? 'Won ' + n + (n === 1 ? ' time' : ' times') : 'Not won yet') + '</span><button class="go" data-mini="' + id + '">Play</button></div></div>';
     }).join('') + '</div>';
+  };
+
+  M.breakTime = function (S) { // break room level 1: a surprise game at the end of every third day
+    var ids = Object.keys(M.games).filter(function (id) { return id !== S.brk.last; }), id = ids[RI(0, ids.length - 1)], pr = T.prize(S);
+    T.ui.modal('<h2>Break time!</h2><p>You’ve earned one. Today it’s <b>' + M.games[id].name + '</b>. Win it for ' + T.ui.money(pr.cash) + ', ' + pr.parts + ' parts and quicker feet tomorrow. You get one try.</p>', [
+      { t: 'Let’s play', f: function () { S.brk.due = 0; S.brk.last = id; T.app.save(); M.open(id, true); } }, { t: 'Skip it', f: function () { S.brk.due = 0; T.app.save(); } }]);
   };
 
   /* ---------- shell ---------- */
@@ -426,18 +434,19 @@
     if (!M.cur || M.over) return; M.over = true; var S = T.app.S, pr = T.prize(S), prize = '', id = M.id;
     if (won) {
       S.mini.wins[id] = (S.mini.wins[id] || 0) + 1;
-      if (S.mini.day !== S.day) { S.mini.day = S.day; S.cash += pr.cash; S.stats.earned += pr.cash; S.parts += pr.parts; prize = '<p><b>Today’s prize: ' + T.ui.money(pr.cash) + ' and ' + pr.parts + ' parts.</b></p>'; }
+      if (M.brk || S.mini.day !== S.day) { S.mini.day = S.day; S.cash += pr.cash; S.stats.earned += pr.cash; S.parts += pr.parts; S.brk.win = 1; prize = '<p><b>You win ' + T.ui.money(pr.cash) + ', ' + pr.parts + ' parts, and quicker feet on Day ' + S.day + '.</b></p>'; }
       T.app.save();
     }
     T.sfx(won ? 'fanfare' : 'sigh');
-    var open = id; setTimeout(function () { if (M.id !== open || !M.cur) return; T.ui.modal('<h2>' + (won ? 'You did it!' : 'So close') + '</h2><p>' + msg + '</p>' + prize, [{ t: won ? 'Play again' : 'Try again', f: function () { begin(open); } }, { t: 'Break room', f: M.close }], won ? 'party' : ''); }, won ? 500 : 700);
+    var open = id; setTimeout(function () { if (M.id !== open || !M.cur) return; T.ui.modal('<h2>' + (won ? 'You did it!' : 'So close') + '</h2><p>' + msg + '</p>' + prize, M.brk ? [{ t: 'Back to work', f: M.close }] : [{ t: won ? 'Play again' : 'Try again', f: function () { begin(open); } }, { t: 'Break room', f: M.close }], won ? 'party' : ''); }, won ? 500 : 700);
   }
   function begin(id) { M.id = id; M.over = false; M.paused = false; M.cur = M.games[id].start(api); size(); }
-  M.open = function (id) {
+  M.open = function (id, brk) {
+    M.brk = !!brk;
     var G = M.games[id]; T.app.screen = 'mini'; T.ui.show(['mini']); $('m-name').textContent = G.name; api.status(''); begin(id); M.paused = true; run++; last = 0; loop.n = run; requestAnimationFrame(loop);
-    T.ui.modal('<h2>' + G.name + '</h2><p>' + G.how + '</p>', [{ t: 'Start', f: function () { M.paused = false; } }, { t: 'Back', f: M.close }]);
+    T.ui.modal('<h2>' + G.name + '</h2><p>' + G.how + '</p>', [{ t: 'Start', f: function () { M.paused = false; } }, { t: brk ? 'Skip it' : 'Back', f: M.close }]);
   };
-  M.close = function () { M.cur = null; M.id = null; run++; T.ui.tab = 'play'; T.app.screen = 'hub'; T.ui.hub(); };
+  M.close = function () { M.cur = null; M.id = null; run++; if (!M.brk) T.ui.tab = 'play'; T.app.screen = 'hub'; T.ui.hub(); };
   M.step = function (dt) { while (dt > 0 && M.cur && !M.over) { var d = Math.min(dt, 1 / 60); dt -= d; M.cur.update(d); } };
   function loop(now) {
     if (!M.cur) return; if (loop.n === run) requestAnimationFrame(loop); else return;

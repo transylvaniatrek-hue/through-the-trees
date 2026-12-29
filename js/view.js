@@ -108,7 +108,7 @@
     var movers = [];
     if (R) {
       R.clients.forEach(function (c) { if (c.st !== 'wait') movers.push({ y: c.y, d: function () { person(c); } }); });
-      R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { walker(A.LOOK[e.k], e.k, e, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 15); } }); });
+      R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { walker(A.LOOK[A.staff(S, e.k)], A.staff(S, e.k), e, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 15); } }); });
     }
     if (S.lv.cat > 1) movers.push({ y: T.CAT_TREE.y, d: function () { rect('rgba(60,30,20,.25)', T.CAT_TREE.x - 13, 149, 28, 4); img(A.catTree(), T.CAT_TREE.x - 15, T.CAT_TREE.y - 44); } });
     if (R) (R.pets || []).forEach(function (a) { if (a.y < 170) movers.push({ y: a.y + 1, d: function () { pet(a); } }); });
@@ -271,7 +271,7 @@
   function drawFinale(S) {
     layer('finale', 'x', function (q, p) { paintTitle(q, p); q.save(); q.translate(-204, 0); paintHouse(q, p); q.restore(); });
     text('Through the Trees', 314, 95.5, 14, '#fff3d6', '#5a3520'); text('The Second Branch', 110, 95.5, 14, '#fff3d6', '#5a3520');
-    var hop = function (n) { return Math.abs(Math.sin(clock * 5 + n)) * 5; }, stand = function (key, x, n) { rect('rgba(40,60,30,.3)', x - 8, 199, 16, 3); img(A.person(key, A.LOOK[key], 'f', 'cheer', 0, 'happy'), x - 13, 162 - hop(n)); };
+    var hop = function (n) { return Math.abs(Math.sin(clock * 5 + n)) * 5; }, stand = function (key, x, n) { rect('rgba(40,60,30,.3)', x - 8, 199, 16, 3); if (key !== 'hero') key = A.staff(S, key); img(A.person(key, A.LOOK[key], 'f', 'cheer', 0, 'happy'), x - 13, 162 - hop(n)); };
     if (S.lv.clerk) stand('clerk', 128, 1); if (S.lv.wipeT) stand('wipeT', 162, 2); if (S.lv.osT) stand('osT', 286, 3); if (S.lv.hwT) stand('hwT', 320, 4);
     if (S.lv.cat) img(A.pet('cat', 0, Math.floor(clock * 2) % 2), 184, 185); if (S.lv.dog) img(A.pet('dog', 0, Math.floor(clock * 5) % 2), 242, 185, true);
     stand('hero', 224, 0);

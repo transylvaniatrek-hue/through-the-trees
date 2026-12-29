@@ -34,7 +34,7 @@
   /* ---------- screens ---------- */
   app.coach = U.coach;
   app.toTitle = function () { app.save(); app.S = null; app.screen = 'title'; app.focus = null; app.paused = false; T.music(false); U.title(read()); };
-  app.toHub = function () { app.S.phase = 'hub'; app.S.receipt = null; app.screen = 'hub'; app.save(); U.hub(); };
+  app.toHub = function () { app.S.phase = 'hub'; app.S.receipt = null; app.screen = 'hub'; app.save(); U.hub(); if (app.S.brk.due) T.mini.breakTime(app.S); };
   app.play = function () { // Continue or first start
     goFull();
     var S = read();

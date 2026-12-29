@@ -100,16 +100,20 @@ T.UPGRADES = [
   { group: 'Team', items: [
     { k: 'clerk', name: 'Intake Clerk', base: 0, start: 'Open position', steps: [
       ['Hire', 1000, 'Greets donors and shelves what they bring.'],
-      ['Training', 2000, 'Takes donations straight to an open Wipe Bench, and only shelves them when it’s full.']] },
+      ['Training', 2000, 'Works faster, and takes donations straight to an open Wipe Bench.']] },
     { k: 'wipeT', name: 'Wipe Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 1400, 'Runs the Wipe Bench and recycles dead machines.'],
-      ['Training', 2800, 'Carries wiped machines straight to the bench they need next, skipping the shelf.']] },
+      ['Training', 2800, 'Works faster, and carries wiped machines straight to the bench they need next.']] },
     { k: 'osT', name: 'OS Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 1600, 'Runs the OS Bench and shelves finished machines.'],
-      ['Training', 3200, 'Works first on what waiting clients need, and sets finished machines out for bulk orders.']] },
+      ['Training', 3200, 'Works faster, and fills and hands over bulk orders while you help everyone else.']] },
     { k: 'hwT', name: 'Hardware Tech', base: 0, start: 'Open position', steps: [
       ['Hire', 2000, 'Upgrades machines when a waiting client needs ★★ or ★★★.'],
-      ['Training', 4000, 'Plans ahead: starts as clients walk in, and keeps ★★ and ★★★ machines ready. Leaves you 2 spare parts.']] }] },
+      ['Training', 4000, 'Works faster and plans ahead, keeping ★★ and ★★★ machines ready. Leaves you 2 spare parts.']] }] },
+  { group: 'Break room', items: [
+    { k: 'brk', name: 'Break room', base: 0, start: 'No breaks yet', steps: [
+      ['Break time', 1000, 'Every 3 days, end the day with a surprise mini game. Win for cash, parts, and quicker feet the next day.'],
+      ['A real break room', 2500, 'Visit between any two days. Pick any mini game, and pour a coffee to move faster.']] }] },
   { group: 'Shop pets', kind: 'pet', items: [
     { k: 'cat', name: 'Bit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.'], ['Cat tree', 800, 'A tall perch by the door. Everyone waits a little more happily.']] },
     { k: 'dog', name: 'Byte the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.'], ['Chew bone', 800, 'His very own bone. Everyone waits a little more happily.']] }] },
@@ -176,7 +180,9 @@ T.BAY_DX = 19;
 T.TABLE = { x: 289, y: 176 };
 T.BIN = { x: 451, y: 175 };
 T.SELL_X = [445, 467];
-T.prize = function (S) { return { cash: Math.min(300, 40 + 10 * S.day), parts: 2 }; }; // one Break Room prize a day
+T.prize = function (S) { return { cash: Math.min(300, 40 + 10 * S.day), parts: 2 }; }; // one mini game prize a day
+T.BREAK_EVERY = 3; T.PEP = .1; // days between breaks; extra walking speed from a win, and again from a coffee
+T.TRAINED = { walk: 1.25, hands: .6 }; // trained staff walk faster and spend less time at each stop
 T.shelfPos = function (i) { // slot 0 is bottom left, filling upward; 12 and up are the floor rack
   if (i >= 12) return { x: 365 + (i % 3) * 25, y: 187 - Math.floor((i - 12) / 3) * 26 };
   return { x: 382 + (i % 4) * 26, y: 80 - Math.floor(i / 4) * 26 };

@@ -19,7 +19,7 @@
   T.newGame = function () {
     var S = { v: 1, day: 1, phase: 'tut', cash: 0, parts: 0, lv: {}, shelf: [], wipe: [null, null, null], hw: [null, null], os: [null, null, null],
       table: [null, null, null, null, null], counter: [null, null, null], sell: [null, null], hands: [], px: 230, py: 128, dir: 'f',
-      mini: { day: 0, wins: {} }, grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
+      mini: { day: 0, wins: {} }, brk: { next: 0, due: 0, win: 0, cup: 0, last: '' }, grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
       stats: { delivered: 0, earned: 0, grants: 0, scrapped: 0, best: 0, bulk: 0 } };
     for (var k in T.UP) S.lv[k] = T.UP[k].base;
     for (var i = 0; i < 18; i++) S.shelf.push(null);
@@ -48,7 +48,7 @@
   T.grantMult = function (S) { return 1 + (S.lv.grant >= 2 ? .15 : 0) + (S.lv.grant >= 5 ? .20 : 0); };
   T.grantPay = function (S, g) { return Math.round(g.pay * T.grantMult(S)); };
   T.speed = function (S) {
-    var v = T.BASE_SPEED * [1, 1.2, 1.2, 1.4][S.lv.mob];
+    var v = T.BASE_SPEED * [1, 1.2, 1.2, 1.4][S.lv.mob] * (S.R && S.R.pep || 1);
     if (S.lv.mob < 2 && S.hands.some(function (d) { return d.y === 'd'; })) v *= .7;
     return v;
   };
@@ -62,6 +62,8 @@
   T.buy = function (S, k) {
     var s = T.nextStep(S, k); if (!s || S.cash < s[1]) return false;
     S.cash -= s[1]; S.lv[k]++;
+    if (k === 'brk' && S.lv.brk === 1) S.brk.next = S.day; // the first break comes at the end of the very next day
+    if (k === 'brk' && S.lv.brk > 1) S.brk.due = 0;
     if (k === 'grant' && (S.lv.grant === 2 || S.lv.grant === 3)) fillBoard(S);
     if (k === 'grant' && S.lv.grant === 4) T.rollBoard(S);
     return true;
@@ -203,6 +205,8 @@
     });
     S.R.pets = ['cat', 'dog'].filter(function (k) { return S.lv[k]; }).map(function (k, i) { return { k: k, x: 60 + i * 80, y: 203, ty: 203, to: 60 + i * 80, wait: 2 + i * 2, dir: 'r' }; });
     S.boost = {};
+    S.R.pep = 1 + T.PEP * ((S.brk.win ? 1 : 0) + (S.brk.cup ? 1 : 0)); S.brk.win = S.brk.cup = 0;
+    if (S.R.pep > 1) emit('float', { x: S.px, y: S.py - 40, text: 'Feeling quick today!', gold: 1 });
   };
 
   T.endShift = function (S) {
@@ -233,6 +237,7 @@
       walkD: R.walkD, walkC: R.walkC, away: R.away, scrapped: R.scrapped, bulk: R.bulk };
     if (S.lv.shop2) { S.cash += T.SHOP2_DAILY; S.stats.earned += T.SHOP2_DAILY; S.receipt.branch = T.SHOP2_DAILY; }
     S.receipt.sold = R.sold || 0; S.receipt.online = R.online || 0;
+    if (S.lv.brk === 1 && S.day >= S.brk.next) { S.brk.due = 1; S.brk.next = S.day + T.BREAK_EVERY; }
     S.R = null; S.phase = 'receipt'; S.day++;
     S.rerolled = false; T.rollBoard(S);
   };
@@ -658,6 +663,8 @@
       return null;
     }
     // OS tech
+    var full = S.lv.osT > 1 && T.org(S);
+    if (full && T.staged(S, full).length >= full.n && !R.q.some(function (t) { return t.k === 'table' || t.k === 'seat'; })) return { k: 'table', i: 0, give: 1 }; // hand over a finished bulk order
     if (free > 0) for (i = 0; i < 3; i++) if ((j = S.os[i]) && jobDone(j) && ok(j.d)) return { k: 'os', i: i, id: j.d.id };
     if (freeBay(S, 'os') >= 0) {
       var c = [], spare = { l: S.lv.out >= 2 ? 1 : 0, d: S.lv.out >= 2 && S.lv.adv >= 2 ? 1 : 0, c: 0 };
@@ -679,10 +686,10 @@
   }
   function needed(S, d) { // is someone in a chair counting on this one? Bulk orders are more patient, so they come second
     var ready = S.shelf.concat(S.hands).filter(function (x) { return x && x.stage === 2; });
-    return S.R.clients.filter(function (c) { return c.st === 'wait' && !c.org; }).some(function (c) {
+    return S.R.clients.filter(function (c) { return c.st !== 'out' && !c.org; }).some(function (c) {
       var i = ready.findIndex(function (x) { return T.accepts(c.who, x); }); if (i >= 0) { ready.splice(i, 1); return false; }
       return T.accepts(c.who, d);
-    }) || (!ready.length && T.org(S).p > .5); // and keep one on the shelf for whoever walks in next, unless the order is getting urgent
+    }) || !ready.some(function (x) { return x.y === d.y && x.tier >= d.tier; }) && T.org(S).p > .35; // and keep a spare like it on the shelf for whoever walks in next, unless the order is getting urgent
   }
   function dest(S, e) { // where the machine in hand goes
     var d = e.hold, s = freeShelf(S), i;
@@ -719,23 +726,63 @@
     }
     return null;
   }
+  /* What the player has queued belongs to the player. This acts the queue out on a copy of the shop and notes
+     every machine, slot and bay it touches, so the team can work around them. */
+  function claims(S) {
+    var C = { at: {}, hands: [], parts: 0 }, n = T.events.length, X = JSON.parse(JSON.stringify(S)), P = ['shelf', 'counter', 'wipe', 'hw', 'os', 'table'], ids = {};
+    function look() { var o = {}; P.forEach(function (k) { X[k].forEach(function (v, i) { o[(k === 'counter' ? 'spot' : k) + i] = JSON.stringify(v); }); }); X.R.donors.forEach(function (c) { if (c.dev) o['donor' + c.id] = c.dev.id; }); return o; }
+    X.R.q.forEach(function (t) {
+      if (T.BENCH[t.k]) X[t.k].forEach(function (j) { if (j && j.t < 5) j.t = 0; }); // may well be done by the time you get there
+      if (t.k === 'shelf' || t.k === 'spot') C.at[t.k + t.i] = 1; // tapped is taken, even if your hands are full right now
+      var a = look(); T.interact(X, t); var b = look();
+      for (var k in a) if (a[k] !== b[k]) C.at[k] = 1;
+      X.hands.forEach(function (d) { ids[d.id] = d; });
+    });
+    T.events.length = n;
+    S.hands.forEach(function (d) { delete ids[d.id]; });
+    for (var k in ids) C.hands.push(ids[k]);
+    C.parts = Math.max(0, S.parts - X.parts);
+    return C;
+  }
+  var TAKEN = { id: -1, y: '-', stage: 9, tier: 9 };
+  function around(S, C) { // the shop as a teammate sees it: claimed places look busy, and claimed machines are already yours
+    var V = Object.create(S), hide = function (k, name, v) { return S[k].map(function (o, i) { return C.at[name + i] ? v : o; }); };
+    V.shelf = hide('shelf', 'shelf', TAKEN); V.counter = hide('counter', 'spot', TAKEN); V.table = hide('table', 'table', TAKEN);
+    ['wipe', 'hw', 'os'].forEach(function (k) { V[k] = hide(k, k, { d: TAKEN, t: 99, dur: 99 }); });
+    V.hands = S.hands.concat(C.hands); V.parts = Math.max(0, S.parts - C.parts);
+    V.R = Object.create(S.R); V.R.donors = S.R.donors.filter(function (c) { return !C.at['donor' + c.id] && !(C.at['spot' + c.spot] && c.st !== 'out'); });
+    return V;
+  }
   function team(S, dt) {
-    S.R.emp.forEach(function (e) {
+    var R = S.R, V = null, view = function () { if (!R.q.length) return S; return V || (V = around(S, claims(S))); };
+    if (!R.emp.length) return;
+    var sig = R.q.map(function (t) { return t.k + t.i + t.b; }).join(), fresh = sig !== R.qsig; R.qsig = sig;
+    function mine(t) { // is this spot still free for the team?
+      if (!R.q.length || t.k === 'bin') return true;
+      var v = view(), a = { spot: 'counter' }[t.k] || t.k;
+      return v[a][t.i] === S[a][t.i] && !(t.k === 'spot' && donorAt(S, t.i) && v.R.donors.indexOf(donorAt(S, t.i)) < 0);
+    }
+    R.emp.forEach(function (e) {
+      var pro = S.lv[e.k] > 1, v = T.BASE_SPEED * .8 * (pro ? T.TRAINED.walk : 1) * dt, rest = pro ? T.TRAINED.hands : 1;
+      if (fresh && e.task && !mine(e.task)) { e.task = null; e.wait = 0; }
       if (e.wait > 0) { e.wait -= dt; e.moving = false; return; }
       if (!e.task) {
-        e.task = e.hold ? dest(S, e) : source(S, e);
-        if (!e.task) { e.moving = !step(e, e.home, 126, T.BASE_SPEED * .8 * dt); if (!e.moving) { e.dir = 'f'; e.wait = .25; } return; }
+        e.task = e.hold ? dest(view(), e) : source(view(), e);
+        if (!e.task) { e.moving = !step(e, e.home, 126, v); if (!e.moving) { e.dir = 'f'; e.wait = .25; } return; }
       }
       var t = e.task, g = T.stand(t);
       e.moving = true;
-      if (!step(e, g.x + 7, g.y + 3, T.BASE_SPEED * .8 * dt)) return;
+      if (!step(e, g.x + 7, g.y + 3, v)) return;
       e.moving = false; e.task = null; e.dir = t.k === 'bin' || t.k === 'table' || t.i >= 12 ? 'f' : 'b';
-      if (!e.hold) { e.goal = e.k === 'hwT' ? plan(S)[t.id] || 0 : 0; e.hold = grab(S, t); e.wait = e.hold ? .15 : t.again ? 1 : .2; return; }
+      if (t.give) { var o = T.org(S); if (o && T.staged(S, o).length >= o.n && !R.q.some(function (q) { return q.k === 'table' || q.k === 'seat'; })) handBulk(S, o); e.wait = rest; return; }
+      if (!mine(t) || (t.k === 'hw' && (e.hold || t.again) && view().parts < 1)) { V = null; e.wait = .2; return; }
+      V = null;
+      if (!e.hold) { e.goal = e.k === 'hwT' ? plan(view())[t.id] || 0 : 0; e.hold = grab(S, t); e.wait = (e.hold ? .15 : t.again ? 1 : .2) * rest; V = null; return; }
       if (t.k === 'bin') scrap(S, e.hold);
       else if (t.k === 'table') { if (S.table[t.i]) { e.wait = .2; return; } S.table[t.i] = e.hold; }
       else if (t.k === 'shelf') { if (S.shelf[t.i]) { e.wait = .2; return; } S.shelf[t.i] = e.hold; }
       else { if (S[t.k][t.i] || (t.k === 'hw' && S.parts < 1)) { e.wait = .2; return; } putBench(S, t.k, t.i, e.hold); }
-      e.hold = null; e.wait = 1;
+      e.hold = null; e.wait = rest;
     });
   }
 
