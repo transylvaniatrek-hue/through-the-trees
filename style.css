@@ -136,3 +136,4 @@ h2 small{font:700 calc(14px*var(--fz)) Nunito,sans-serif;color:var(--dim)}h2 .qu
 .card.locked{background:#ece6df;border-color:#b3a69d;color:#7d7370}.card.locked>.px{filter:grayscale(1);opacity:.55}.needs{font-weight:800;color:#74605b}
 .steps{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0!important}.steps i{font-style:normal;font-weight:900;color:var(--leaf)}.steps .px{flex:none}
 .pips,.card .row button,.card.buy button,.purse b{flex:none;white-space:nowrap}.short .steps .px{zoom:.6}.short .steps{margin:2px 0!important}
+#hud svg.ram{width:26px;height:17px}.short #hud svg.ram{width:23px;height:15px}

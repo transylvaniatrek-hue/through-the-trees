@@ -58,7 +58,7 @@
   V.device = function (d, x, y) { // centred on x,y
     if (!d) return;
     img(A.device(d), x - 13, y - 12);
-    img(A.badge(d.known ? 'x' : d.stage), x + 3, y - 14);
+    if (d.known || d.stage !== 1) img(A.badge(d.known ? 'x' : d.stage), x + 3, y - 14); // wiped: the blue screen says it
     if (d.stage > 0) for (var i = 0; i < d.tier; i++) img(A.star(1), x - 13 + i * 6, y + 5);
   };
   function meter(p, x, y, w, h, vert) {

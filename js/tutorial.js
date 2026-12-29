@@ -7,7 +7,7 @@
     { say: 'Welcome to your workshop! A neighbor has a laptop to donate. <b>Tap them</b> to accept it.', start: function (S) { donor(S, false); }, at: { k: 'spot', i: 0 }, ok: is('spot'), done: function (S) { return held(S, 0); } },
     { say: 'It needs a clean start. <b>Tap the Wipe Bench</b> to set it down.', at: { k: 'wipe' }, ok: is('wipe'), done: function (S) { return S.wipe[0]; } },
     { say: 'Wiping… The benches work on their own, so you can do other things meanwhile.', done: function (S) { return T.jobDone(S.wipe[0]); } },
-    { say: 'The blue check means it’s wiped. <b>Tap the bench</b> to pick it up.', at: { k: 'wipe' }, ok: is('wipe'), done: function (S) { return held(S, 1); } },
+    { say: 'A blue screen means it’s wiped. <b>Tap the bench</b> to pick it up.', at: { k: 'wipe' }, ok: is('wipe'), done: function (S) { return held(S, 1); } },
     { say: 'Now it needs an operating system. <b>Tap the OS Bench.</b>', at: { k: 'os' }, ok: is('os'), done: function (S) { return S.os[0]; } },
     { say: 'Installing… Almost there.', done: function (S) { return T.jobDone(S.os[0]); } },
     { say: 'A lit screen and a green check: ready to go home with someone. <b>Pick it up.</b>', at: { k: 'os' }, ok: is('os'), done: function (S) { return held(S, 2); } },

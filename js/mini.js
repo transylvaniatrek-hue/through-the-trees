@@ -46,13 +46,13 @@
     how: 'Tap a folder to slide it off the disk the way its arrow points. It parks in one of <b>4 slots</b>, and <b>matching data hops in</b> from the front of the two lines at the bottom of the ring. The lines only step forward when a piece leaves. If all the slots are full and neither line can move, the disk jams.',
     start: function (api) {
       var C = 10, R = 7, Z = 23, GX = 236, GY = 12, CX = 110, CY = 62, RX = 62, RY = 30, PY = 10, ps = [], i, tries = 0, fly = [], over = 0, turn = 0, jam = 0, next = 0;
-      while (ps.length < 15 && tries++ < 900) {
+      while (ps.length < 18 && tries++ < 1400) {
         var v = Math.random() < .5, n = Math.random() < .3 ? 3 : 2, p = { v: v, n: n, d: v ? (Math.random() < .5 ? 'u' : 'd') : (Math.random() < .5 ? 'l' : 'r'), x: RI(0, C - (v ? 1 : n)), y: RI(0, R - (v ? n : 1)), c: RI(0, 5), sh: 0 };
         var used = {}; ps.forEach(function (o) { cells(o).forEach(function (z) { used[z] = 1; }); });
         if (!cells(p).some(function (z) { return used[z]; }) && !clear(p, ps, C, R)) ps.push(p); // placed last leaves first, so it can always be solved
       }
       var order = ps.slice().reverse(), runs = order.map(function (p) { return [p.c, needs(p)]; });
-      for (i = 0; i < 700; i++) { var a = RI(0, runs.length - 1), b = Math.min(runs.length - 1, a + RI(1, 12)), w = runs.slice(); w[a] = runs[b]; w[b] = runs[a]; if (trial(order, w, 3)) runs = w; }
+      for (i = 0; i < 900; i++) { var a = RI(0, runs.length - 1), b = Math.min(runs.length - 1, a + RI(1, 12)), w = runs.slice(); w[a] = runs[b]; w[b] = runs[a]; if (trial(order, w, 3)) runs = w; }
       var S = this.s = { ps: ps, slots: [null, null, null, null], order: order, arms: [[], []] };
       runs.forEach(function (r, i) { for (var n = 0; n < r[1]; n++) S.arms[i % 2].push({ c: r[0], at: S.arms[i % 2].length }); }); // `at` is where it stands: 0 is the front
       function left() { return S.arms[0].length + S.arms[1].length; }

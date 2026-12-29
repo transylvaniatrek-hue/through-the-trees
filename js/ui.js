@@ -48,7 +48,7 @@
   U.open = function () { return !$('modal').hidden; };
 
   function devPic(d, k) {
-    var c = document.createElement('canvas'), g; c.width = 56; c.height = 52; c.r = 2; g = c.getContext('2d'); g.scale(2, 2); g.imageSmoothingEnabled = false; A.put(g, A.device(d), 1, 3); A.put(g, A.badge(d.known ? 'x' : d.stage), 16, 0);
+    var c = document.createElement('canvas'), g; c.width = 56; c.height = 52; c.r = 2; g = c.getContext('2d'); g.scale(2, 2); g.imageSmoothingEnabled = false; A.put(g, A.device(d), 1, 3); if (d.known || d.stage !== 1) A.put(g, A.badge(d.known ? 'x' : d.stage), 16, 0);
     if (d.stage) for (var i = 0; i < d.tier; i++) A.put(g, A.star(1), 1 + i * 6, 18);
     return T.pic(c, k || 2);
   }
