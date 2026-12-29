@@ -148,7 +148,7 @@
     blurb: 'Clean up one very messy device.',
     how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. Each tool turns green with a check when its job is done. The tall bar shows the air left in the can. Finish before time runs out.',
     start: function (api) {
-      var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 1), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 45, dev: null };
+      var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 1), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 30, dev: null };
       var hold = null, prev = null, air = 1, iced = false, over = 0, puff = 0, hiss = 0, shine = 0, note = '', nt = 0, told = {}, pop = {}, cheer = '', ct = 0;
       function into(r, m) { return [r[0] + m + Math.random() * (r[2] - 2 * m), r[1] + m + Math.random() * (r[3] - 2 * m)]; }
       function load() {
