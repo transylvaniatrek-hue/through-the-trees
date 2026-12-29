@@ -146,10 +146,10 @@
   var TOOLS = [['air', 'AIR', 'dust'], ['wipe', 'WIPE', 'smudges'], ['rag', 'RAG', 'grime']], REACH = [-36, -32], SLOP = 20; // the air works up and left of the finger, so the finger never hides it
   M.games.dust = { name: 'Dust Off', w: 460, h: 184, bg: '#b98468',
     blurb: 'Clean up one very messy device.',
-    how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. The bars on the tools show how clean each part is, and the tall bar shows the air left in the can. Finish before time runs out.',
+    how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. Each tool turns green with a check when its job is done. The tall bar shows the air left in the can. Finish before time runs out.',
     start: function (api) {
-      var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 1), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 67, dev: null };
-      var hold = null, prev = null, air = 1, iced = false, over = 0, puff = 0, hiss = 0, shine = 0, note = '', nt = 0;
+      var ids = Object.keys(DEV).sort(function () { return Math.random() - .5; }).slice(0, 1), S = { n: 0, tool: 'air', dust: [], marks: [], ids: ids, left: 45, dev: null };
+      var hold = null, prev = null, air = 1, iced = false, over = 0, puff = 0, hiss = 0, shine = 0, note = '', nt = 0, told = {}, pop = {}, cheer = '', ct = 0;
       function into(r, m) { return [r[0] + m + Math.random() * (r[2] - 2 * m), r[1] + m + Math.random() * (r[3] - 2 * m)]; }
       function load() {
         S.dev = DEV[ids[S.n]]; S.dust = []; S.marks = []; var ps = S.dev.parts, i, q, t, scr = ps.filter(function (p) { return p.s; });
@@ -199,6 +199,11 @@
               if (q.hp <= 0) { S.marks.splice(i, 1); api.sfx('put'); }
             }
           }
+          TOOLS.forEach(function (o) { // say so, loudly, the moment a tool's job is finished
+            pop[o[0]] = Math.max(0, (pop[o[0]] || 0) - dt); if (told[o[0]] || !S.all[o[0]] || done(o[0]) < .995) return;
+            told[o[0]] = 1; pop[o[0]] = 1.1; if (o[0] === 'air') S.dust = []; if (S.dust.length || S.marks.length) { api.sfx('ready'); cheer = { air: 'All the dust is gone!', wipe: 'The screen is spotless!', rag: 'Every stain is gone!' }[o[0]]; ct = 1.8; }
+          });
+          ct -= dt;
           if (S.dust.length < 2 && !S.marks.length) { S.dust = []; shine = 1; api.sfx('chime'); }
           else if (S.left <= 0) { over = 1; api.lose('Time’s up, and the ' + S.dev.name.toLowerCase() + (S.dev === DEV.keyboard ? ' are' : ' is') + ' still messy.'); }
         },
@@ -209,24 +214,27 @@
           S.dust.forEach(speck);
           if (shine > 0) S.dev.parts.forEach(function (o, n) { for (i = 0; i < 5; i++) star(o.r[0] + (i * 47 + n * 20) % o.r[2], o.r[1] + (i * 61 + 9) % o.r[3], 5 * Math.abs(Math.sin(t * 5 + i))); });
           TOOLS.forEach(function (o, n) {
-            var y = 2 + n * 60, on = S.tool === o[0], c = { air: '#cfe6f5', wipe: '#cdeccb', rag: '#c9dcf7' }[o[0]]; box(2, y, 62, 58, on ? '#f7c968' : '#ecd3ad', on ? '#fff' : INK); box(6, y + 4, 54, 36, c, 'rgba(58,36,48,.4)');
+            var y = 2 + n * 60, on = S.tool === o[0], pc = done(o[0]), full = pc > .995, none = !S.all[o[0]], c = { air: '#cfe6f5', wipe: '#cdeccb', rag: '#c9dcf7' }[o[0]]; box(2, y, 62, 58, full ? on ? '#8fcf8a' : '#b9dcae' : on ? '#f7c968' : '#ecd3ad', on ? '#fff' : INK); box(6, y + 4, 54, 36, full ? '#e4f3dc' : c, 'rgba(58,36,48,.4)'); if (full) g.globalAlpha = .22;
             if (o[0] === 'air') can(26, y + 8, 28, false); else cloth(o[0], 26, y + 22, .8);
             if (n === 1) box(38, y + 9, 20, 26, '#4f8590', '#3f3a46'); if (n) mess(o[0], 48, y + 22, 1, 1); else [[44, 14], [50, 20], [46, 26], [52, 12]].forEach(function (q, i) { speck({ x: q[0], y: y + q[1], z: 4 + i % 2, c: '#8c7a66' }); });
-            var pc = done(o[0]), full = pc > .995; box(6, y + 43, 54, 12, '#7d5a56'); rect({ air: '#4f9bd0', wipe: '#5fa066', rag: '#3f7fd0' }[o[0]], 7.5, y + 44.5, 51 * pc, 9); txt(!S.all[o[0]] ? 'NONE' : full ? 'CLEAN' : Math.floor(pc * 100) + '%', 33, y + 49.5, 9, '#fff');
+            g.globalAlpha = 1; if (full && !none) check(33, y + 22, 13 + 9 * Math.sin((pop[o[0]] || 0) / 1.1 * Math.PI)); box(6, y + 43, 54, 12, '#7d5a56'); rect(full ? '#4c9a55' : { air: '#4f9bd0', wipe: '#5fa066', rag: '#3f7fd0' }[o[0]], 7.5, y + 44.5, 51 * pc, 9); txt(none ? 'NOT NEEDED' : full ? 'ALL DONE' : Math.floor(pc * 100) + '%', 33, y + 49.5, none ? 7.5 : 9, '#fff');
           });
-          var pc = done(S.tool); box(300, 163, 152, 17, '#7d5a56'); rect({ air: '#4f9bd0', wipe: '#5fa066', rag: '#3f7fd0' }[S.tool], 302, 165, 148 * pc, 13);
-          txt({ air: 'Dust', wipe: 'Screen', rag: 'Stains' }[S.tool] + (S.all[S.tool] ? ' ' + Math.floor(pc * 100 + .001) + '% clean' : ': none here'), 376, 172, 11, '#fff');
+          var pc = done(S.tool); box(300, 163, 152, 17, '#7d5a56'); rect(pc > .995 ? '#4c9a55' : { air: '#4f9bd0', wipe: '#5fa066', rag: '#3f7fd0' }[S.tool], 302, 165, 148 * pc, 13);
+          txt(S.all[S.tool] && pc > .995 ? shine > 0 ? 'All clean!' : 'Done! Pick another tool' : { air: 'Dust', wipe: 'Screen', rag: 'Stains' }[S.tool] + (S.all[S.tool] ? ' ' + Math.floor(pc * 100 + .001) + '% clean' : ': none here'), 376, 172, 11, '#fff');
           if (S.tool === 'air') { // the can's level, clear of the finger
             box(69, 2, 18, 178, iced ? '#d8f0ff' : PAPER); box(71, 17, 14, 161, '#7d5a56', INK); rect(iced ? '#8fd0ea' : air < .3 ? '#e8702f' : '#4f9bd0', 72.5, 18.5 + 158 * (1 - air), 11, 158 * air); txt('AIR', 78, 10, 8, INK);
           }
           if (iced) txt('Iced up. Let go!', 290, 172, 11, '#3f6488', 'right');
-          if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); else if (shine <= 0) txt(S.dev.name, 94, 174, 11, INK, 'left');
+          if (ct > 0 && shine <= 0) { box(134, 68, 244, 32, '#4c9a55', '#fff'); check(154, 84, 10); txt(cheer, 266, 85, 15, '#fff'); }
+          else if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); 
+          if (nt <= 0 && shine <= 0) txt(S.dev.name, 94, 174, 11, INK, 'left');
           if (p) {
             if (puff) { for (i = 0; i < 14; i++) { var a = i * .449 + t * 3, r = 8 + ((t * 90 + i * 11) % 34); g.globalAlpha = .6 * (1 - r / 46); rect('#fff', p.x + Math.cos(a) * r - 1.5, p.y + Math.sin(a) * r - 1.5, 3, 3); } g.globalAlpha = 1; }
             if (S.tool === 'air') { line('#e0483c', 2.5, [[p.x, p.y], [p.x + 22, p.y + 19]]); can(p.x + 33, p.y + 14, 42, iced); }
             else cloth(S.tool, p.x, p.y, 1.9);
           }
         } };
+      function check(x, y, r) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r + 1.5, 0, 7); g.fill(); g.fillStyle = '#4c9a55'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); line('#fff', r * .3, [[x - r * .5, y + r * .02], [x - r * .12, y + r * .42], [x + r * .52, y - r * .38]]); }
       function speck(q) { g.fillStyle = q.c; if (q.cr) { g.fillStyle = '#c98f4e'; g.fillRect(q.x - q.z * .9, q.y - q.z * .6, q.z * 1.8, q.z * 1.2); } else { g.fillRect(q.x - q.z / 2, q.y - q.z * .35, q.z, q.z * .7); g.fillRect(q.x - q.z * .3, q.y - q.z / 2, q.z * .6, q.z); } }
       function can(x, y, h, ice) { box(x - 3, y - 4, 6, 6, '#e0483c'); box(x - h * .22, y, h * .44, h, ice ? '#bfe3f0' : '#4f9bd0'); rect('#fff', x - h * .22 + 2.5, y + h * .35, h * .44 - 5, h * .28); }
       function cloth(k, x, y, z) { var c = k === 'wipe' ? ['#5cb85a', '#8fdb84', '#3a8a45'] : ['#3f7fd0', '#7fb0ec', '#2a5a9c']; box(x - 13 * z, y - 9 * z, 26 * z, 18 * z, c[0], INK, 3); rect(c[1], x - 10 * z, y - 6 * z, 9 * z, 3 * z); rect(c[2], x - 2 * z, y + 2 * z, 12 * z, 2 * z); if (k === 'wipe') rect('#d6f5d0', x + 5 * z, y - 5 * z, 3 * z, 3 * z); else { rect('#dce9fb', x - 10 * z, y + 5 * z, 20 * z, 1.4 * z); rect('#dce9fb', x + 4 * z, y - 5 * z, 1.4 * z, 9 * z); } }
@@ -243,9 +251,9 @@
   var VC = [['#e8586a', '#ffb0b8'], ['#4f9bd0', '#b0dcf5'], ['#f0c02e', '#fff0a8']];
   M.games.virus = { name: 'Virus Buster', w: 400, h: 186, bg: '#8a7ab0',
     blurb: 'Line up patches to wipe out the viruses.',
-    how: 'Steer each falling two-color patch. <b>Four or more of one color in a line</b>, across or down, disappear, and so do any viruses in it. Clear all the viruses to win. If the pile reaches the top, it’s over.',
+    how: 'Steer each falling two-color patch. <b>Four or more of one color in a line</b>, across or down, disappear, and so do any viruses in it. Clear all 12 viruses to win. Patches fall faster as you go, and if the pile reaches the top, it’s over.',
     start: function (api) {
-      var W = 8, H = 13, Z = 14, GX = 144, GY = 2, B = [], x, y, n = 0, P, next, fall = 0, st = 'play', wait = 0, over = 0, held = null, rep = 0;
+      var W = 8, H = 13, Z = 14, GX = 144, GY = 2, B = [], x, y, n = 0, P, next, fall = 0, st = 'play', wait = 0, over = 0, held = null, rep = 0, used = 0, BUGS = 12, TOPV = 4;
       for (y = 0; y < H; y++) { B.push([]); for (x = 0; x < W; x++) B[y].push(null); }
       var S = { B: B, W: W, H: H };
       function runs() { // every cell in a line of four or more
@@ -253,11 +261,11 @@
         [[1, 0], [0, 1]].forEach(function (d) { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { var c = B[y][x], l = 0; if (!c) continue; while (B[y + d[1] * l] && B[y + d[1] * l][x + d[0] * l] && B[y + d[1] * l][x + d[0] * l].c === c.c) l++; if (l > 3) for (var i = 0; i < l; i++) out[(x + d[0] * i) + ',' + (y + d[1] * i)] = 1; } });
         return Object.keys(out);
       }
-      while (n < 8) { x = RI(0, W - 1); y = RI(5, H - 1); if (B[y][x]) continue; B[y][x] = { c: n % 3, v: 1 }; var near = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var o = B[y + d[1]] && B[y + d[1]][x + d[0]]; if (o && o.c === n % 3) near = 1; }); if (near) B[y][x] = null; else n++; }
+      while (n < BUGS) { x = RI(0, W - 1); y = RI(TOPV, H - 1); if (B[y][x]) continue; B[y][x] = { c: n % 3, v: 1 }; var near = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var o = B[y + d[1]] && B[y + d[1]][x + d[0]]; if (o && o.c === n % 3) near = 1; }); if (near) B[y][x] = null; else n++; }
       var mk = function () { return { x: 3, y: 0, r: 0, a: RI(0, 2), b: RI(0, 2) }; }; next = mk(); spawn();
       function parts(p) { var h = p.r % 2 === 0, f = p.r > 1; return h ? [[p.x, p.y, f ? p.b : p.a], [p.x + 1, p.y, f ? p.a : p.b]] : [[p.x, p.y, f ? p.a : p.b], [p.x, p.y - 1, f ? p.b : p.a]]; }
       function ok(p) { return parts(p).every(function (c) { return c[0] >= 0 && c[0] < W && c[1] < H && (c[1] < 0 || !B[c[1]][c[0]]); }); }
-      function spawn() { P = S.P = next; next = S.next = mk(); if (!ok(P)) { over = 1; P = S.P = null; api.lose('The pile reached the top with ' + left() + ' viruses left.'); } }
+      function spawn() { used++; P = S.P = next; next = S.next = mk(); if (!ok(P)) { over = 1; P = S.P = null; api.lose('The pile reached the top with ' + left() + ' viruses left.'); } }
       function left() { var n = 0; B.forEach(function (r) { r.forEach(function (c) { if (c && c.v) n++; }); }); return n; }
       function shift(dx, dy) { if (!P || st !== 'play') return false; var q = { x: P.x + dx, y: P.y + dy, r: P.r, a: P.a, b: P.b }; if (!ok(q)) return false; P = S.P = q; return true; }
       function turn() { if (!P || st !== 'play') return; for (var i = 0; i < 3; i++) { var q = { x: P.x + [0, -1, 1][i], y: P.y, r: (P.r + 1) % 4, a: P.a, b: P.b }; if (ok(q)) { P = S.P = q; return api.sfx('tap'); } } }
@@ -280,7 +288,8 @@
         update: function (dt) {
           if (over) return; api.status(left() + ' viruses left');
           if (held && held.b !== 'turn' && (rep -= dt) <= 0) { rep = held.b === 'd' ? .045 : .09; press(held.b); }
-          if (st === 'play') { if ((fall += dt) > .72) { fall = 0; if (!shift(0, 1)) lock(); } return; }
+          if (st === 'play') { if ((fall += dt) > Math.max(.4, .62 - used * .005)) // a little quicker with every patch
+           { fall = 0; if (!shift(0, 1)) lock(); } return; }
           if ((wait -= dt) > 0) return;
           if (st === 'check') { var r = runs(); if (r.length) { r.forEach(function (q) { q = q.split(','); B[q[1]][q[0]].x = 1; }); st = 'pop'; wait = .28; api.sfx('chime'); } else if (sink()) { wait = .07; } else if (!left()) { over = 1; api.win('Every virus is gone.'); } else { st = 'play'; fall = 0; spawn(); } }
           else if (st === 'pop') { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (B[y][x] && B[y][x].x) B[y][x] = null; st = 'check'; wait = .07; }
@@ -299,9 +308,9 @@
   /* ---------- 4. Password Recovery: five letters, six tries ---------- */
   M.games.word = { name: 'Password Recovery', w: 400, h: 184, bg: '#6f987e',
     blurb: 'Guess the forgotten five-letter password.',
-    how: 'Someone forgot their password. It’s a <b>five-letter word</b>, and you get <b>six tries</b>. Green means the right letter in the right place. Yellow means the letter is in the word, but somewhere else.',
+    how: 'Someone forgot their password. It’s a <b>five-letter word</b>, and you get <b>six tries</b>. Green means the right letter in the right place. Yellow means the letter is in the word, but somewhere else. Stuck? Tap <b>Give up</b> to see the answer.',
     start: function (api) {
-      var S = { ans: T.ANSWERS[RI(0, T.ANSWERS.length - 1)], rows: [], cur: '', key: {} }, over = 0, shake = 0, note = '', nt = 0, flash = '';
+      var S = { ans: T.ANSWERS[RI(0, T.ANSWERS.length - 1)], rows: [], cur: '', key: {} }, over = 0, shake = 0, note = '', nt = 0, flash = '', ask = 0, QUIT = [328, 8, 68, 30];
       var KB = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'], keys = [], X0 = 168, KW = 22.8;
       KB.forEach(function (r, y) { var x = X0 + [0, 11, 0][y]; r.split('').forEach(function (c) { var w = c === '>' || c === '<' ? KW * 1.5 : KW; keys.push({ c: c, b: [x, 50 + y * 43, w, 41] }); x += w; }); });
       function known(w) { for (var i = 0; i < T.GUESSES.length; i += 5) if (T.GUESSES.substr(i, 5) === w) return true; return false; }
@@ -320,14 +329,19 @@
         } else if (S.cur.length < 5) S.cur += c;
         flash = c; api.sfx('tap');
       }
-      return { s: S, type: type, score: score, down: function (m) { var q = keys.filter(function (z) { return inside(m, z.b); })[0]; if (q) type(q.c); }, up: function () { flash = ''; }, keyup: function () { flash = ''; },
+      function quit() { // the first tap asks, the second one gives up
+        if (over) return; if (ask <= 0) { ask = 3; return api.sfx('tap'); }
+        over = 1; api.lose('The password was <b>“' + S.ans.toUpperCase() + '”</b>.', 'No worries');
+      }
+      return { s: S, type: type, score: score, quit: quit, down: function (m) { if (inside(m, [QUIT[0] - 4, 0, 80, 44])) return quit(); ask = 0; var q = keys.filter(function (z) { return inside(m, z.b); })[0]; if (q) type(q.c); }, up: function () { flash = ''; }, keyup: function () { flash = ''; },
         key: function (e) { if (/^[a-z]$/i.test(e)) type(e.toLowerCase()); else if (e === 'Backspace') type('<'); else if (e === 'Enter') type('>'); else return false; return true; },
-        update: function (dt) { shake = Math.max(0, shake - dt); nt -= dt; S.rows.forEach(function (r) { r.t += dt; }); api.status('Try ' + Math.min(6, S.rows.length + 1) + ' of 6'); },
+        update: function (dt) { shake = Math.max(0, shake - dt); nt -= dt; ask -= dt; S.rows.forEach(function (r) { r.t += dt; }); api.status('Try ' + Math.min(6, S.rows.length + 1) + ' of 6'); },
         draw: function (t) {
           var Z = 30, C = ['#8a7d78', '#d39a34', '#5fa066'];
           for (var y = 0; y < 6; y++) for (var x = 0; x < 5; x++) { var r = S.rows[y], c = r ? r.w[x] : y === S.rows.length ? S.cur[x] : '', on = r && r.t > x * .12; box(4 + x * (Z + 1) + (y === S.rows.length && shake ? Math.sin(t * 60) * 2 : 0), 2 + y * Z, Z, Z - 1.5, on ? C[r.r[x]] : '#fdf6ea'); if (c) txt(c.toUpperCase(), 4 + x * (Z + 1) + Z / 2, 2 + y * Z + Z / 2 - .5, 19, on ? '#fff' : INK); }
           keys.forEach(function (q) { var v = S.key[q.c], f = v === undefined ? PAPER : C[v]; box(q.b[0] + 1, q.b[1] + (flash === q.c ? 2 : 0), q.b[2] - 2, q.b[3] - 3, q.c === '>' ? '#f7c968' : f); txt(q.c === '>' ? 'ENTER' : q.c === '<' ? 'DEL' : q.c.toUpperCase(), q.b[0] + q.b[2] / 2, q.b[1] + q.b[3] / 2 - 1, q.c === '>' ? 8.5 : q.c < 'a' ? 10 : 16, v === undefined || q.c === '>' ? INK : '#fff'); });
-          txt(nt > 0 ? note : 'HINT: FIVE LETTERS', X0 + KW * 5, 26, nt > 0 ? 14 : 11, PAPER);
+          txt(nt > 0 ? note : 'FIVE LETTERS', 244, 24, nt > 0 ? 13 : 11, PAPER);
+          box(QUIT[0], QUIT[1], QUIT[2], QUIT[3], ask > 0 ? '#e8705c' : '#ecd3ad'); txt(ask > 0 ? 'REALLY?' : 'GIVE UP', QUIT[0] + QUIT[2] / 2, QUIT[1] + QUIT[3] / 2 + .5, 12, ask > 0 ? '#fff' : INK);
         } };
     } };
 
@@ -336,7 +350,7 @@
     blurb: 'A hungry cable gobbles up sticks of memory.',
     how: 'Steer the cable with the <b>arrow pad</b>. You can slide your thumb around it without lifting, or swipe on the board. Eat <b>12 sticks of RAM</b> to win. The edges wrap around, so only biting yourself ends the game. It speeds up a little as you grow.',
     start: function (api) {
-      var W = 25, H = 11, Z = 15.6, GX = 5, GY = 6, S = { W: W, H: H, b: [[7, 5], [6, 5], [5, 5], [4, 5]], d: [1, 0], turns: [], eat: 0, food: null }, t0 = 0, over = 0, from = null, pad = null, PX = 455, PY = 112;
+      var W = 25, H = 11, Z = 15.6, GX = 5, GY = 6, S = { W: W, H: H, b: [[7, 5], [6, 5], [5, 5], [4, 5]], d: [1, 0], turns: [], eat: 0, food: null }, t0 = 0, u = 1, tail = null, was = [1, 0], bite = null, over = 0, from = null, pad = null, PX = 455, PY = 112;
       function food() { do { S.food = [RI(0, W - 1), RI(0, H - 1)]; } while (S.b.some(function (c) { return c[0] === S.food[0] && c[1] === S.food[1]; })); }
       food();
       function steer(x, y) { var l = S.turns[S.turns.length - 1] || S.d; if (S.turns.length < 3 && (x !== l[0] || y !== l[1]) && (x !== -l[0] || y !== -l[1])) { S.turns.push([x, y]); api.sfx('tap'); } }
@@ -349,21 +363,43 @@
         key: function (e) { var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e]; if (d) steer(d[0], d[1]); return !!d; },
         update: function (dt) {
           if (over) return; api.status(S.eat + ' of 12');
-          if ((t0 += dt) < 1 / (4.4 + S.eat * .15)) return; t0 = 0;
+          var beat = 1 / (4.4 + S.eat * .15); t0 += dt; u = Math.min(1, t0 / beat); if (t0 < beat) return; t0 -= beat; u = t0 / beat; bite = null; was = S.d;
           if (S.turns.length) S.d = S.turns.shift();
           var h = [(S.b[0][0] + S.d[0] + W) % W, (S.b[0][1] + S.d[1] + H) % H], ate = h[0] === S.food[0] && h[1] === S.food[1];
-          if (S.b.slice(0, ate ? S.b.length : -1).some(function (c) { return c[0] === h[0] && c[1] === h[1]; })) { over = 1; return api.lose('The cable tied itself in a knot after ' + S.eat + '.'); }
-          S.b.unshift(h); if (ate) { S.eat++; api.sfx('chime'); if (S.eat > 11) { over = 1; api.status('12 of 12'); return api.win('All that memory, gobbled up.'); } food(); } else S.b.pop();
+          if (S.b.slice(0, ate ? S.b.length : -1).some(function (c) { return c[0] === h[0] && c[1] === h[1]; })) { over = 1; u = 1; return api.lose('The cable tied itself in a knot after ' + S.eat + '.'); }
+          S.b.unshift(h); tail = ate ? null : S.b[S.b.length - 1]; if (ate) { bite = S.food; S.eat++; api.sfx('chime'); if (S.eat > 11) { over = 1; u = 1; api.status('12 of 12'); return api.win('All that memory, gobbled up.'); } food(); } else S.b.pop();
         },
         draw: function (t) {
           box(PX - 18, PY - 18, 36, 36, '#e0b050'); [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(function (b) { button(PX - 18 + b[1] * 35, PY - 18 + b[2] * 35, 36, 36, b[0], pad && pad.d === b[0]); });
           txt(S.eat + ' / 12', PX, 28, 20); txt('RAM STICKS', PX, 45, 9, '#fdf6ea');
           box(GX - 3, GY - 3, W * Z + 6, H * Z + 6, '#bcd596', '#5f3f41'); g.fillStyle = '#c9dfa6'; for (var y = 0; y < H; y++) for (var x = y % 2; x < W; x += 2) g.fillRect(GX + x * Z, GY + y * Z, Z, Z);
           g.fillStyle = '#9ec07e'; for (x = 1; x < W; x += 4) g.fillRect(GX + x * Z + 6, GY + 1, 2, 2);
-          var f = S.food, X = GX + f[0] * Z, Y = GY + f[1] * Z + Math.sin(t * 5) * 1; box(X - 3, Y + 2, Z + 6, 11, '#4f9088'); for (x = 0; x < 3; x++) rect(INK, X + x * 6, Y + 4, 4.4, 4); for (x = 0; x < 6; x++) rect('#ffd95a', X - .5 + x * 3, Y + 10, 1.8, 2.4);
-          for (var i = S.b.length - 1; i >= 0; i--) { var c = S.b[i], a = GX + c[0] * Z, b = GY + c[1] * Z, n = S.b[i - 1]; if (n && Math.abs(n[0] - c[0]) + Math.abs(n[1] - c[1]) === 1) { var m = [a + Z / 2, b + Z / 2, GX + n[0] * Z + Z / 2, GY + n[1] * Z + Z / 2]; line('#5a2a20', 11, [[m[0], m[1]], [m[2], m[3]]]); } else if (i) line('#5a2a20', 11, [[a + Z / 2, b + Z / 2], [a + Z / 2 + .1, b + Z / 2]]); }
-          for (i = S.b.length - 1; i > 0; i--) { c = S.b[i]; n = S.b[i - 1]; a = GX + c[0] * Z + Z / 2; b = GY + c[1] * Z + Z / 2; line(i % 2 ? '#f0902f' : '#ffae55', 7.5, Math.abs(n[0] - c[0]) + Math.abs(n[1] - c[1]) === 1 ? [[a, b], [GX + n[0] * Z + Z / 2, GY + n[1] * Z + Z / 2]] : [[a, b], [a + .1, b]]); }
-          c = S.b[0]; a = GX + c[0] * Z + Z / 2; b = GY + c[1] * Z + Z / 2; g.save(); g.translate(a, b); g.rotate(Math.atan2(S.d[1], S.d[0])); box(-8, -7, 14, 14, '#e8e2d4'); rect('#aab5bd', 6, -5, 4, 3); rect('#aab5bd', 6, 2, 4, 3); rect(INK, 0, -4.5, 3, 3); rect(INK, 0, 1.5, 3, 3); g.restore();
+          function ram(f, bob) { var X = GX + f[0] * Z, Y = GY + f[1] * Z + bob; box(X - 3, Y + 2, Z + 6, 11, '#4f9088'); for (x = 0; x < 3; x++) rect(INK, X + x * 6, Y + 4, 4.4, 4); for (x = 0; x < 6; x++) rect('#ffd95a', X - .5 + x * 3, Y + 10, 1.8, 2.4); }
+          ram(S.food, Math.sin(t * 5)); if (bite && u < .6) ram(bite, 0); // stays until the head really gets there
+          // the cable glides from square to square: the head is on its way into the newest one, the tail is leaving the last
+          var P = [S.b[0].slice()], near = function (d, n) { return d > n / 2 ? d - n : d < -n / 2 ? d + n : d; }, i, q;
+          for (i = 1; i <= S.b.length; i++) { q = S.b[i] || tail; if (!q) break; P.push([P[i - 1][0] + near(q[0] - S.b[i - 1][0], W), P[i - 1][1] + near(q[1] - S.b[i - 1][1], H)]); }
+          P[0] = [P[1][0] + (P[0][0] - P[1][0]) * u, P[1][1] + (P[0][1] - P[1][1]) * u];
+          if (tail) { i = P.length - 1; P[i] = [P[i][0] + (P[i - 1][0] - P[i][0]) * u, P[i][1] + (P[i - 1][1] - P[i][1]) * u]; }
+          P = P.map(function (p) { return [GX + (p[0] + .5) * Z, GY + (p[1] + .5) * Z]; });
+          function trace() { // rounded corners
+            g.beginPath(); g.moveTo(P[0][0], P[0][1]);
+            for (var i = 1; i < P.length - 1; i++) {
+              var a = P[i - 1], c = P[i], b = P[i + 1], la = Math.hypot(a[0] - c[0], a[1] - c[1]), lb = Math.hypot(b[0] - c[0], b[1] - c[1]), ra = Math.min(6.5, la / 2) / (la || 1), rb = Math.min(6.5, lb / 2) / (lb || 1);
+              g.lineTo(c[0] + (a[0] - c[0]) * ra, c[1] + (a[1] - c[1]) * ra); g.quadraticCurveTo(c[0], c[1], c[0] + (b[0] - c[0]) * rb, c[1] + (b[1] - c[1]) * rb);
+            }
+            i = P.length - 1; g.lineTo(P[i][0], P[i][1]);
+          }
+          var A = Math.atan2(was[1], was[0]), turn = Math.atan2(S.d[1], S.d[0]) - A; if (turn > Math.PI) turn -= Math.PI * 2; if (turn < -Math.PI) turn += Math.PI * 2; A += turn * Math.min(1, u / .45);
+          g.save(); g.beginPath(); g.rect(GX - 1.5, GY - 1.5, W * Z + 3, H * Z + 3); g.clip(); g.lineJoin = g.lineCap = 'round';
+          [0, -1, 1].forEach(function (ox) { [0, -1, 1].forEach(function (oy) { // again on the far side while it wraps around an edge
+            var X = ox * W * Z, Y = oy * H * Z; if ((ox || oy) && !P.some(function (p) { return p[0] + X > GX - 14 && p[0] + X < GX + W * Z + 14 && p[1] + Y > GY - 14 && p[1] + Y < GY + H * Z + 14; })) return;
+            g.save(); g.translate(X, Y);
+            trace(); g.strokeStyle = '#5a2a20'; g.lineWidth = 11; g.stroke(); g.strokeStyle = '#ffae55'; g.lineWidth = 7.5; g.stroke();
+            g.lineCap = 'butt'; g.setLineDash([Z, Z]); g.lineDashOffset = Z / 2; g.strokeStyle = '#f0902f'; g.stroke(); g.setLineDash([]); g.lineCap = 'round';
+            g.translate(P[0][0], P[0][1]); g.rotate(A); box(-8, -7, 14, 14, '#e8e2d4'); rect('#aab5bd', 6, -5, 4, 3); rect('#aab5bd', 6, 2, 4, 3); rect(INK, 0, -4.5, 3, 3); rect(INK, 0, 1.5, 3, 3); g.restore();
+          }); });
+          g.restore();
         } };
     } };
 
@@ -431,9 +467,9 @@
   var api = {
     status: function (t) { if ($('m-status').textContent !== t) $('m-status').textContent = t; },
     sfx: function (n) { T.sfx(n); }, hiss: function () { T.noise(.1, .05); }, blip: function (p) { T.blip(420 + p * 500); },
-    win: function (m) { end(true, m); }, lose: function (m) { end(false, m); }
+    win: function (m) { end(true, m); }, lose: function (m, head) { end(false, m, head); }
   };
-  function end(won, msg) {
+  function end(won, msg, head) {
     if (!M.cur || M.over) return; M.over = true; var S = T.app.S, pr = T.prize(S), prize = '', id = M.id;
     if (won) {
       S.mini.wins[id] = (S.mini.wins[id] || 0) + 1;
@@ -441,7 +477,7 @@
       T.app.save();
     }
     T.sfx(won ? 'fanfare' : 'sigh');
-    var open = id; setTimeout(function () { if (M.id !== open || !M.cur) return; T.ui.modal('<h2>' + (won ? 'You did it!' : 'So close') + '</h2><p>' + msg + '</p>' + prize, M.brk ? [{ t: 'Back to work', f: M.close }] : [{ t: won ? 'Play again' : 'Try again', f: function () { begin(open); } }, { t: 'Break room', f: M.close }], won ? 'party' : ''); }, won ? 500 : 700);
+    var open = id; setTimeout(function () { if (M.id !== open || !M.cur) return; T.ui.modal('<h2>' + (head || (won ? 'You did it!' : 'So close')) + '</h2><p>' + msg + '</p>' + prize, M.brk ? [{ t: 'Back to work', f: M.close }] : [{ t: won ? 'Play again' : 'Try again', f: function () { begin(open); } }, { t: 'Break room', f: M.close }], won ? 'party' : ''); }, won ? 500 : 700);
   }
   function begin(id) { M.id = id; M.over = false; M.paused = false; M.cur = M.games[id].start(api); size(); }
   M.open = function (id, brk) {
