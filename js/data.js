@@ -180,14 +180,15 @@ T.shelfPos = function (i) { // slot 0 is bottom left, filling upward; 12 and up 
   if (i >= 12) return { x: 365 + (i % 3) * 25, y: 187 - Math.floor((i - 12) / 3) * 26 };
   return { x: 382 + (i % 4) * 26, y: 80 - Math.floor(i / 4) * 26 };
 };
-T.WALK_Y = 145; // where people stand at the counters, clear of the signs
+T.WALK_Y = 145; // the aisle, where people walk and wait, clear of the signs
+T.DESK_Y = 118; // right up at a desk, while they work
 T.stand = function (t) {
-  if (t.k === 'spot') return { x: T.SPOTS[t.i], y: T.WALK_Y };
+  if (t.k === 'spot') return { x: T.SPOTS[t.i], y: T.DESK_Y };
   if (t.k === 'seat') return { x: T.SEATS[t.i], y: 146 };
   if (t.k === 'shelf' && t.i >= 12) return { x: T.shelfPos(t.i).x, y: 142 };
-  if (t.k === 'shelf') return { x: Math.min(462, T.shelfPos(t.i).x), y: 122 };
+  if (t.k === 'shelf') return { x: Math.min(462, T.shelfPos(t.i).x), y: 115 };
   if (t.k === 'bin') return { x: 446, y: 152 };
   if (t.k === 'sell') return { x: 424, y: 136 };
   if (t.k === 'table') return { x: T.TABLE.x, y: 152 };
-  return { x: T.BENCH_X[t.k], y: T.WALK_Y };
+  return { x: T.BENCH_X[t.k], y: T.DESK_Y };
 };

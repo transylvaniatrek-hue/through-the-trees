@@ -75,12 +75,14 @@
   }
 
   V.bubble = function (c, S) {
-    var x = c.x, w = c.org ? 40 : 30, y = 136 + (c.p < .2 ? Math.sin(clock * 25) * .7 : 0);
-    box(x - w / 2, y, w, 25, PAPER, INK); rect(INK, x - 3, y + 25, 6, 1); rect(PAPER, x - 2, y + 24, 4, 2); rect(INK, x - 1, y + 27, 2, 1);
-    img(A.icon(c.who), x - 8 - (c.org ? 9 : 0), y + 1);
-    if (c.org) text('×' + c.n, x + 11, y + 13, 11, '#2f7a68');
-    var t = T.PERSONAS[c.who].tier;
-    for (var i = 0; i < 3; i++) img(A.star(i < t), x - 10 + i * 7, y + 16);
+    var x = c.x, w = c.org ? 50 : 30, h = c.org ? 36 : 25, y = 161 - h + (c.p < .2 ? Math.sin(clock * 25) * .7 : 0), i, t = T.PERSONAS[c.who].tier;
+    box(x - w / 2, y, w, h, PAPER, INK); rect(INK, x - 3, y + h, 6, 1); rect(PAPER, x - 2, y + h - 1, 4, 2); rect(INK, x - 1, y + h + 2, 2, 1);
+    if (c.org) { // a slot for every machine in the order; each fills in as it lands on the table
+      var got = T.staged(S, c).length, gap = 9, x0 = x - c.n * gap / 2;
+      img(A.icon(c.who), x - 22, y + 1); text('×' + c.n, x + 11, y + 13, 13, '#2f7a68');
+      for (i = 0; i < c.n; i++) { var on = i < got, q = Math.round(x0 + i * gap); box(q, y + 25, 8, 6, on ? '#5fae70' : '#efe2cd', on ? '#3f6650' : '#b9a48e'); rect(on ? '#3f6650' : '#b9a48e', q - .5, y + 31, 9, 2); if (on) { rect('#fff', q + 2, y + 28, 1, 1); rect('#fff', q + 3, y + 29, 1, 1); rect('#fff', q + 4, y + 28, 1, 1); rect('#fff', q + 5, y + 27, 1, 1); } }
+    } else img(A.icon(c.who), x - 8, y + 1);
+    for (i = 0; i < 3; i++) img(A.star(i < t), x - 10 + i * 7, y + 16);
   };
 
   function drawShop(S, app) {
@@ -107,7 +109,7 @@
     var movers = [];
     if (R) {
       R.clients.forEach(function (c) { if (c.st !== 'wait') movers.push({ y: c.y, d: function () { person(c); } }); });
-      R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { walker(A.LOOK[A.staff(S, e.k)], A.staff(S, e.k), e, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 8); } }); });
+      R.emp.forEach(function (e) { movers.push({ y: e.y, d: function () { var o = { x: e.x, y: e.y - (!e.moving && e.dir === 'b' && e.wait > 0 ? Math.abs(Math.sin(clock * 9)) * 2.4 : 0), dir: e.dir }; walker(A.LOOK[A.staff(S, e.k)], A.staff(S, e.k), o, e.moving, '', e.hold); if (e.hold) V.device(e.hold, e.x, e.y - 8); } }); });
     }
     if (R && R.ball && R.ball.y < 170) movers.push({ y: R.ball.y, d: ball });
     function ball() { var b = R.ball, y = b.y || 203; rect(SHADE, b.x - 3, y - 2, 6, 2); img(A.ball(Math.floor(b.x / 7) % 2), b.x - 5, y - 9 - b.h); }
@@ -132,7 +134,7 @@
       var ghosts = org ? org.n - staged.length : 0;
       for (i = 0; i < T.tableSize(S); i++) {
         if (S.table[i]) V.device(S.table[i], T.tableX(S, i), 163);
-        else if (org && ghosts-- > 0) { g.globalAlpha = .4; img(A.device({ y: T.PERSONAS[org.who].types.replace('c', '')[0], stage: 1, tier: 1 }), T.tableX(S, i) - 13, 151); g.globalAlpha = 1; }
+        else if (org && ghosts-- > 0) { g.globalAlpha = .42 + .2 * Math.sin(clock * 4); img(A.device({ y: T.PERSONAS[org.who].types.replace('c', '')[0], stage: 1, tier: 1 }), T.tableX(S, i) - 13, 151); g.globalAlpha = 1; }
       }
       text(org ? staged.length + '/' + org.n + ' READY' : 'BULK ORDERS', T.TABLE.x, 191.2, T.tableSize(S) < 3 && !org ? 6.4 : 7, PAPER);
     }
@@ -142,7 +144,7 @@
       (R.pets || []).forEach(function (a) { if (!(a.y < 170) && !a.leap) pet(a); });
       if (R.ball && !(R.ball.y < 170)) ball();
     }
-    if (R) R.clients.forEach(function (c) { if (c.st === 'wait') V.bubble(c, S); });
+    if (R) R.clients.slice().sort(function (a, b) { return a.org - b.org; }).forEach(function (c) { if (c.st === 'wait') V.bubble(c, S); });
     if (T.shelfSize(S) < 13) { text(String(S.parts), 418, 160, 14, PAPER, INK); text('PARTS', 418, 171, 7.5, PAPER, INK); } text('SCRAP', 451, 193, 7, PAPER);
 
     if (R && R.q.length) queue(S, R.q);

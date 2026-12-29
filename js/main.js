@@ -135,6 +135,7 @@
       if (e.t === 'sfx') { T.sfx(e.s); if (e.s === 'buzz') T.buzz([60, 40, 60]); }
       else if (e.t === 'low') T.buzz(40);
       else if (e.t === 'closing') { banner('Doors closing: 20 seconds left'); T.sfx('end'); }
+      else if (e.t === 'org') { banner('Bulk order: ' + e.n + ' machines at once. Gather them on the table.'); T.sfx('ready'); V.event({ t: 'burst', x: e.x, y: e.y }); }
       else if (e.t === 'grant') { V.event(e); T.sfx('fanfare'); banner((T.G[e.id].maxWalk != null ? 'On track: ' : 'Grant complete: ') + T.G[e.id].name); }
       else if (e.t === 'end') { app.screen = 'receipt'; app.card = null; U.hideCard(); if (down) { clearTimeout(down.timer); down = null; } T.music(false); T.sfx('end'); app.save(); U.receipt(); }
       else V.event(e);

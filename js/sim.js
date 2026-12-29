@@ -383,7 +383,7 @@
       if (!(c = clientAt(S, t.i))) return;
       if (c.org) {
         if (T.staged(S, c).length >= c.n) return handBulk(S, c);
-        return say(S, 'Fill the table: ' + T.staged(S, c).length + '/' + c.n, 1);
+        return say(S, 'Set all ' + c.n + ' on the table: ' + T.staged(S, c).length + '/' + c.n, 1);
       }
       var ok = H.filter(function (d) { return T.accepts(c.who, d); }).sort(function (a, b) { return a.tier - b.tier; });
       if (!ok.length) return say(S, needText(c), 1);
@@ -456,6 +456,11 @@
     return false;
   }
 
+  function walk(o, x, y, v) { // between desks people step back into the aisle, and only step up once they're nearly there
+    var far = Math.abs(x - o.x);
+    if (y < T.WALK_Y - 10 && far > 30) { step(o, x + (o.x < x ? -22 : 22), Math.min(T.WALK_Y, o.y + far, 999), v); return false; }
+    return step(o, x, y, v);
+  }
   function admit(S, e) {
     var R = S.R, i;
     if (e.k === 'donor') {
@@ -486,7 +491,7 @@
         var w = c.path[0];
         if (step(c, w[0], w[1], (c.st === 'out' ? 120 : 105) * dt)) {
           c.path.shift();
-          if (!c.path.length) { if (c.st === 'out') list.splice(i, 1); else { c.st = 'wait'; c.dir = 'f'; c.sip = 15; } }
+          if (!c.path.length) { if (c.st === 'out') list.splice(i, 1); else { c.st = 'wait'; c.dir = 'f'; c.sip = 15; if (c.org) emit('org', { n: c.n, x: T.TABLE.x, y: 158 }); } }
         }
         continue;
       }
@@ -541,9 +546,13 @@
     var R = S.R;
     if (R.pause > 0) { R.pause -= dt; return; }
     var t = R.q[0]; S.moving = !!t;
-    if (!t) return;
+    if (!t) { // nothing to do: step back so the desk and its sign are in view
+      if (S.py < T.WALK_Y - 1 && (R.back = (R.back || 0) + dt) > .5) { var b = { x: S.px, y: S.py, dir: S.dir }; S.moving = !step(b, S.px, T.WALK_Y, T.speed(S) * .6 * dt); S.py = b.y; S.dir = 'f'; }
+      return;
+    }
+    R.back = 0;
     var g = T.stand(t), o = { x: S.px, y: S.py, dir: S.dir };
-    var there = step(o, g.x, g.y, T.speed(S) * dt);
+    var there = walk(o, g.x, g.y, T.speed(S) * dt);
     S.px = o.x; S.py = o.y; S.dir = o.dir;
     if (there) {
       S.dir = t.k === 'sell' ? 'r' : t.k === 'seat' || t.k === 'table' || t.k === 'bin' || t.i >= 12 ? 'f' : 'b';
@@ -820,7 +829,7 @@
       }
       var t = e.task, g = T.stand(t);
       e.moving = true;
-      if (!step(e, g.x + 7, g.y + 3, v)) return;
+      if (!walk(e, g.x + 7, g.y + 3, v)) return;
       e.moving = false; e.task = null; e.dir = t.k === 'bin' || t.k === 'table' || t.i >= 12 ? 'f' : 'b';
       if (t.give) { var o = T.org(S); if (o && T.staged(S, o).length >= o.n && !R.q.some(function (q) { return q.k === 'table' || q.k === 'seat'; })) handBulk(S, o); e.wait = rest; return; }
       if (!mine(t) || (t.k === 'hw' && (e.hold || t.again) && view().parts < 1)) { V = null; e.wait = .2; return; }
