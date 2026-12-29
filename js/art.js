@@ -130,9 +130,19 @@
     var B = [[-3, -24, 11, 7], [7, -26, 10, 7], [13, -20, 7, 5], [-9, -20, 6, 4.6]].map(function (b) { return E(x + s * b[0], y + b[1], b[2], b[3]); }), m = and(or(B), g); k.f(m, '#f3b6c0'); k.f(and(m, function (i, j) { return !or(B)(i, j + 2); }), '#d98c9f');
     [[-5, -23], [3, -20], [9, -23], [14, -21], [-10, -21]].forEach(function (b) { k.f(and(E(x + s * b[0], y + b[1], 2.6, 1.3), g), '#fbd5d8'); });
   }
+  function closeDogwood(k, g, x, y, s) { // a dogwood: slim forked trunk, flat tiers of leaves, white four-petal flowers
+    var B = [[-1, -26, 12, 5], [8, -19, 7, 3.4], [-8, -17, 6, 3]].map(function (b) { return E(x + s * b[0], y + b[1], b[2], b[3]); }), m = and(or(B), g);
+    k.f(and(P([[x - 2, y], [x - 1, y - 24], [x + 1, y - 24], [x + 3, y]]), g), '#75594f'); k.f(and(R(x - 1, y - 14, 1, 13), g), '#957668');
+    [[8, -19], [-8, -17]].forEach(function (b) { k.f(and(P([[x, y - 10], [x + s * b[0], y + b[1]], [x + s * b[0], y + b[1] + 2], [x, y - 7]]), g), '#75594f'); });
+    k.f(m, '#f4f3ea'); k.f(and(m, function (i, j) { return !or(B)(i, j + 2); }), '#b9cdb4'); // so full of bloom that only the undersides show leaf
+    [[-10, -26], [-4, -28], [1, -25], [6, -28], [10, -25], [-5, -23], [6, -20], [11, -19], [-10, -17], [-5, -18]].forEach(function (b) {
+      var a = x + s * b[0], c = y + b[1]; k.f(and(or([R(a - 1, c - 1, 1, 1), R(a + 1, c - 1, 1, 1), R(a - 1, c + 1, 1, 1), R(a + 1, c + 1, 1, 1)]), g), '#a9c6a0');
+      k.f(and(or([R(a - 1, c, 3, 1), R(a, c - 1, 1, 3)]), g), '#ffffff'); k.f(and(R(a, c, 1, 1), g), '#e3c65a');
+    });
+  }
   function win(k, x, n) { // honey frames, blinds rolled up, the Blue Ridge outside
     k.S(R(x, 10, 57, 35, 1), FRAME); var g = R(x + 3, 13, 51, 29); k.f(Q.grow(g), OL); outside(k, g, x, 13, 51, 29, x);
-    [function () { closeCherry(k, R(x + 3, 13, 23, 29), x + 10, 42, 1); closePine(k, g, x + 48, 42, 19); }, function () { closePine(k, g, x + 9, 42, 25); closePine(k, g, x + 19, 42, 16); }, function () { closePine(k, g, x + 7, 42, 17); closeCherry(k, R(x + 31, 13, 23, 29), x + 45, 42, -1); }][n]();
+    [function () { closeCherry(k, R(x + 3, 13, 23, 29), x + 10, 42, 1); closePine(k, g, x + 48, 42, 19); }, function () { closePine(k, g, x + 9, 42, 25); closePine(k, g, x + 19, 42, 16); }, function () { closePine(k, g, x + 7, 42, 17); closeDogwood(k, R(x + 31, 13, 23, 29), x + 43, 42, 1); }][n]();
     k.r('#fbf6ec', x + 3, 13, 51, 1); k.r('#e8ddcb', x + 3, 14, 51, 1);
     k.r(FRAME, x + 26, 12, 4, 31); k.r(OL, x + 26, 12, 1, 31); k.r(OL, x + 30, 12, 1, 31); k.S(R(x - 1, 43, 59, 3), WD);
   }
