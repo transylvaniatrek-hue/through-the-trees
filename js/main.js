@@ -9,6 +9,8 @@
     var N = T.newGame(), k; for (k in N) if (!(k in S)) S[k] = N[k];
     for (k in N.lv) if (!(k in S.lv)) S.lv[k] = N.lv[k];
     T.OLD_ART.forEach(function (cost, i) { var a = 'art' + (i + 1); if (S.lv[a]) { S.cash += cost; S.refund = (S.refund || 0) + cost; } delete S.lv[a]; }); // wall art went with the old look
+    if (S.R && !S.R.spa) { S.R.spa = []; S.R.notes = []; S.R.help = S.R.helped = S.R.gifts = 0; } // a day saved before the Tech Spa existed
+    if (S.R && S.lv.spa) S.R.spa.forEach(function (c) { var x = T.SPA.at[S.lv.spa][c.seat]; if (c.st === 'wait') c.x = x; else if (c.st === 'in') c.path[c.path.length - 1][0] = x; });
     while (S.shelf.length < N.shelf.length) S.shelf.push(null);
     S.grants = S.grants.filter(function (a) { return T.G[a.id]; }); S.board = S.board.filter(function (id) { return T.G[id]; });
     return S;
@@ -63,11 +65,13 @@
     U.modal('<h2>Workshop open!</h2><p>That was practice, so Day 1 starts fresh with two donated machines on the shelf. First, pick two grants to aim for.</p>', [{ t: 'See the grants', f: function () { app.paused = false; } }], 'party');
   };
   var TIPS = [
+    ['needs', function () { return true; }, 'Everyone has a story', 'A bubble now shows <b>every computer that works</b> for that person, and the stars they need. Any one of them is fine. <b>Press and hold</b> on someone to hear why they came in.'],
     ['desktop', function (S) { return S.lv.adv >= 2; }, 'Desktops are coming in', 'They pay more, but one fills both hands and slows her down until you buy Heavy-Duty Straps.'],
-    ['hw', function (S) { return S.lv.out >= 2; }, 'The Upgrade Bench is open', '<b>Job Seekers</b> will start visiting, and they need ★★ machines. Wipe a laptop or desktop, then set it on the Upgrade Bench. One pass uses 1 part and adds a star. After that it goes to the OS Bench as usual.', 'hw'],
-    ['t3', function (S) { return S.lv.out >= 3; }, 'New: two passes in a row', '<b>Artists</b> will start visiting, and they need ★★★ machines. That takes two passes and 2 parts. Set a wiped machine on the Upgrade Bench, then <b>tap the bench again</b> while it works, and it stays for both passes.', 'hw'],
+    ['hw', function (S) { return S.lv.out >= 2; }, 'The Upgrade Bench is open', 'Some clients now need a faster <b>★★</b> machine. Wipe a laptop or desktop, then set it on the Upgrade Bench. One pass uses 1 part and adds a star. After that it goes to the OS Bench as usual.', 'hw'],
+    ['t3', function (S) { return S.lv.out >= 3; }, 'New: two passes in a row', 'People with big projects now need <b>★★★</b> machines. That takes two passes and 2 parts. Set a wiped machine on the Upgrade Bench, then <b>tap the bench again</b> while it works, and it stays for both passes.', 'hw'],
     ['bulk', function (S) { return S.lv.out >= 4; }, 'New: the bulk order table', '<b>Community groups</b> will ask for several machines at once. When one sits down, set matching finished machines on the new table. When it says they’re all ready, tap the table to hand over the whole batch.', 'table'],
-    ['sell', function (S) { return S.day >= 2; }, 'Sell what you don’t need', 'Set a wiped or finished machine on the Sell Online table by the Scrap Bin. It pays about half the usual stipend, and doesn’t count toward grants.'],
+    ['sell', function (S) { return S.day >= 2; }, 'Sell what you don’t need', 'Set a wiped or finished machine on the Sell table by the Scrap Bin. It pays about half the usual stipend, and doesn’t count toward grants.'],
+    ['spa', function (S) { return S.lv.spa >= 1; }, 'The Tech Spa is open', 'People will come in for tech help. <b>Tap someone at the desk</b> to help them. Their bar fills while she’s with them. If she has to step away, it waits right where it was. <b>Press and hold</b> on someone to see what they need.', 'spa'],
     ['team', function (S) { return S.lv.clerk || S.lv.wipeT || S.lv.osT || S.lv.hwT; }, 'Your first teammate', 'They work on their own all shift, and you can still step in at any station.']
   ];
   app.startDay = function () {
@@ -104,7 +108,8 @@
   var down = null;
   function clientUnder(w) {
     var S = app.S; if (!S || !S.R) return null;
-    return S.R.clients.filter(function (c) { return c.st === 'wait' && Math.abs(w.x - c.x) < 20 && w.y > 134; })[0] || null;
+    if (w.x > T.GATE && w.y < 134) { var t = V.hit(S, w); return t && t.k === 'spa' && S.lv.spa ? T.spaAt(S, t.i) : null; }
+    return S.R.clients.filter(function (c) { return c.st === 'wait' && Math.abs(w.x - c.x) < 20 && w.y > 134 - T.D; })[0] || null;
   }
   function press(e) {
     T.wakeAudio(); if (app.screen !== 'shift' || app.paused || U.open() || down) return;
@@ -124,7 +129,7 @@
       else if (t && T.tut.holdStep(app) && t.k === 'seat') U.coach('Keep your finger down a moment. <b>Press and hold</b> on the Student.');
       return;
     }
-    if (!t || (Math.abs(w.x - S.px) < 12 && w.y > S.py - 14 && w.y < S.py + 4 && w.y > 107)) return T.clearQueue(S);
+    if (!t || (t.k !== 'spa' && Math.abs(w.x - S.px) < 12 && w.y > S.py - T.lift(S.py) - 14 && w.y < S.py - T.lift(S.py) + 4 && w.y > 107)) return T.clearQueue(S);
     T.tap(S, t);
   }
 
@@ -136,6 +141,7 @@
       else if (e.t === 'low') T.buzz(40);
       else if (e.t === 'closing') { banner('Doors closing: 20 seconds left'); T.sfx('end'); }
       else if (e.t === 'org') { banner('Bulk order: ' + e.n + ' machines at once. Gather them on the table.'); T.sfx('ready'); V.event({ t: 'burst', x: e.x, y: e.y }); }
+      else if (e.t === 'gift') banner('Someone you helped at the Tech Spa left $' + e.n.toLocaleString('en-US') + '!');
       else if (e.t === 'grant') { V.event(e); T.sfx('fanfare'); banner((T.G[e.id].maxWalk != null ? 'On track: ' : 'Grant complete: ') + T.G[e.id].name); }
       else if (e.t === 'end') { app.screen = 'receipt'; app.card = null; U.hideCard(); if (down) { clearTimeout(down.timer); down = null; } T.music(false); T.sfx('end'); app.save(); U.receipt(); }
       else V.event(e);

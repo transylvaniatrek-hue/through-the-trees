@@ -13,7 +13,7 @@
   var SIDE = { curly: 25, wavy: 28, long: 28, bob: 27, bun: 21, gran: 21, pony: 21, afro: 20, short: 19, quiff: 19, cap: 20, beanie: 20 };
 
   T.figure = function (L, dir, pose, f, face) {
-    var k = new Q.Kit(38, 48), st = L.beanie ? 'beanie' : L.style, s = SKIN[L.skin], sk = s[0], sd = s[1], back = dir === 'b', side = dir === 'r', sit = pose === 'sit', walk = pose === 'walk';
+    var k = new Q.Kit(38, 48), st = L.beanie ? 'beanie' : L.style, s = SKIN[L.skin], sk = s[0], sd = s[1], back = dir === 'b', side = dir === 'r', sit = pose === 'sit' || !!L.wheels, walk = pose === 'walk' && !L.wheels;
     var hair = L.hair, hd = dk(hair, .28), hl = lt(hair, rgb(hair)[0] > 150 ? .28 : .17), up = walk && f % 2 ? 1 : 0, i;
     var S = function (a, c, o) { return k.S(a, c, o); }, F = function (a, c) { k.f(a, c); };
     // hair that falls behind the shoulders
@@ -29,6 +29,7 @@
       if (st === 'curly') [[6, 20], [7, 26], [9, 31], [30, 20], [29, 26], [27, 31]].forEach(function (c) { var x = c[0], y = c[1]; k.px(hd, x - 1, y + 1, x, y + 2, x + 1, y + 2, x + 2, y + 1); k.px(hl, x, y - 2, x + 1, y - 2); });
     };
     if (bk && !back) { S(bk, hair, { d: .28, n: 2 }); strands(); }
+    if (L.wheels) { S(R(side ? 9 : 10, 26, side ? 4 : 17, 13, 1), L.wheels); }
     // legs
     var sh = L.shoes, pt = L.skirt || L.pants;
     if (sit) { S(or(R(13, 37, 5, 5, 1), R(20, 37, 5, 5, 1)), pt); S(R(12, 42, 5, 2), sh); S(R(21, 42, 5, 2), sh); }
@@ -48,6 +49,10 @@
     var tor = or(R(12, 28, 14, 9), R(11, 29, 16, 5)); S(tor, top, { n: 2 }); F(and(tor, function (x, y) { return (x === 11 || x === 26) && y > 31; }), OL);
     clothes();
     if (side && pose !== 'cheer' && pose !== 'hold') { S(R(17 + sw * 2, 36, 3, 3, 1), sk, { d: .15 }); S(R(16 + sw, 30, 5, 7, 1), dk(top, .06)); if (L.plaid) k.r(L.plaid, 16 + sw, 33, 5, 1); }
+    if (L.wheels) {
+      if (side) { S(cut(E(17, 38, 7.4, 7.4), E(17, 38, 5.4, 5.4)), '#6f7484', { d: 0 }); F(R(17, 33, 1, 11), '#a8adb8'); F(R(12, 38, 11, 1), '#a8adb8'); }
+      else { if (back) S(R(11, 28, 15, 11, 1), L.wheels); S(both(R(6, 31, 3, 14, 1)), '#6f7484', { n: 2 }); }
+    }
     // ears, then the head
     if (!bk && !L.phones && !back) S(side ? R(6, 19, 3, 4, 1) : both(R(6, 19, 3, 4, 1)), sk, { d: .15 });
     if (st === 'bun') S(E(18.5, 5, 5, 3.8), hair, { d: .3, n: 2 });
@@ -85,6 +90,8 @@
       if (back) return;
       if (L.leaf) { k.r(sk, 17 + o, 28, 4, 1); k.px('#f7d05a', 16 + o, 29, 17 + o, 30, 18 + o, 31, 19 + o, 31, 20 + o, 30, 21 + o, 29); }
       if (L.sash) { [[16, 6], [17, 4], [18, 2], [19, 2]].forEach(function (q, n) { k.r(L.sash, q[0] + o, 29 + n, q[1], 1); }); k.px(L.sash, 20 + o, 33); k.px(dk(L.sash, .3), 18 + o, 30, 19 + o, 31, 20 + o, 33); }
+      if (L.vneck) { k.r(sk, 17 + o, 28, 4, 2); k.r(sk, 18 + o, 30, 2, 1); k.px('#f3f9ea', 22 + o, 32, 23 + o, 32); }
+      if (L.apron) { k.r(L.apron, 15 + o, 31, 7, 6); k.r(dk(L.apron, .2), 15 + o, 34, 7, 1); k.px(L.apron, 15 + o, 29, 15 + o, 30, 21 + o, 29, 21 + o, 30); }
       if (L.blouse) { k.r(L.blouse, 16 + o, 28, 6, 3); k.r(L.blouse, 17 + o, 31, 4, 2); k.r(L.blouse, 18 + o, 33, 2, 1); k.px(dk(top, .35), 15 + o, 29, 15 + o, 30, 16 + o, 31, 16 + o, 32, 17 + o, 33, 22 + o, 29, 22 + o, 30, 21 + o, 31, 21 + o, 32, 20 + o, 33); k.px('#f7d05a', 17 + o, 29, 18 + o, 30, 19 + o, 30, 20 + o, 29, 18 + o, 35, 19 + o, 35); }
       if (L.jacket) { k.r(L.jacket, 16 + o, 29, 6, 8); k.r(lt(top, .3), 15 + o, 29, 1, 8); k.r(lt(top, .3), 22 + o, 29, 1, 8); }
       if (L.keffi) { var q = L.keffi; k.r(q, 13, 29, 12, 1); k.r(q, 14, 30, 10, 1); k.r(q, 16 + o, 31, 6, 1); k.r(q, 18 + o, 32, 2, 1); k.px(dk(q, .45), 15, 30, 18 + o, 30, 21, 29, 19 + o, 31, 22, 30); }
@@ -92,6 +99,7 @@
       if (L.cardigan) { k.r('#f6efe4', 17 + o, 29, 4, 1); k.px('#f6d5c8', 18 + o, 32, 18 + o, 35); }
       if (L.collar) k.r('#f6efe4', 17 + o, 29, 4, 1);
       if (L.tie) { k.r('#f6efe4', 16 + o, 28, 6, 3); k.r(L.tie, 18 + o, 29, 2, 6); k.r(dk(L.tie, .25), 18 + o, 30, 2, 1); }
+      if (L.camera) { k.px('#3a3442', 14 + o, 29, 15 + o, 30, 23 + o, 29, 22 + o, 30); S(R(15 + o, 31, 8, 5, 1), '#4a4452', { d: 0, l: 0 }); k.r('#8cc3d4', 18 + o, 32, 2, 3); k.px('#f2c14e', 21 + o, 32); }
       if (L.scarf) { S(R(13, 28, 12, 3, 1), L.scarf); S(R(21 + o / 3, 31, 3, 5), L.scarf); }
     }
     function backHair() {
@@ -134,6 +142,7 @@
       else if (L.beard) k.r(mc, mx, 24, 4, 1);
       else if (L.lips) { k.r(mc, mx, 24, 4, 1); k.r(dk(mc, .2), mx + 1, 25, 2, 1); }
       else { k.px(mc, mx, 24, mx + 3, 24); k.r(mc, mx + 1, 25, 2, 1); }
+      if (L.aid) k.r(L.aid, side ? 7 : 7, 18, 2, 3);
       if (L.rings) S(side ? R(7, 23, 1, 2) : both(R(7, 23, 1, 2)), '#f2c14e');
     }
   };

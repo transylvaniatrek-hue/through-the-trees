@@ -4,6 +4,7 @@
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
   var stars = function (n) { return '<span class="stars">' + '★★★'.slice(0, n) + '<i>' + '★★★'.slice(n) + '</i></span>'; };
+  var quote = function (s) { return '“' + s.replace(/“/g, '‘').replace(/”/g, '’') + '”'; }; // quotes inside a quote
   U.money = money; U.tab = 'grants';
   U.init = function (a) { app = a; };
   U.show = function (id) { ['title', 'hud', 'hub', 'receipt', 'mini', 'finale'].forEach(function (k) { $(k).hidden = id.indexOf(k) < 0; }); };
@@ -53,10 +54,16 @@
     return T.pic(c, k || 2);
   }
   U.card = function (c) {
-    var p = T.PERSONAS[c.who];
+    var p = T.need(c), told = T.STORY[c.story];
     $('ref').hidden = false;
-    $('ref-in').innerHTML = '<div class="ref-top">' + T.pic(A.person(c.k + c.who + c.look + (c.org || ''), A.visitor(c), 'f', 'stand', 0, 'happy'), 2.4) +
-      '<div><h2>' + (c.org ? 'Community Org' : p.name) + '</h2><p>' + (c.org ? 'A bulk order: <b>' + c.n + ' machines</b> for ' + { senior: 'neighbors', student: 'students', job: 'job seekers', art: 'art students', artist: 'digital artists' }[c.who] + '. Gather them on the table.' : '“' + p.say + '”') + '</p></div></div>' +
+    if (c.k === 'spa') {
+      var q = T.spaFor(c), it = A.brought(q.item);
+      $('ref-in').innerHTML = '<div class="ref-top">' + T.pic(A.person(A.who(c), A.visitor(c), 'f', 'stand', 0, c.h > .6 ? 'happy' : ''), 2.4) + '<div><h2>' + q.name + '</h2><p>' + quote(q.say) + '</p></div></div>' +
+        '<div class="spa-row">' + T.pic(it, it.width > 20 ? 1.7 : 2) + '<b>' + T.KINDS[q.kind] + '</b><span class="spa-bar"><i style="width:' + Math.round(c.h * 100) + '%"></i></span></div>';
+      return shrink($('ref-in'), T.view.H - 14);
+    }
+    $('ref-in').innerHTML = '<div class="ref-top">' + T.pic(A.person(A.who(c), A.visitor(c), 'f', 'stand', 0, 'happy'), 2.4) +
+      '<div><h2>' + (c.org && !told ? 'Community Org' : p.name) + '</h2><p>' + quote(p.say) + '</p>' + (c.org ? '<p class="small">Gather <b>' + c.n + ' machines</b> on the table.</p>' : T.wanted(app.S, c) ? '<p class="small"><b>Counts toward a grant you’re tracking.</b></p>' : '') + '</div></div>' +
       '<div class="ref-dev">' + ['c', 'l', 'd'].map(function (y) { var ok = p.types.indexOf(y) >= 0; return '<div class="' + (ok ? 'yes' : 'no') + '">' + T.pic(A.device({ y: y, stage: 2, tier: 1 }), 2) + '<b>' + T.DEVICES[y].name + '</b><span>' + (ok ? money(T.PAY[p.tier][y]) : 'No') + '</span></div>'; }).join('') + '</div>' +
       '<p class="need">' + stars(p.tier) + (p.tier < 3 ? ' or better' : ' required') + '</p>';
     shrink($('ref-in'), T.view.H - 14);
@@ -86,19 +93,27 @@
   };
 
   /* receipt */
+  function thanks(n, spa) { // one person's thank-you, with their picture and what brought them in
+    if (!n) return '';
+    if (Array.isArray(n)) { var q = (spa ? T.ISSUES : T.FOLK.concat(T.GROUPS)).filter(function (q) { return q.name === n[1]; })[0]; if (!q) return ''; n = { k: spa ? 'spa' : 'client', who: q.who, look: 7, org: !spa && q.n ? 1 : 0, name: q.name, say: q.say, thanks: q.thanks }; } // saved before the cards
+    if (spa ? n.iss == null : !n.story) (spa ? T.ISSUES : T.FOLK.concat(T.GROUPS)).forEach(function (q) { if (q.name === n.name) { if (spa) n.iss = q.i; else n.story = q.id; } }); // saved before everyone had their own look
+    return '<article class="thx' + (spa ? ' spa' : '') + '"><div class="face">' + T.pic(A.person('thx' + A.who(n), A.visitor(n, 1), 'f', 'stand', 0, 'happy'), 2.4) + '</div><div><h2>' + quote(n.thanks) + '</h2><p><b>Why they came in' + (spa ? ' to the Tech Spa' : '') + '</b>' + quote(n.say) + '</p></div></article>';
+  }
   U.receipt = function () {
     var S = app.S, r = S.receipt, stock = S.shelf.filter(Boolean).length + S.table.filter(Boolean).length + S.counter.filter(Boolean).length + S.hands.length;
     ['wipe', 'hw', 'os'].forEach(function (k) { stock += S[k].filter(Boolean).length; });
     var online = r.online || 0;
     U.show(['receipt']);
+    var cards = thanks((r.words || [])[0]) + thanks(r.note, 1); $('receipt-in').className = cards ? 'two' : '';
     var walk = r.walkC + r.walkD;
-    $('receipt-in').innerHTML = '<div class="slip"><h1>Day ' + r.day + ' done</h1>' +
-      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid + online + (r.branch || 0)) + '</b><span>earned today</span></div></div>' +
+    $('receipt-in').innerHTML = '<div class="slip"><div class="head"><button class="go" id="r-next">To the workshop hub</button><h1>Day ' + r.day + ' done</h1></div>' +
+      '<div class="big"><div><b>' + r.delivered + '</b><span>machine' + (r.delivered === 1 ? '' : 's') + ' to new homes</span></div><div><b>' + money(r.stipends + r.bonus + r.paid + online + (r.branch || 0) + (r.gifts || 0)) + '</b><span>earned today</span></div></div>' +
       '<div class="cols"><dl><dt>Stipends</dt><dd>' + money(r.stipends) + '</dd>' + (r.bulk ? '<dt>Bulk order bonus (' + r.bulk + ')</dt><dd>' + money(r.bonus) + '</dd>' : '') +
-      (r.sold ? '<dt>Sold online (' + r.sold + ')</dt><dd>' + money(online) + '</dd>' : '') + (r.branch ? '<dt>The Second Branch</dt><dd>' + money(r.branch) + '</dd>' : '') + '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
-      '<div class="gr">' + (r.grants.length ? r.grants.map(function (a) { var g = T.G[a.id]; return '<div class="' + a.st + '"><b>' + g.name + '</b><span>' + { done: 'Complete! +' + money(a.pay), open: Math.min(a.p, g.n) + ' of ' + g.n + ', ' + days(a.left).toLowerCase(), expired: 'Ended at ' + a.p + ' of ' + g.n + '. No penalty.', failed: 'Missed, too many walk-outs. No penalty.' }[a.st] + '</span></div>'; }).join('') : '<p>No grants were active today.</p>') + '</div></div></div>' +
-      '<button class="go" id="r-next">To the workshop hub</button>';
-    $('r-next').onclick = function () { T.sfx('tap'); app.toHub(); };
+      (r.sold ? '<dt>Sold online (' + r.sold + ')</dt><dd>' + money(online) + '</dd>' : '') + (r.helped ? '<dt>Tech Spa gifts (' + r.helped + ' helped)</dt><dd>' + money(r.gifts) + '</dd>' : '') + (r.branch ? '<dt>The Second Branch</dt><dd>' + money(r.branch) + '</dd>' : '') + '<dt>Grants</dt><dd>' + money(r.paid) + '</dd><dt>Walk-outs</dt><dd>' + (walk ? walk : 'None!') + '</dd>' + (r.away ? '<dt>Turned away, shop full</dt><dd>' + r.away + '</dd>' : '') + '<dt>Machines kept for tomorrow</dt><dd>' + stock + '</dd></dl>' +
+      '<div class="gr">' + (r.grants.length ? r.grants.map(function (a) { var g = T.G[a.id]; return '<div class="' + a.st + '"><b>' + g.name + '</b><span>' + { done: 'Complete! +' + money(a.pay), open: Math.min(a.p, g.n) + ' of ' + g.n + ', ' + days(a.left).toLowerCase(), expired: 'Ended at ' + a.p + ' of ' + g.n + '. No penalty.', failed: 'Missed, too many walk-outs. No penalty.' }[a.st] + '</span></div>'; }).join('') : '<p>No grants were active today.</p>') + '</div></div>' + '</div>' +
+      (cards ? '<div class="thxs">' + cards + '</div>' : '') + '<button class="go" id="r-end">To the workshop hub</button>';
+    var e = $('receipt'); e.scrollTop = 0; $('r-end').hidden = true; $('r-end').hidden = e.scrollHeight <= e.clientHeight + 2; // when it scrolls, there's a second button at the end
+    $('r-next').onclick = $('r-end').onclick = function () { T.sfx('tap'); app.toHub(); };
     if (r.paid) { T.sfx('fanfare'); }
   };
 
@@ -131,11 +146,11 @@
         var lock = T.locked(S, u.k), lv = S.lv[u.k] - u.base, s = u.steps[lv], hire = gr.group === 'Team' || !!gr.kind, now = lv ? u.steps[lv - 1][0] : u.start;
         var pips = u.steps.length > 1 ? '<span class="pips">' + u.steps.map(function (_, i) { return '<i' + (i < lv ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
         var face = gr.kind === 'pet' ? (s && lv ? u.k === 'cat' ? T.pic(A.catTree(), 1.6) : T.pic(A.bone(), 3.2) : T.pic(A.pet(u.k, 0, 0), 2)) : gr.kind ? '' : hire ? T.pic(A.person(A.staff(S, u.k), A.LOOK[A.staff(S, u.k)], 'f', 'stand', 0, 'happy'), 1.35) : '';
-        if (lock && s) return '<div class="card locked' + (hire ? ' staff' : '') + '">' + face + '<h3>' + u.name + '</h3><p>' + { hw: 'Adds stars to machines, for clients who need something faster.', hwT: 'Runs the Upgrade Bench for you.', table: 'More room for bulk orders.' }[u.k] + '</p><div class="row"><span class="needs">Opens with ' + lock + ', under Outreach</span></div></div>';
+        if (lock && s) return '<div class="card locked' + (hire ? ' staff' : '') + '">' + face + '<h3>' + u.name + '</h3><p>' + { hw: 'Adds stars to machines, for clients who need something faster.', hwT: 'Runs the Upgrade Bench for you.', table: 'More room for bulk orders.', spaKit: 'Handouts and guides, so helping someone goes faster.', spaT: 'Helps people at the Tech Spa for you.' }[u.k] + '</p><div class="row"><span class="needs">Opens with ' + lock + (T.NEEDS[u.k][0] === 'out' ? ', under Outreach' : '') + '</span></div></div>';
         if (gr.kind) return '<div class="card ' + gr.kind + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + '</h3><p>' + (s ? (gr.kind === 'pet' && lv ? '<b>' + s[0] + '.</b> ' : '') + s[2] : { pet: u.k === 'cat' ? 'Part of the family, and queen of the cat tree.' : 'Part of the family, with a bone to guard.', dream: 'Open, and doing wonderfully. It sends home $500 a day.' }[gr.kind]) + '</p><div class="row">' + (s ? '<span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (gr.kind === 'pet' && lv ? 'Buy' : s[0]) + ' ' + money(s[1]) + '</button>' : '<span class="owned">✓ Yours</span>' + (gr.kind === 'dream' ? '<button class="quiet" data-finale="1">See the party again</button>' : '')) + '</div></div>';
         return '<div class="card' + (hire ? ' staff' : '') + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + pips + '</h3>' +
           (s ? (hire ? '' : '<p class="small">Now: ' + now + '</p>') + '<p>' + (hire && !lv ? '' : '<b>' + s[0] + '.</b> ') + s[2] + '</p><div class="row"><span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (hire ? lv ? 'Train ' : 'Hire ' : 'Buy ') + money(s[1]) + '</button></div>'
-            : '<p>' + (hire ? u.steps[1][2] : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? 'Hired and trained' : 'Fully upgraded') + '</span></div>') + '</div>';
+            : '<p>' + (hire ? u.steps[u.steps.length - 1][2] : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? u.steps.length > 1 ? 'Hired and trained' : 'Hired' : 'Fully upgraded') + '</span></div>') + '</div>';
       }).join('') + '</div>';
     }).join('');
   }
@@ -167,7 +182,7 @@
   U.guide = function (back) {
     var d = function (y, s, t, x) { return devPic({ y: y, stage: s, tier: t || 1, known: x }, 1.7); };
     U.modal('<h2>How the shop works</h2><div class="guide"><div>' + d('l', 0) + '<p><b>Raw.</b> Take it to the Wipe Bench.</p></div><div>' + d('l', 0, 1, 1) + '<p><b>Dead.</b> Take it to the Scrap Bin for parts.</p></div><div>' + d('l', 1) + '<p><b>Wiped.</b> Take it to the OS Bench, or first to the Upgrade Bench if someone needs more stars.</p></div><div>' + d('l', 2, 2) + '<p><b>Ready.</b> Hand it to someone who needs it.</p></div></div>' +
-      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>Press and hold a waiting client to see exactly what they accept. Time stops while you look.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>The Upgrade Bench opens when Job Seekers start visiting.</li><li>Once artists visit, tap the Upgrade Bench again while it’s working to give that machine two passes in a row, using 2 parts in total.</li><li>Too many of one kind? Put wiped or finished machines on the Sell Online table. They sell in 10 seconds for about half the usual stipend, and don’t count toward grants.</li><li>A finished machine can go back to the Upgrade Bench for another star. It then needs its OS again.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
+      '<ul><li>Tap several places in a row and she’ll visit them in order. Tap the floor to cancel.</li><li>A client’s bubble shows every computer that works for them. Any one of those is fine, with at least that many stars.</li><li>Press and hold a waiting client to hear their story. Time stops while you look.</li><li>A ribbon on a bubble means that person counts toward a grant you’re tracking.</li><li>She can carry two laptops or Chromebooks, or one desktop.</li><li>More stars than asked for is always fine.</li><li>The Upgrade Bench opens when clients start asking for ★★ machines.</li><li>Once clients ask for ★★★ machines, tap the Upgrade Bench again while it’s working to give that machine two passes in a row, using 2 parts in total.</li><li>Too many of one kind? Put wiped or finished machines on the Sell table. They sell in 10 seconds for about half the usual stipend, and don’t count toward grants.</li><li>A finished machine can go back to the Upgrade Bench for another star. It then needs its OS again.</li><li>At the Tech Spa, someone’s bar fills only while she or the specialist is helping them. It never drains, so it’s fine to step away. Press and hold on someone to see what they need.</li></ul>', [{ t: 'Got it', f: back }], 'wide');
   };
   U.pause = function () {
     var S = app.S, full = app.canFull() ? [{ t: app.isFull() ? 'Exit full screen' : 'Full screen', f: function () { app.toggleFull(); app.paused = false; } }] : [];
@@ -191,8 +206,8 @@
   };
   function tipPic(k, title) { // the steps, in pictures
     var d = function (y, s, t) { return devPic({ y: y, stage: s, tier: t }, 1.7); }, to = '<i>→</i>';
-    return '<p class="steps">' + (k === 'table' ? d('l', 2, 1) + d('l', 2, 1) + d('l', 2, 1) + to + T.pic(A.icon('org'), 3) : d('l', 1, 1) + to + d('l', 1, 2) + (/two/.test(title) ? to + d('l', 1, 3) : '') + to + T.pic(A.icon(/two/.test(title) ? 'art' : 'job'), 3)) + '</p>';
+    return '<p class="steps">' + (k === 'table' ? d('l', 2, 1) + d('l', 2, 1) + d('l', 2, 1) + to + T.pic(A.icon('org'), 3) : d('l', 1, 1) + to + d('l', 1, 2) + (/two/.test(title) ? to + d('l', 1, 3) : '') + to + T.pic(A.icon('senior'), 3)) + '</p>';
   }
-  U.tip = function (title, body, then, k) { U.modal('<h2>' + title + '</h2>' + (k ? tipPic(k, title) : '') + '<p>' + body + '</p>', [{ t: 'Got it', f: then }]); };
+  U.tip = function (title, body, then, k) { U.modal('<h2>' + title + '</h2>' + (k && k !== 'spa' ? tipPic(k, title) : '') + '<p>' + body + '</p>', [{ t: 'Got it', f: then }]); };
   void esc;
 })();

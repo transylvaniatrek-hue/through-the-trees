@@ -23,6 +23,7 @@
     osT: { skin: 0, hair: '#6f5a55', beanie: '#8f949c', specs: '#6d6470', shirt: '#76a487', keffi: '#b9d766', pants: '#56708c', shoes: '#6d5550' },
     hwT: { skin: 0, hair: '#5b4440', style: 'wavy', beard: '#6b4d45', shirt: '#4f9088', cat: '#f2c14e', pants: '#4f5f78', shoes: '#b9514f' }
   };
+  LOOK.spaT = { skin: 5, hair: '#3f3138', style: 'quiff', shirt: '#fbf3e4', vest: '#3f5f7c', tie: '#1fa89c', pants: '#4a5068', shoes: '#8a5a42' };
   var PRO = { // after training: the same people, dressed up a notch
     clerk: { shirt: '#c95f58', plaid: '#8f3f48', tee: '#f1e6d8', phones: '#f2b93f', shoes: '#f1e6d8' },
     wipeT: { shirt: '#c0485a', sash: 0, blouse: '#fbf3e4', skirt: '#5a4a60', shades: 1, shoes: '#c0485a', tieC: '#e0705f' },
@@ -31,7 +32,53 @@
   };
   Object.keys(PRO).forEach(function (k) { var L = {}, q; for (q in LOOK[k]) L[q] = LOOK[k][q]; for (q in PRO[k]) L[q] = PRO[k][q]; LOOK[k + '+'] = L; });
   function staff(S, k) { return S.lv[k] > 1 ? k + '+' : k; }
-  function visitor(c) {
+  function pick(a, n) { return a[n % a.length]; }
+  function dress(words, n) { // the words are explained in looks.js
+    var w = {}, a = n >> 1, b = n >> 3, d = n >> 5; words.split(' ').forEach(function (q) { w[q] = 1; });
+    var skin = n % 5, dark = skin === 2 || skin === 3, man = w.m ? 1 : w.w ? 0 : a % 2;
+    var L = { skin: skin, pants: pick(['#5f6c92', '#7d6358', '#5c6c76', '#8a7360'], b), shoes: '#6d5550' };
+    L.shirt = pick(['#cf6f5c', '#5f9a78', '#d39a4a', '#8474b8', '#5f94ba', '#c87896', '#6a86a4'], n);
+    L.hair = dark ? pick(['#4a3d49', '#3f3138', '#5b4440'], b) : pick(['#7a5245', '#4a3d49', '#a0603c', '#d98a4c', '#e0b45c'], b);
+    if (w.mid && b % 2) L.hair = pick(['#a39ca4', '#8f8a94'], d);
+    L.style = man ? pick(dark ? ['short', 'afro', 'short'] : ['short', 'quiff', 'short'], b) : pick(dark ? ['afro', 'bun', 'curly', 'long'] : ['long', 'bob', 'bun', 'pony', 'wavy'], b);
+    if (man && (w.adult || w.mid) && d % 3 === 0) L.beard = L.hair;
+    if (w.old) { L.hair = pick(['#eeeae4', '#d6d0d6', '#e2dcd4'], b); L.style = man ? 'short' : pick(['gran', 'bob', 'gran'], b); L.shirt = pick(['#cf8f8c', '#8fae86', '#c99a6c', '#8fa3c4'], d); if (!w.plaid && !w.org) L.cardigan = 1; if (man && d % 4 === 0) L.beard = L.hair; if (b % 3 === 0) L.glasses = 1; }
+    if (w.any) w[pick(['sweater', 'collar', 'cardigan', 'jacket', 'plaid', 'dress'], d + b)] = 1;
+    if (w.dress) { if (man) w.collar = 1; else L.skirt = pick(['#6a7aa4', '#8f6a92', '#5f8a80'], b); }
+    if (w.collar) L.collar = 1;
+    if (w.cardigan) L.cardigan = 1;
+    if (w.plaid) { L.shirt = pick(['#c3685e', '#6f8fb0', '#6f9a72', '#c79a58'], n); L.plaid = pick(['#7d4a50', '#46607c', '#466a50', '#8a6236'], n); L.tee = '#f1e6d8'; }
+    if (w.jacket) { L.shirt = pick(['#5a6a8c', '#7a6358', '#56786c', '#6f6078'], n); L.jacket = pick(['#f1e6d8', '#e6c98c', '#d9a08c'], b); }
+    if (w.tie) { L.shirt = '#54607c'; L.tie = pick(['#d9625a', '#e6ad4c', '#5fa884'], n); L.pants = '#454f68'; }
+    if (w.scarf) L.scarf = pick(['#f2c14e', '#d9777a', '#79b0a4'], b + 1);
+    if (w.scrubs) { L.shirt = L.pants = '#5fa3ac'; L.vneck = 1; }
+    if (w.apron) { L.shirt = pick(['#cf6f5c', '#6a86a4', '#d39a4a'], n); L.apron = '#fbf3e4'; }
+    if (w.rescue) { L.shirt = '#e07f3c'; L.vest = '#f6d56a'; L.beanie = '#54607c'; }
+    if (w.fire) { L.shirt = '#b94a44'; L.vest = '#f2c14e'; L.cap = '#8f3f48'; L.style = 'cap'; }
+    if (w.army) { L.shirt = '#7a8560'; L.pants = '#6a6a50'; L.style = man ? 'short' : 'bun'; }
+    if (w.navy) { L.shirt = '#3f5a84'; L.style = man ? 'short' : 'bun'; }
+    if (w.work) { L.shirt = '#6f8296'; L.collar = 1; L.pants = '#54607c'; }
+    if (w.dark) L.shirt = '#5a4b62';
+    if (w.dino || w.frog) L.shirt = '#7fb45c';
+    if (w.bees) L.shirt = '#efbf45';
+    if (w.cat) { L.shirt = '#8474b8'; L.cat = '#f2c14e'; }
+    if (w.org && !w.scrubs && !w.tie) L.shirt = '#5fa08c';
+    if (w.org) { L.vest = '#f2c14e'; L.pants = '#5c6c76'; }
+    if (w.curls) L.style = 'curly';
+    if (w.pack) L.pack = pick(['#5c9270', '#b9605c', '#6a5f94'], b);
+    if (w.cap) { L.style = 'cap'; L.cap = pick(['#d9625a', '#4f7fa4', '#5c9270'], b); }
+    if (w.beanie) L.beanie = pick(['#d9777a', '#79a4c4', '#a48cc4'], b);
+    if (w.beret) { L.beret = '#d9625a'; L.style = man ? 'short' : 'bob'; }
+    if (w.phones) L.phones = pick(['#5cbcae', '#e0806a'], b);
+    if (w.glasses) L.glasses = 1;
+    if (w.shades) L.shades = 1;
+    if (w.camera) L.camera = 1;
+    if (w.aid) { L.aid = '#4f9ad0'; L.style = man ? 'short' : 'bun'; }
+    if (w.wheels) L.wheels = '#4f7fa4';
+    return L;
+  }
+  function visitor(c, after) {
+    var words = T.lookOf(c).split(' > '); if (words[0]) return dress(words[after && words[1] ? 1 : 0], c.look);
     var n = c.look, L = { skin: n % 5, hair: HAIR[(n >> 2) % 5], style: ['short', 'long', 'bun', 'afro', 'bob'][(n >> 3) % 5], pants: ['#5f6c92', '#7d6358', '#5c6c76', '#8a7360'][n % 4], shoes: '#6d5550' };
     var s = ['#e0806a', '#74a98a', '#e6ad5c', '#9484c4', '#74a9cc', '#d98aa8'][(n >> 1) % 6];
     if (c.org) { L.shirt = '#5fa08c'; L.vest = '#f2c14e'; }
@@ -44,6 +91,7 @@
     return L;
   }
   var folk = {}, crowd = 0;
+  function who(c) { return c.k + (c.who || '') + c.look + (c.org || '') + (c.k === 'spa' ? 's' + c.iss : c.story || ''); } // one name for each look, for the pictures already drawn
   function person(key, L, dir, pose, f, face) {
     // dir f|b|r (l is flipped by the caller); pose stand|walk|hold|sit|cheer; f is the walk frame
     var k = [key, dir, pose, f, face].join();
@@ -84,6 +132,18 @@
       else if (st === 0) k.art(4, 3, ['.ooo.', 'o...o', '...o.', '..o..', '.....', '..o..'], { o: i });
       else k.px(i, 3, 5, 3, 6, 4, 6, 4, 7, 5, 7, 5, 8, 6, 6, 6, 7, 7, 5, 7, 6, 8, 4, 8, 5, 9, 3, 9, 4);
     });
+  }
+  var MINI = { c: 10, l: 11, d: 13 };
+  function mini(y) { // a computer small enough for three to fit in one bubble; 11 tall
+    return kit('m' + y, MINI[y], 11, function (k) {
+      var p = function (c, x, up, w, h) { k.r(c, x, 11 - up, w, h); };
+      if (y === 'c') { p('#1f1c24', 1, 8, 8, 6); p('#6fbf88', 2, 7, 6, 4); p('#1f1c24', 0, 2, 10, 2); p('#8a8894', 2, 2, 6, 1); }
+      if (y === 'l') { p(OL, 1, 10, 9, 8); p('#b4b8c0', 2, 9, 7, 6); p('#5fae78', 3, 8, 5, 4); p(OL, 0, 2, 11, 2); p('#c9ccd2', 1, 2, 9, 1); }
+      if (y === 'd') { p(OL, 0, 11, 5, 11); p('#e4dfd2', 1, 10, 3, 9); p('#9a928a', 1, 8, 3, 1); p('#e58a4e', 2, 4, 1, 1); p(OL, 5, 10, 8, 8); p('#e9e4d6', 6, 9, 6, 6); p('#5fae78', 7, 8, 4, 4); p(OL, 8, 2, 3, 2); }
+    });
+  }
+  function ribbon() { // marks someone a tracked grant is looking for
+    return kit('rib', 11, 14, function (k) { k.S(R(3, 7, 2, 5), '#d9625a', { d: 0, l: 0 }); k.S(R(6, 7, 2, 5), '#d9625a', { d: 0, l: 0 }); k.S(E(5, 5, 4, 4), '#f7c44e'); k.r('#fff3b0', 4, 4, 2, 2); });
   }
   function star(on) {
     return kit('s' + (on ? 1 : 0), 7, 7, function (k) { k.art(0, 0, ['...o...', '..oho..', 'oohyyoo', 'ohyyydo', '.oyyyo.', '.oydyo.', '.oo.oo.'], on ? { o: '#8a5a3a', h: '#ffe9a0', y: '#f7c44e', d: '#dc9a3a' } : { o: '#b9a48e', h: '#efe2cd', y: '#e6d6bd', d: '#d9c6aa' }); });
@@ -178,15 +238,17 @@
     k.S(R(6, 13, 32, 51), '#a3705d'); k.S(R(9, 16, 26, 48), '#8f6055'); var g = R(12, 19, 20, 18); k.S(g, '#bfe0e2', { d: 0, l: 0 }); outside(k, g, 12, 19, 20, 18, 40); closePine(k, g, 28, 37, 13); k.f(and(g, function (x, y) { return (x + y) % 22 < 2; }), '#e6f4f1'); k.r('#8f6055', 21, 19, 2, 18); k.r('#83564f', 13, 43, 17, 18); k.S(R(31, 44, 2, 5), '#f2b957');
     if (L.wait >= 2) { k.r('#fdf9ef', 23, 21, 9, 8); k.r('#5f86c4', 24, 22, 7, 1); k.r('#5f86c4', 25, 24, 5, 1); k.r('#5f86c4', 27, 26, 1, 2); }
     // waiting area
+    k.oy += T.D; // the front of the room
     var at = [1, 0, 2, 3, 4].slice(0, T.seats(S)).sort(); at.forEach(function (n) { chair(k, T.SEATS[n], L.wait); });
     // the back corner, and plants
     k.S(R(401, 147, 74, 44), '#a8765c', { n: 2 }); k.S(R(400, 133, 34, 17, 1), WD); k.r('#8f6055', 435, 149, 39, 2);
-    plant(k, 160, 72); plant(k, 226, 72); if (L.out < 4) plant(k, 232, 184);
+    if (L.out < 4) plant(k, 232, 184);
     if (!big) { // front desk with an old monitor
       desk(k, 354, 163, 44, 33, 12); k.S(R(363, 164, 9, 2, 1), '#b1aba2'); k.S(R(366, 159, 4, 6), '#b1aba2'); k.S(R(358, 148, 20, 12, 1), '#c9c4ba', { n: 2 }); plant(k, 388, 167, 1);
       [359, 383].forEach(function (x) { k.S(R(x, 179, 9, 12), '#f3e3cf', { line: '#8f6055' }); for (i = 0; i < 4; i++) k.r('#c9a992', x + 2, 181 + i * 2, 5, 1); });
     }
     if (L.wait >= 4) { k.S(R(214, 166, 12, 26), WD2, { n: 2 }); k.S(R(213, 164, 14, 4, 1), WD); k.S(R(216, 153, 8, 11), '#8f625c'); k.px('#f2b957', 218, 155, 220, 155); k.S(R(219, 160, 3, 3), '#fdf9ef'); k.r('#fdf9ef', 217, 173, 5, 6); k.r('#d9625a', 218, 175, 3, 2); }
+    k.oy -= T.D; plant(k, 160, 72); plant(k, 226, 72);
     if (L.wait >= 5) { k.S(R(304, 35, 13, 8, 1), '#d9625a'); k.S(E(307.5, 39, 1.4, 1.4), '#f6efe4'); k.S(E(313.5, 39, 1.4, 1.4), '#f6efe4'); k.r(OL, 315, 30, 1, 4); }
     // mushrooms and grass where the shop meets the frame
     [[x0 + 5, 1], [x1 - 6, -1]].forEach(function (q) { k.f(E(q[0] + q[1] * 6, y1 - 1, 24, 6), '#9ab87a'); k.f(E(q[0] + q[1] * 6, y1, 24, 6), '#b9c98a'); shroom(k, q[0] + q[1] * 4, y1 - 5, 1); shroom(k, q[0] + q[1] * 14, y1 - 4); });
@@ -201,7 +263,7 @@
   }
   function counter(k, S) {
     desk(k, 43, 75, 112, 27, 12);
-    k.S(R(46, 90, 44, 10, 1), '#a3705d'); [94, 109, 124, 139].forEach(function (x) { k.r('#a3705d', x, 90, 13, 10); k.r('#8f6055', x, 90, 13, 1); k.r('#8f6055', x, 90, 1, 10); }); k.S(R(97, 91, 6, 5), '#6fb07a');
+    k.S(R(46, 89, 58, 11, 1), '#a3705d'); [109, 124, 139].forEach(function (x) { k.r('#a3705d', x, 90, 13, 10); k.r('#8f6055', x, 90, 13, 1); k.r('#8f6055', x, 90, 1, 10); }); k.S(R(112, 91, 6, 5), '#6fb07a');
     if (S.lv.scan) { k.S(R(145, 61, 9, 15, 1), '#f1f0e6'); k.r('#7dbb86', 147, 63, 5, 6); k.px('#d9625a', 147, 72, 148, 72, 151, 72); k.r('#e3f3dc', 148, 65, 3, 1); }
   }
   function benchArt(k, S, b) {
@@ -224,10 +286,10 @@
     for (var i = n; i < m; i++) { var q = T.shelfPos(i); k.r(WD, q.x - 13, q.y + 7, 26, 5); k.r('#f0cba8', q.x - 13, q.y + 7, 26, 1); k.r('#b07a62', q.x - 13, q.y + 12, 26, 1); k.r('#7d5049', q.x - 13, q.y - 13, 26, 2); }
   }
   function shelves(k, S) {
-    var n = Math.min(12, T.shelfSize(S)), rows = Math.ceil(n / 4), top = 92 - rows * 26, i, q; cells(k, 0, rows * 4, 366, top, 111, 99 - top);
-    for (i = n; i < rows * 4; i++) { q = T.shelfPos(i); k.S(R(q.x - 12, q.y - 11, 24, 17), WD2); k.S(R(q.x - 2, q.y - 4, 4, 1), '#f2b957'); } // a cupboard where there's no shelf yet
+    var n = Math.min(12, T.shelfSize(S)), rows = Math.ceil(n / T.COLS), top = 92 - T.RISE - rows * 26, i, q; cells(k, 0, rows * T.COLS, 366, top, T.COLS * 26 + 7, 99 - T.RISE - top);
+    for (i = n; i < rows * T.COLS; i++) { q = T.shelfPos(i); k.S(R(q.x - 12, q.y - 11, 24, 17), WD2); k.S(R(q.x - 2, q.y - 4, 4, 1), '#f2b957'); } // a cupboard where there's no shelf yet
   }
-  function rack(k) { cells(k, 12, 18, 351, 146, 79, 53); } // the free-standing rack: slots 12 to 17
+  function rack(k) { cells(k, 12, 18, 351, 146 - T.D, 79, 53); } // the free-standing rack: slots 12 to 17
   function table(k, S) { // the bulk order belt
     var n = T.tableSize(S), w = n * 23 + 10, x = Math.round(T.TABLE.x - w / 2), i, L = '#3f4660';
     k.shadow(T.TABLE.x, 199, w / 2 + 2, 3); k.S(R(x + 4, 194, w - 8, 4), '#8a5f55'); k.S(R(x + 1, 168, w - 2, 17, 3), '#8b8f9c', { line: '#4a4a60' }); for (i = x + 6; i < x + w - 6; i += 6) { k.r('#70748a', i, 171, 1, 12); k.r('#a3a7b2', i + 1, 171, 1, 12); } k.r('#6b86b0', x + 4, 168, w - 8, 2);
@@ -235,12 +297,14 @@
   }
   T.tableX = function (S, i) { return T.TABLE.x + (i - (T.tableSize(S) - 1) / 2) * 23; };
   function bin(k) {
+    k.oy += T.D;
     var m = '#3f6650'; k.shadow(451, 197, 20, 3); k.S(P([[434, 168], [470, 168], [467, 196], [437, 196]]), '#6fae7c', { line: m, n: 2 }); k.S(R(431, 158, 41, 12, 1), '#86c08c', { line: m }); k.r('#4f7a62', 434, 160, 35, 7);
     [[441, 166, 3], [448, 165, 4], [456, 166, 3], [463, 165, 3.4]].forEach(function (q) { k.f(and(E(q[0], q[1], q[2], q[2] * .7), function (x, y) { return y < 167; }), '#9a9aa4'); k.r('#c3c3ca', q[0] - 1, q[1] - 2, 2, 1); });
     k.r('#fdf6ea', 449, 173, 4, 6); k.f(P([[446, 178], [456, 178], [451, 184]]), '#fdf6ea');
+    k.oy -= T.D;
   }
   function sellTable(k) {
-    k.shadow(455, 146, 24, 3); k.S(or(R(434, 124, 4, 20), R(472, 124, 4, 20)), '#8f6055'); k.S(R(431, 120, 48, 9, 1), WD, { n: 2 }); k.S(R(432, 131, 46, 9), '#7fb4c4', { line: '#4a6a7c' });
+    k.shadow(429, 146, 24, 3); k.S(or(R(408, 124, 4, 20), R(446, 124, 4, 20)), '#8f6055'); k.S(R(405, 118, 48, 9, 1), WD, { n: 2 }); k.S(R(406, 129, 46, 11), '#7fb4c4', { line: '#4a6a7c' });
   }
   /* ---------- the break room, drawn for its tab ---------- */
   function breakRoom() {
@@ -322,7 +386,7 @@
     for (i = 0; i < 26; i++) k.r('#f7c9d0', x0 + r(i + 7) * w, 160 + r(i + 70) * (y1 - 162), 2, 1);
   }
 
-  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, pet: pet, put: put, person: person, LOOK: LOOK, staff: staff, breakRoom: breakRoom, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
+  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, pet: pet, put: put, person: person, LOOK: LOOK, staff: staff, breakRoom: breakRoom, visitor: visitor, who: who, device: device, badge: badge, star: star, mini: mini, ribbon: ribbon, icon: icon,
     paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, paintHouse: paintHouse, paintTitle: paintTitle };
   // an <img>-ready picture of a sprite for the page's own panels; scale is pixels per dot
   T.pic = function (c, scale) { return '<img alt="" class="px" src="' + c.toDataURL() + '" style="width:' + c.width * scale + 'px;height:' + c.height * scale + 'px">'; };
