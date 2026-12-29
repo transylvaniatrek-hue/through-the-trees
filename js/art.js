@@ -110,18 +110,30 @@
       for (i = 0; i < 2; i++) k.r('#e3bf97', x + 5 + rnd(r * 5 + n + i * 9) * 36, y + 4 + rnd(r + n * 4 + i) * 8, 5 + rnd(n + i + r) * 9, 1);
     }
   }
-  function cherry(k, x, y, s, clip) { // a blossom tree seen past a window frame or outdoors; s is which way it leans
-    var g = function (a) { return clip ? and(a, clip) : a; }, B = [[-6, 0, 8, 6], [4, -3, 9, 6.7], [12, 1, 6, 4.5], [-2, 6, 6, 4.5], [8, 5, 5, 4]], bl;
-    k.f(g(P([[x - 2, y + 6], [x + 2, y + 6], [x + 3, y + 23], [x - 3, y + 23]])), '#8a5f50'); k.f(g(P([[x, y + 14], [x + s * 9, y + 4], [x + s * 10, y + 6], [x + s * 2, y + 18]])), '#8a5f50');
-    bl = or(B.map(function (b) { return E(x + s * b[0], y + b[1], b[2], b[3]); })); k.f(g(bl), '#f3b6c0'); k.f(g(and(bl, function (i, j) { return !bl(i, j + 2); })), '#d98c9f');
-    [[-4, -3], [5, -5], [10, 0], [0, 2]].forEach(function (b) { k.f(g(E(x + s * b[0], y + b[1], 2.6, 1.4)), '#fbd5d8'); });
-  }
   var WIN = [160, 228, 296];
-  function win(k, x, n) { // honey frames, blinds half up, cherry trees outside
-    k.S(R(x, 10, 57, 35, 1), FRAME); var g = R(x + 3, 13, 51, 29); k.f(Q.grow(g), OL); k.f(g, '#bfe0e2'); k.f(and(g, function (i, j) { return j > 23; }), '#d9ecdf');
-    k.f(and(E(x + 16, 41, 24, 9), g), '#a9cba6'); k.f(and(E(x + 42, 43, 22, 9), g), '#8fb88e'); [27 + n * 3, 34, 20].forEach(function (t) { k.f(and(P([[x + t, 29], [x + t + 4, 39], [x + t - 4, 39]]), g), '#76a27c'); });
-    [[[8, 1], [46, -1]], [[9, 1]], [[45, -1]]][n].forEach(function (t) { cherry(k, x + t[0], 21, t[1], g); });
-    [15, 18, 21].forEach(function (y) { k.r('#fbf6ec', x + 3, y, 51, 1); });
+  /* What you see outside: the Blue Ridge, each ridge paler the farther off it is, with a few trees close to the glass.
+     g is the pane, y its top and h its height; o slides along the mountains so every window shows its own stretch. */
+  function outside(k, g, x, y, w, h, o) {
+    var line = function (base, amp, f, seed) { return function (i) { var t = i + o; return y + h * (base - amp * (.5 + .3 * Math.sin(t * f + seed) + .16 * Math.sin(t * f * 2.3 + seed * 2) + .07 * Math.sin(t * f * 5.1 + seed))); }; };
+    var fill = function (l, c, hi) { k.f(and(g, function (i, j) { return j >= Math.round(l(i)); }), c); if (hi) k.f(and(g, function (i, j) { return j === Math.round(l(i)); }), hi); };
+    k.f(g, '#c6dff0'); k.f(and(g, function (i, j) { return j > y + h * .22; }), '#dbe8ee'); k.f(and(g, function (i, j) { return j > y + h * .36; }), '#f3e6da');
+    fill(line(.56, .34, .06, 1.2), '#b3cae3', '#c3d6ea'); fill(line(.68, .3, .075, 3.9), '#8fb0d4', '#a3c0de'); fill(line(.8, .28, .09, .4), '#6c93bf', '#80a4cb'); fill(line(.92, .24, .11, 2.6), '#4f7aa3', '#6289b0');
+    fill(line(1, .14, .16, 5), '#4e8078', '#64958a'); k.f(and(g, function (i, j) { return j > y + h - 3; }), '#8fb88e');
+  }
+  function closePine(k, g, x, y, H) { // an evergreen just outside
+    var i, n = 5; k.f(and(R(x - 1, y - 4, 3, 6), g), '#6f4c42');
+    for (i = 0; i < n; i++) { var top = y - H + i * (H - 6) / n, hh = (H - 4) / n + 4, r = 3.5 + i * 1.75, t = P([[x + .5, top], [x + .5 + r, top + hh], [x + .5 - r, top + hh]]); k.f(and(t, g), '#2f5f50'); k.f(and(P([[x, top + 1], [x + r * .35, top + hh - 2], [x - r + 1, top + hh - 1]]), g), '#4a8468'); }
+  }
+  function closeCherry(k, g, x, y, s) { // a big blossom tree, close enough that its top runs out of the frame
+    k.f(and(P([[x - 3, y], [x - 2, y - 16], [x + 2, y - 16], [x + 4, y]]), g), '#7d5548'); k.f(and(R(x - 2, y - 15, 1, 14), g), '#9c6f5d');
+    k.f(and(P([[x, y - 11], [x + s * 12, y - 20], [x + s * 13, y - 18], [x + s * 1, y - 7]]), g), '#7d5548');
+    var B = [[-3, -24, 11, 7], [7, -26, 10, 7], [13, -20, 7, 5], [-9, -20, 6, 4.6]].map(function (b) { return E(x + s * b[0], y + b[1], b[2], b[3]); }), m = and(or(B), g); k.f(m, '#f3b6c0'); k.f(and(m, function (i, j) { return !or(B)(i, j + 2); }), '#d98c9f');
+    [[-5, -23], [3, -20], [9, -23], [14, -21], [-10, -21]].forEach(function (b) { k.f(and(E(x + s * b[0], y + b[1], 2.6, 1.3), g), '#fbd5d8'); });
+  }
+  function win(k, x, n) { // honey frames, blinds rolled up, the Blue Ridge outside
+    k.S(R(x, 10, 57, 35, 1), FRAME); var g = R(x + 3, 13, 51, 29); k.f(Q.grow(g), OL); outside(k, g, x, 13, 51, 29, x);
+    [function () { closeCherry(k, R(x + 3, 13, 23, 29), x + 10, 42, 1); closePine(k, g, x + 48, 42, 19); }, function () { closePine(k, g, x + 9, 42, 25); closePine(k, g, x + 19, 42, 16); }, function () { closePine(k, g, x + 7, 42, 17); closeCherry(k, R(x + 31, 13, 23, 29), x + 45, 42, -1); }][n]();
+    k.r('#fbf6ec', x + 3, 13, 51, 1); k.r('#e8ddcb', x + 3, 14, 51, 1);
     k.r(FRAME, x + 26, 12, 4, 31); k.r(OL, x + 26, 12, 1, 31); k.r(OL, x + 30, 12, 1, 31); k.S(R(x - 1, 43, 59, 3), WD);
   }
   function plant(k, x, y, small) { // stands on x,y
@@ -153,7 +165,7 @@
     k.S(R(80, 1, 36, 6, 1), '#8cc3d4'); k.r('#f6fbf4', 83, 3, 8, 2); k.r('#f6fbf4', 94, 3, 8, 2); k.r('#f6fbf4', 105, 3, 8, 2);
     // front door
     k.S(R(16, 7, 13, 3), '#f1f4e6', { line: '#5a8a68' }); k.px('#5a8a68', 18, 8, 20, 8, 22, 8, 24, 8, 26, 8);
-    k.S(R(6, 13, 32, 51), '#a3705d'); k.S(R(9, 16, 26, 48), '#8f6055'); var g = R(12, 19, 20, 18); k.S(g, '#bfe0e2', { d: 0, l: 0 }); k.f(and(E(17, 37, 9, 8), g), '#a9cba6'); k.f(and(E(29, 38, 8, 9), g), '#8fb88e'); k.f(and(g, function (x, y) { return (x + y) % 22 < 2; }), '#e6f4f1'); k.r('#8f6055', 21, 19, 2, 18); k.r('#83564f', 13, 43, 17, 18); k.S(R(31, 44, 2, 5), '#f2b957');
+    k.S(R(6, 13, 32, 51), '#a3705d'); k.S(R(9, 16, 26, 48), '#8f6055'); var g = R(12, 19, 20, 18); k.S(g, '#bfe0e2', { d: 0, l: 0 }); outside(k, g, 12, 19, 20, 18, 40); closePine(k, g, 28, 37, 13); k.f(and(g, function (x, y) { return (x + y) % 22 < 2; }), '#e6f4f1'); k.r('#8f6055', 21, 19, 2, 18); k.r('#83564f', 13, 43, 17, 18); k.S(R(31, 44, 2, 5), '#f2b957');
     if (L.wait >= 2) { k.r('#fdf9ef', 23, 21, 9, 8); k.r('#5f86c4', 24, 22, 7, 1); k.r('#5f86c4', 25, 24, 5, 1); k.r('#5f86c4', 27, 26, 1, 2); }
     // waiting area
     var at = [1, 0, 2, 3, 4].slice(0, T.seats(S)).sort(); at.forEach(function (n) { chair(k, T.SEATS[n], L.wait); });
@@ -225,7 +237,7 @@
     return kit('room', 300, 62, function (k) {
       var i; k.r(CREAM, 0, 0, 300, 44); for (i = 0; i < 300; i += 2) k.r('#f3e3cf', i, 3); k.r('#f3e3cf', 0, 0, 300, 3); k.r('#d9a985', 0, 39, 300, 6); k.r('#b98468', 0, 39, 300, 1); planks(k, 0, 300, 45, 62);
       // window onto the trees
-      k.S(R(111, 4, 62, 27, 1), FRAME); var g = R(114, 7, 56, 21); k.f(Q.grow(g), OL); k.f(g, '#bfe0e2'); k.f(and(E(130, 27, 26, 7), g), '#a9cba6'); k.f(and(E(160, 28, 22, 8), g), '#8fb88e'); cherry(k, 124, 14, 1, g); cherry(k, 161, 15, -1, g); k.r(FRAME, 141, 6, 3, 23); k.S(R(109, 30, 66, 2), WD);
+      k.S(R(111, 4, 62, 27, 1), FRAME); var g = R(114, 7, 56, 21); k.f(Q.grow(g), OL); outside(k, g, 114, 7, 56, 21, 420); closeCherry(k, g, 123, 28, 1); closePine(k, g, 163, 28, 17); k.r(FRAME, 141, 6, 3, 23); k.S(R(109, 30, 66, 2), WD);
       // coffee counter and mugs
       k.S(R(41, 9, 30, 3, 1), WD); k.S(R(45, 4, 5, 4), '#fdf9ef'); k.S(R(53, 4, 5, 4), '#f5cf6b'); k.S(R(61, 4, 5, 4), '#e07f78');
       desk(k, 6, 28, 66, 27, 8); k.r('#a3705d', 38, 38, 1, 16); k.S(R(14, 9, 21, 18, 1), '#8f625c'); k.r('#b98a7c', 16, 11, 17, 4); k.px('#f2b957', 18, 12, 20, 12); k.r('#6d4a4d', 18, 18, 13, 8); k.S(R(22, 21, 5, 4), '#fdf9ef'); k.r('#a8765c', 23, 21, 3, 1); k.px('#fdf9ef', 24, 18, 25, 17);
