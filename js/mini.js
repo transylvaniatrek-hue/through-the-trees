@@ -2,15 +2,15 @@
    and draws on its own W x H board; the shell below scales it, handles touch, and gives out the daily prize. */
 (function () {
   var $ = function (id) { return document.getElementById(id); }, M = T.mini = { games: {}, cur: null }, cv, g, k = 1, s = 1, ox = 0, oy = 0, top = 0, last = 0, run = 0;
-  var FONT = '"Pixelify Sans", monospace', INK = '#201722', PAPER = '#f8f6f1', RI = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
-  function txt(t, x, y, z, c, al) { g.font = '600 ' + z + 'px ' + FONT; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c || PAPER; g.fillText(t, x, y); g.textBaseline = 'alphabetic'; }
+  var FONT = 'Nunito, sans-serif', INK = '#5f3f41', PAPER = '#fdf6ea', RI = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
+  function txt(t, x, y, z, c, al) { g.font = '900 ' + z + 'px ' + FONT; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c || PAPER; g.fillText(t, x, y); g.textBaseline = 'alphabetic'; }
   function box(x, y, w, h, f, e, r) { r = r || 2; g.fillStyle = e || INK; g.fillRect(x + r / 2, y, w - r, h); g.fillRect(x, y + r / 2, w, h - r); g.fillStyle = f; g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
     if (f[0] !== '#' || w < 9 || h < 9) return; // a lit edge and a shaded one, like everything in the shop
     g.fillStyle = 'rgba(255,255,255,.32)'; g.fillRect(x + 1.5, y + 1.5, w - 3, 1); g.fillRect(x + 1.5, y + 2.5, 1, h - 5); g.fillStyle = 'rgba(30,15,30,.24)'; g.fillRect(x + 1.5, y + h - 2.5, w - 3, 1); g.fillRect(x + w - 2.5, y + 2.5, 1, h - 5);
   }
   function rect(c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }
   function line(c, w, pts) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); pts.forEach(function (p, i) { i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); }
-  function button(x, y, w, h, icon, on) { box(x, on ? y + 2 : y, w, h, on ? '#e0a92a' : '#ffcf3f'); arrow(icon, x + w / 2, y + h / 2 + (on ? 2 : 0), Math.min(w, h) * .27); }
+  function button(x, y, w, h, icon, on) { box(x, on ? y + 2 : y, w, h, on ? '#e0b050' : '#f7c968'); arrow(icon, x + w / 2, y + h / 2 + (on ? 2 : 0), Math.min(w, h) * .27); }
   function arrow(d, x, y, z) {
     g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = INK;
     if (d === 'turn') { g.lineWidth = z * .42; g.beginPath(); g.arc(0, 0, z * .85, -.4, 4.2); g.stroke(); g.rotate(-.4); g.beginPath(); g.moveTo(z * .2, 0); g.lineTo(z * 1.5, 0); g.lineTo(z * .85, -z * .9); g.fill(); }
@@ -20,7 +20,7 @@
   function inside(p, b) { return p.x >= b[0] && p.y >= b[1] && p.x < b[0] + b[2] && p.y < b[1] + b[3]; }
 
   /* ---------- 1. Disk Defrag: send out folders, fill them from the ring of data ---------- */
-  var DC = ['#e8705c', '#4f9bd0', '#5cb85a', '#ffcf3f', '#a57bd0', '#f4efe2'], DIR = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
+  var DC = ['#e8705c', '#4f9bd0', '#5cb85a', '#f7c968', '#a57bd0', '#f4efe2'], DIR = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
   function cells(p) { var a = []; for (var i = 0; i < p.n; i++) a.push([p.x + (p.v ? 0 : i), p.y + (p.v ? i : 0)]); return a; }
   function clear(p, others, C, R) { // can it slide off the disk?
     var v = DIR[p.d], c = cells(p), h = p.d === 'l' || p.d === 'u' ? c[0] : c[p.n - 1], x = h[0] + v[0], y = h[1] + v[1], used = {};
@@ -41,7 +41,7 @@
     }
     return !arms[0].length && !arms[1].length && !slots.length;
   }
-  M.games.defrag = { name: 'Disk Defrag', w: 472, h: 184, bg: '#1f3550',
+  M.games.defrag = { name: 'Disk Defrag', w: 472, h: 184, bg: '#557c9e',
     blurb: 'Clear a jammed disk, one folder at a time.',
     how: 'Tap a folder to slide it off the disk the way its arrow points. It parks in one of <b>4 slots</b>, and <b>matching data hops in</b> from the front of the two lines at the bottom of the ring. The lines only step forward when a piece leaves. If all the slots are full and neither line can move, the disk jams.',
     start: function (api) {
@@ -97,18 +97,18 @@
         },
         draw: function (t) {
           // pipes along the top, then the ring they pour into, then the way out
-          box(-60, PY - 9, 292, 18, '#2c4a6c', '#0d1a2b');
-          g.strokeStyle = '#0d1a2b'; g.lineWidth = 21; g.beginPath(); g.ellipse(CX, CY, RX, RY, 0, 0, 7); g.stroke(); g.strokeStyle = '#2c4a6c'; g.lineWidth = 17; g.stroke();
-          rect('#2c4a6c', CX - 15, PY + 5, 30, CY - RY - PY); rect('#0d1a2b', CX - .75, PY - 8, 1.5, CY - RY - PY + 16);
-          rect('#2c4a6c', CX - 11, CY + RY + 5, 22, 8); g.fillStyle = '#ffcf3f'; g.beginPath(); g.moveTo(CX - 5, CY + RY + 12); g.lineTo(CX + 5, CY + RY + 12); g.lineTo(CX, CY + RY + 18); g.fill();
+          box(-60, PY - 9, 292, 18, '#86aecb', '#5f3f41');
+          g.strokeStyle = '#5f3f41'; g.lineWidth = 21; g.beginPath(); g.ellipse(CX, CY, RX, RY, 0, 0, 7); g.stroke(); g.strokeStyle = '#86aecb'; g.lineWidth = 17; g.stroke();
+          rect('#86aecb', CX - 15, PY + 5, 30, CY - RY - PY); rect('#5f3f41', CX - .75, PY - 8, 1.5, CY - RY - PY + 16);
+          rect('#86aecb', CX - 11, CY + RY + 5, 22, 8); g.fillStyle = '#f7c968'; g.beginPath(); g.moveTo(CX - 5, CY + RY + 12); g.lineTo(CX + 5, CY + RY + 12); g.lineTo(CX, CY + RY + 18); g.fill();
           S.arms.forEach(function (q, a) { for (var i = q.length - 1; i >= 0; i--) { var o = q[i], w = spot(a, o.at), step = o.at > i + .02 ? Math.abs(Math.sin(o.at * 3.14)) * 2.5 : 0; if (w[0] > -50 && w[0] < 226) file(o.c, w[0] - 6, w[1] - 6 - step, 12); } });
-          txt(left(), CX, CY - 4, 17); txt('FILES', CX, CY + 10, 8, '#a8c9e0');
+          txt(left(), CX, CY - 4, 17); txt('FILES', CX, CY + 10, 8, '#dcebf3');
           S.slots.forEach(function (z, i) {
-            var x = 6 + i * 54; box(x, 118, 51, 60, '#16283f', '#0d1a2b'); if (!z) { txt('FREE', x + 25.5, 148, 9, '#5d7fa3'); return; }
+            var x = 6 + i * 54; box(x, 118, 51, 60, '#41607e', '#5f3f41'); if (!z) { txt('FREE', x + 25.5, 148, 9, '#a9c6da'); return; }
             if (!z.a) return; folder(x + 3, 121, 45, 54, DC[z.c]); mark(z.c, x + 25.5, 130);
             for (var n = 0; n < z.need; n++) { var q = cellAt(i, n); n < z.n ? file(z.c, q[0], q[1], 13) : box(q[0], q[1], 13, 13, 'rgba(255,255,255,.35)', 'rgba(58,36,48,.45)'); }
           });
-          box(GX - 6, GY - 6, C * Z + 12, R * Z + 12, '#16283f', '#0d1a2b'); g.fillStyle = '#20385a'; for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) g.fillRect(GX + x * Z + 1, GY + y * Z + 1, Z - 2, Z - 2);
+          box(GX - 6, GY - 6, C * Z + 12, R * Z + 12, '#41607e', '#5f3f41'); g.fillStyle = '#4c6f90'; for (var y = 0; y < R; y++) for (var x = 0; x < C; x++) g.fillRect(GX + x * Z + 1, GY + y * Z + 1, Z - 2, Z - 2);
           S.ps.forEach(function (p) { block(p, GX + p.x * Z + (p.sh ? Math.sin(t * 60) * 1.6 : 0), GY + p.y * Z); });
           fly.forEach(function (f) {
             var u = f.t * f.t * (3 - 2 * f.t), q;
@@ -128,15 +128,15 @@
 
   /* ---------- big device pictures, shared by the cleaning and signal games ----------
      parts: r is the outline, s the glass (if it has any). All sit inside x 100-400, y 8-146. */
-  function keys(x, y, w, h, rows, cols) { box(x, y, w, h, '#39434f', '#20272f'); var a = (w - 6) / cols, b = (h - 6) / rows; for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { if (r === rows - 1 && c > 2 && c < cols - 3) continue; box(x + 3 + c * a, y + 3 + r * b, a - 1.5, b - 1.5, '#e8e2d4', '#20272f'); } if (cols > 7) box(x + 3 + 3 * a, y + 3 + (rows - 1) * b, a * (cols - 6) - 1.5, b - 1.5, '#e8e2d4', '#20272f'); }
-  function glass(s, face) { box(s[0], s[1], s[2], s[3], '#35566b', '#20272f'); rect('#416a80', s[0] + 3, s[1] + 3, s[2] - 6, s[3] * .3); if (face) { var x = s[0] + s[2] / 2, y = s[1] + s[3] / 2, z = Math.min(s[2], s[3]) / 12; rect('#a6f0c0', x - 3 * z, y - 2 * z, z, 2 * z); rect('#a6f0c0', x + 2 * z, y - 2 * z, z, 2 * z); rect('#a6f0c0', x - 2 * z, y + 1.4 * z, 4 * z, z); } }
+  function keys(x, y, w, h, rows, cols) { box(x, y, w, h, '#39434f', '#3f3a46'); var a = (w - 6) / cols, b = (h - 6) / rows; for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { if (r === rows - 1 && c > 2 && c < cols - 3) continue; box(x + 3 + c * a, y + 3 + r * b, a - 1.5, b - 1.5, '#e8e2d4', '#3f3a46'); } if (cols > 7) box(x + 3 + 3 * a, y + 3 + (rows - 1) * b, a * (cols - 6) - 1.5, b - 1.5, '#e8e2d4', '#3f3a46'); }
+  function glass(s, face) { box(s[0], s[1], s[2], s[3], '#4f8590', '#3f3a46'); rect('#6ba0a8', s[0] + 3, s[1] + 3, s[2] - 6, s[3] * .3); if (face) { var x = s[0] + s[2] / 2, y = s[1] + s[3] / 2, z = Math.min(s[2], s[3]) / 12; rect('#d6f5d0', x - 3 * z, y - 2 * z, z, 2 * z); rect('#d6f5d0', x + 2 * z, y - 2 * z, z, 2 * z); rect('#d6f5d0', x - 2 * z, y + 1.4 * z, 4 * z, z); } }
   var DEV = {
     phone: { name: 'Cell phone', parts: [{ r: [158, 8, 74, 138], s: [165, 20, 60, 110] }, { r: [268, 8, 74, 138] }], draw: function (f) {
-      box(158, 8, 74, 138, '#4a4f63', INK, 8); glass(this.parts[0].s, f); rect('#20272f', 185, 13, 20, 3);
-      box(268, 8, 74, 138, '#7e9fc9', INK, 8); box(275, 15, 26, 34, '#5f7fa8', '#46608a', 4); [23, 39].forEach(function (y) { g.fillStyle = '#20272f'; g.beginPath(); g.arc(288, y, 6, 0, 7); g.fill(); rect('#a8d8e0', 286, y - 3, 2, 2); }); } },
+      box(158, 8, 74, 138, '#4a4f63', INK, 8); glass(this.parts[0].s, f); rect('#3f3a46', 185, 13, 20, 3);
+      box(268, 8, 74, 138, '#7e9fc9', INK, 8); box(275, 15, 26, 34, '#5f7fa8', '#46608a', 4); [23, 39].forEach(function (y) { g.fillStyle = '#3f3a46'; g.beginPath(); g.arc(288, y, 6, 0, 7); g.fill(); rect('#a8d8e0', 286, y - 3, 2, 2); }); } },
     tablet: { name: 'Tablet', parts: [{ r: [150, 8, 200, 138], s: [168, 24, 164, 106] }], draw: function (f) { box(150, 8, 200, 138, '#d9dde2', INK, 8); glass(this.parts[0].s, f); g.fillStyle = '#8d97a3'; g.beginPath(); g.arc(341, 77, 4, 0, 7); g.fill(); } },
-    laptop: { name: 'Laptop', parts: [{ r: [164, 6, 172, 84], s: [174, 14, 152, 66] }, { r: [146, 92, 208, 56] }], draw: function (f) { box(164, 6, 172, 84, '#aebac4'); glass(this.parts[0].s, f); box(146, 92, 208, 56, '#d5dde2'); keys(158, 97, 184, 32, 3, 13); box(226, 132, 48, 12, '#aebac4', '#8494a2'); } },
-    chrome: { name: 'Chromebook', parts: [{ r: [170, 8, 160, 80], s: [180, 16, 140, 62] }, { r: [156, 92, 188, 54] }], draw: function (f) { box(170, 8, 160, 80, '#f0b23e'); glass(this.parts[0].s, f); box(156, 92, 188, 54, '#fff0c9'); keys(168, 97, 164, 30, 3, 11); box(230, 130, 40, 12, '#e2cd94', '#b99a4c'); } },
+    laptop: { name: 'Laptop', parts: [{ r: [164, 6, 172, 84], s: [174, 14, 152, 66] }, { r: [146, 92, 208, 56] }], draw: function (f) { box(164, 6, 172, 84, '#b4b8c0'); glass(this.parts[0].s, f); box(146, 92, 208, 56, '#c9ccd2'); keys(158, 97, 184, 32, 3, 13); box(226, 132, 48, 12, '#b4b8c0', '#858993'); } },
+    chrome: { name: 'Chromebook', parts: [{ r: [184, 18, 132, 70], s: [193, 26, 114, 53] }, { r: [174, 90, 152, 50] }], draw: function (f) { box(184, 18, 132, 70, '#33313a', '#1f1c24'); glass(this.parts[0].s, f); box(174, 90, 152, 50, '#4c4a56', '#1f1c24'); keys(183, 95, 134, 27, 3, 11); box(232, 124, 36, 11, '#6d6a78', '#1f1c24'); } },
     desktop: { name: 'Desktop', parts: [{ r: [112, 8, 178, 108], s: [122, 17, 158, 82] }, { r: [312, 8, 72, 138] }], draw: function (f) { rect(INK, 184, 116, 34, 16); box(160, 130, 82, 14, '#aebac4'); box(112, 8, 178, 108, '#d5dde2'); glass(this.parts[0].s, f); box(312, 8, 72, 138, '#c3ced6'); box(320, 18, 56, 10, '#8494a2', '#5d6b78'); box(320, 32, 56, 10, '#8494a2', '#5d6b78'); for (var i = 0; i < 5; i++) rect('#8494a2', 324, 104 + i * 7, 48, 3); g.fillStyle = '#4cc08a'; g.beginPath(); g.arc(348, 66, 7, 0, 7); g.fill(); } },
     keyboard: { name: 'Keyboard and mouse', parts: [{ r: [104, 30, 226, 96] }, { r: [344, 40, 48, 76] }], draw: function () { box(104, 30, 226, 96, '#55616e'); keys(110, 36, 214, 84, 5, 13); line('#39434f', 3, [[368, 40], [368, 22], [340, 18]]); box(344, 40, 48, 76, '#d5dde2', INK, 10); rect('#8494a2', 367, 44, 2, 26); box(364, 50, 8, 14, '#55616e'); } },
     printer: { name: 'Printer', parts: [{ r: [130, 34, 240, 100], s: [300, 44, 56, 34] }], draw: function (f) { box(176, 8, 148, 34, '#fff', '#8494a2'); box(130, 34, 240, 100, '#cfd6dc'); glass(this.parts[0].s, f); rect('#8494a2', 142, 48, 140, 3); rect('#8494a2', 142, 56, 140, 3); box(158, 92, 184, 14, '#39434f'); box(170, 100, 160, 44, '#fff', '#8494a2'); for (var i = 0; i < 3; i++) rect('#b9c6cf', 182, 112 + i * 9, 110 - i * 22, 3); } }
@@ -144,7 +144,7 @@
 
   /* ---------- 2. Dust Off: three tools, one messy device ---------- */
   var TOOLS = [['air', 'AIR', 'dust'], ['wipe', 'WIPE', 'smudges'], ['rag', 'RAG', 'grime']], REACH = [-36, -32], SLOP = 20; // the air works up and left of the finger, so the finger never hides it
-  M.games.dust = { name: 'Dust Off', w: 460, h: 184, bg: '#7a5a48',
+  M.games.dust = { name: 'Dust Off', w: 460, h: 184, bg: '#b98468',
     blurb: 'Clean up one very messy device.',
     how: '<b>Three tools for three messes.</b> Hold the <b>compressed air</b> beside dust to blow it off the edge. Rub smudges off glass with the <b>green wipe</b>, which is only for screens. Rub coffee stains off everything else with the <b>blue rag</b>. The bars on the tools show how clean each part is, and the tall bar shows the air left in the can. Finish before time runs out.',
     start: function (api) {
@@ -203,24 +203,24 @@
           else if (S.left <= 0) { over = 1; api.lose('Time’s up, and the ' + S.dev.name.toLowerCase() + (S.dev === DEV.keyboard ? ' are' : ' is') + ' still messy.'); }
         },
         draw: function (t) {
-          var i, p = tip(); rect('#8a6850', 0, 0, 460, 184); for (i = 0; i < 9; i++) rect('#7a5a48', 0, i * 22, 460, 1);
+          var i, p = tip(); rect('#d3a283', 0, 0, 460, 184); for (i = 0; i < 9; i++) rect('#b98468', 0, i * 22, 460, 1);
           g.save(); g.fillStyle = 'rgba(58,30,20,.22)'; S.dev.parts.forEach(function (o) { g.fillRect(o.r[0] + 4, o.r[1] + 5, o.r[2], o.r[3]); }); S.dev.draw(shine > 0); g.restore();
           S.marks.forEach(function (m) { mess(m.k, m.x, m.y, .35 + m.hp * .65, m.s); });
           S.dust.forEach(speck);
           if (shine > 0) S.dev.parts.forEach(function (o, n) { for (i = 0; i < 5; i++) star(o.r[0] + (i * 47 + n * 20) % o.r[2], o.r[1] + (i * 61 + 9) % o.r[3], 5 * Math.abs(Math.sin(t * 5 + i))); });
           TOOLS.forEach(function (o, n) {
-            var y = 2 + n * 60, on = S.tool === o[0], c = { air: '#cfe6f5', wipe: '#cdeccb', rag: '#c9dcf7' }[o[0]]; box(2, y, 62, 58, on ? '#ffcf3f' : '#cdb99a', on ? '#fff' : INK); box(6, y + 4, 54, 36, c, 'rgba(58,36,48,.4)');
+            var y = 2 + n * 60, on = S.tool === o[0], c = { air: '#cfe6f5', wipe: '#cdeccb', rag: '#c9dcf7' }[o[0]]; box(2, y, 62, 58, on ? '#f7c968' : '#ecd3ad', on ? '#fff' : INK); box(6, y + 4, 54, 36, c, 'rgba(58,36,48,.4)');
             if (o[0] === 'air') can(26, y + 8, 28, false); else cloth(o[0], 26, y + 22, .8);
-            if (n === 1) box(38, y + 9, 20, 26, '#35566b', '#20272f'); if (n) mess(o[0], 48, y + 22, 1, 1); else [[44, 14], [50, 20], [46, 26], [52, 12]].forEach(function (q, i) { speck({ x: q[0], y: y + q[1], z: 4 + i % 2, c: '#8c7a66' }); });
-            var pc = done(o[0]), full = pc > .995; box(6, y + 43, 54, 12, '#4a352a'); rect({ air: '#4f9bd0', wipe: '#4ca85c', rag: '#3f7fd0' }[o[0]], 7.5, y + 44.5, 51 * pc, 9); txt(!S.all[o[0]] ? 'NONE' : full ? 'CLEAN' : Math.floor(pc * 100) + '%', 33, y + 49.5, 9, '#fff');
+            if (n === 1) box(38, y + 9, 20, 26, '#4f8590', '#3f3a46'); if (n) mess(o[0], 48, y + 22, 1, 1); else [[44, 14], [50, 20], [46, 26], [52, 12]].forEach(function (q, i) { speck({ x: q[0], y: y + q[1], z: 4 + i % 2, c: '#8c7a66' }); });
+            var pc = done(o[0]), full = pc > .995; box(6, y + 43, 54, 12, '#7d5a56'); rect({ air: '#4f9bd0', wipe: '#5fa066', rag: '#3f7fd0' }[o[0]], 7.5, y + 44.5, 51 * pc, 9); txt(!S.all[o[0]] ? 'NONE' : full ? 'CLEAN' : Math.floor(pc * 100) + '%', 33, y + 49.5, 9, '#fff');
           });
-          var pc = done(S.tool); box(300, 163, 152, 17, '#4a352a'); rect({ air: '#4f9bd0', wipe: '#4ca85c', rag: '#3f7fd0' }[S.tool], 302, 165, 148 * pc, 13);
+          var pc = done(S.tool); box(300, 163, 152, 17, '#7d5a56'); rect({ air: '#4f9bd0', wipe: '#5fa066', rag: '#3f7fd0' }[S.tool], 302, 165, 148 * pc, 13);
           txt({ air: 'Dust', wipe: 'Screen', rag: 'Stains' }[S.tool] + (S.all[S.tool] ? ' ' + Math.floor(pc * 100 + .001) + '% clean' : ': none here'), 376, 172, 11, '#fff');
           if (S.tool === 'air') { // the can's level, clear of the finger
-            box(69, 2, 18, 178, iced ? '#d8f0ff' : PAPER); box(71, 17, 14, 161, '#4a352a', INK); rect(iced ? '#8fd0ea' : air < .3 ? '#e8702f' : '#4f9bd0', 72.5, 18.5 + 158 * (1 - air), 11, 158 * air); txt('AIR', 78, 10, 8, INK);
+            box(69, 2, 18, 178, iced ? '#d8f0ff' : PAPER); box(71, 17, 14, 161, '#7d5a56', INK); rect(iced ? '#8fd0ea' : air < .3 ? '#e8702f' : '#4f9bd0', 72.5, 18.5 + 158 * (1 - air), 11, 158 * air); txt('AIR', 78, 10, 8, INK);
           }
-          if (iced) txt('Iced up. Let go!', 290, 172, 11, '#d8f0ff', 'right');
-          if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); else if (shine <= 0) txt(S.dev.name, 94, 174, 11, '#f0dcc0', 'left');
+          if (iced) txt('Iced up. Let go!', 290, 172, 11, '#3f6488', 'right');
+          if (nt > 0) (box(120, 72, 272, 24, PAPER), txt(note, 256, 84, 12.5, INK)); else if (shine <= 0) txt(S.dev.name, 94, 174, 11, INK, 'left');
           if (p) {
             if (puff) { for (i = 0; i < 14; i++) { var a = i * .449 + t * 3, r = 8 + ((t * 90 + i * 11) % 34); g.globalAlpha = .6 * (1 - r / 46); rect('#fff', p.x + Math.cos(a) * r - 1.5, p.y + Math.sin(a) * r - 1.5, 3, 3); } g.globalAlpha = 1; }
             if (S.tool === 'air') { line('#e0483c', 2.5, [[p.x, p.y], [p.x + 22, p.y + 19]]); can(p.x + 33, p.y + 14, 42, iced); }
@@ -233,7 +233,7 @@
       function mess(k, x, y, al, s) {
         g.globalAlpha = al * (k === 'wipe' ? .8 : .95); g.save(); g.translate(x, y); g.rotate(s);
         if (k === 'wipe') { g.strokeStyle = '#d4e6c8'; g.lineWidth = 1.5; for (var i = 1; i < 5; i++) { g.beginPath(); g.ellipse(0, 0, i * 1.9, i * 2.5, 0, i % 2, 5.4 + i % 2); g.stroke(); } }
-        else { g.fillStyle = 'rgba(150,84,36,.55)'; g.beginPath(); g.arc(0, 0, 6.4, 0, 7); g.fill(); g.strokeStyle = '#7a4218'; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, 6, .5, 6.1); g.stroke(); g.fillStyle = '#7a4218'; [[8, 5, 1.6], [-8, 5, 1.2]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill(); }); } // a coffee ring
+        else { g.strokeStyle = 'rgba(255,240,215,.55)'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.stroke(); g.fillStyle = 'rgba(150,84,36,.55)'; g.beginPath(); g.arc(0, 0, 6.4, 0, 7); g.fill(); g.strokeStyle = '#7a4218'; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, 6, .5, 6.1); g.stroke(); g.fillStyle = '#7a4218'; [[8, 5, 1.6], [-8, 5, 1.2]].forEach(function (b) { g.beginPath(); g.arc(b[0], b[1], b[2], 0, 7); g.fill(); }); } // a coffee ring
         g.restore(); g.globalAlpha = 1;
       }
       function star(x, y, z) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - z); g.lineTo(x + z * .25, y - z * .25); g.lineTo(x + z, y); g.lineTo(x + z * .25, y + z * .25); g.lineTo(x, y + z); g.lineTo(x - z * .25, y + z * .25); g.lineTo(x - z, y); g.lineTo(x - z * .25, y - z * .25); g.fill(); }
@@ -241,7 +241,7 @@
 
   /* ---------- 3. Virus Buster: two-color patches, four in a row ---------- */
   var VC = [['#e8586a', '#ffb0b8'], ['#4f9bd0', '#b0dcf5'], ['#f0c02e', '#fff0a8']];
-  M.games.virus = { name: 'Virus Buster', w: 400, h: 186, bg: '#2a2342',
+  M.games.virus = { name: 'Virus Buster', w: 400, h: 186, bg: '#8a7ab0',
     blurb: 'Line up patches to wipe out the viruses.',
     how: 'Steer each falling two-color patch. <b>Four or more of one color in a line</b>, across or down, disappear, and so do any viruses in it. Clear all the viruses to win. If the pile reaches the top, it’s over.',
     start: function (api) {
@@ -286,18 +286,18 @@
           else if (st === 'pop') { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) if (B[y][x] && B[y][x].x) B[y][x] = null; st = 'check'; wait = .07; }
         },
         draw: function (t) {
-          box(GX - 4, GY - 2, W * Z + 8, H * Z + 4, '#171229', '#6f5fa8'); for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { if ((x + y) % 2) rect('#1f1936', GX + x * Z, GY + y * Z, Z, Z); }
-          function half(x, y, c, z) { z = z || Z; box(x + .5, y + .5, z - 1, z - 1, VC[c][0], '#171229', 5); rect(VC[c][1], x + 3, y + 3, z - 8, 2.5); }
+          box(GX - 4, GY - 2, W * Z + 8, H * Z + 4, '#4a3f66', '#5f3f41'); for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { if ((x + y) % 2) rect('#544874', GX + x * Z, GY + y * Z, Z, Z); }
+          function half(x, y, c, z) { z = z || Z; box(x + .5, y + .5, z - 1, z - 1, VC[c][0], '#4a3f66', 5); rect(VC[c][1], x + 3, y + 3, z - 8, 2.5); }
           for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var c = B[y][x]; if (!c) continue; var X = GX + x * Z, Y = GY + y * Z; if (c.x) { g.globalAlpha = .5 + .5 * Math.sin(t * 40); box(X + 1, Y + 1, Z - 2, Z - 2, '#fff', '#fff', 5); g.globalAlpha = 1; } else if (c.v) bug(X, Y, c.c, t + x); else half(X, Y, c.c); }
           if (P) parts(P).forEach(function (c) { if (c[1] >= 0) half(GX + c[0] * Z, GY + c[1] * Z, c[2]); });
           for (var b in BT) button(BT[b][0], BT[b][1], BT[b][2], BT[b][3], b, held && held.b === b);
-          txt('NEXT', 330, 14, 11, '#cbbdf0'); half(312, 22, next.a, 18); half(330, 22, next.b, 18);
+          txt('NEXT', 330, 14, 11, '#fdf6ea'); half(312, 22, next.a, 18); half(330, 22, next.b, 18);
         } };
-      function bug(x, y, c, t) { var w = Math.sin(t * 5) * .8; rect(VC[c][0], x + 1, y + 3 + w, 2, 2); rect(VC[c][0], x + 11, y + 3 - w, 2, 2); rect(VC[c][0], x + 1, y + 10 - w, 2, 2); rect(VC[c][0], x + 11, y + 10 + w, 2, 2); rect(VC[c][0], x + 3, y + 2, 8, 10); rect(VC[c][0], x + 2, y + 4, 10, 6); rect('#fff', x + 4, y + 5, 2.5, 3); rect('#fff', x + 7.6, y + 5, 2.5, 3); rect('#171229', x + 5, y + 6, 1.5, 2); rect('#171229', x + 8, y + 6, 1.5, 2); rect('#171229', x + 5, y + 9.6, 4, 1); }
+      function bug(x, y, c, t) { var w = Math.sin(t * 5) * .8; rect(VC[c][0], x + 1, y + 3 + w, 2, 2); rect(VC[c][0], x + 11, y + 3 - w, 2, 2); rect(VC[c][0], x + 1, y + 10 - w, 2, 2); rect(VC[c][0], x + 11, y + 10 + w, 2, 2); rect(VC[c][0], x + 3, y + 2, 8, 10); rect(VC[c][0], x + 2, y + 4, 10, 6); rect('#fff', x + 4, y + 5, 2.5, 3); rect('#fff', x + 7.6, y + 5, 2.5, 3); rect('#4a3f66', x + 5, y + 6, 1.5, 2); rect('#4a3f66', x + 8, y + 6, 1.5, 2); rect('#4a3f66', x + 5, y + 9.6, 4, 1); }
     } };
 
   /* ---------- 4. Password Recovery: five letters, six tries ---------- */
-  M.games.word = { name: 'Password Recovery', w: 400, h: 184, bg: '#23423a',
+  M.games.word = { name: 'Password Recovery', w: 400, h: 184, bg: '#6f987e',
     blurb: 'Guess the forgotten five-letter password.',
     how: 'Someone forgot their password. It’s a <b>five-letter word</b>, and you get <b>six tries</b>. Green means the right letter in the right place. Yellow means the letter is in the word, but somewhere else.',
     start: function (api) {
@@ -324,15 +324,15 @@
         key: function (e) { if (/^[a-z]$/i.test(e)) type(e.toLowerCase()); else if (e === 'Backspace') type('<'); else if (e === 'Enter') type('>'); else return false; return true; },
         update: function (dt) { shake = Math.max(0, shake - dt); nt -= dt; S.rows.forEach(function (r) { r.t += dt; }); api.status('Try ' + Math.min(6, S.rows.length + 1) + ' of 6'); },
         draw: function (t) {
-          var Z = 30, C = ['#5d6b66', '#d9a52a', '#4ca85c'];
-          for (var y = 0; y < 6; y++) for (var x = 0; x < 5; x++) { var r = S.rows[y], c = r ? r.w[x] : y === S.rows.length ? S.cur[x] : '', on = r && r.t > x * .12; box(4 + x * (Z + 1) + (y === S.rows.length && shake ? Math.sin(t * 60) * 2 : 0), 2 + y * Z, Z, Z - 1.5, on ? C[r.r[x]] : '#f5ecd6'); if (c) txt(c.toUpperCase(), 4 + x * (Z + 1) + Z / 2, 2 + y * Z + Z / 2 - .5, 19, on ? '#fff' : INK); }
-          keys.forEach(function (q) { var v = S.key[q.c], f = v === undefined ? PAPER : C[v]; box(q.b[0] + 1, q.b[1] + (flash === q.c ? 2 : 0), q.b[2] - 2, q.b[3] - 3, q.c === '>' ? '#ffcf3f' : f); txt(q.c === '>' ? 'ENTER' : q.c === '<' ? 'DEL' : q.c.toUpperCase(), q.b[0] + q.b[2] / 2, q.b[1] + q.b[3] / 2 - 1, q.c < 'a' ? 10 : 16, v === undefined || q.c === '>' ? INK : '#fff'); });
-          txt(nt > 0 ? note : 'HINT: FIVE LETTERS', X0 + KW * 5, 26, nt > 0 ? 14 : 11, nt > 0 ? '#ffcf3f' : '#a9c9b8');
+          var Z = 30, C = ['#8a7d78', '#d39a34', '#5fa066'];
+          for (var y = 0; y < 6; y++) for (var x = 0; x < 5; x++) { var r = S.rows[y], c = r ? r.w[x] : y === S.rows.length ? S.cur[x] : '', on = r && r.t > x * .12; box(4 + x * (Z + 1) + (y === S.rows.length && shake ? Math.sin(t * 60) * 2 : 0), 2 + y * Z, Z, Z - 1.5, on ? C[r.r[x]] : '#fdf6ea'); if (c) txt(c.toUpperCase(), 4 + x * (Z + 1) + Z / 2, 2 + y * Z + Z / 2 - .5, 19, on ? '#fff' : INK); }
+          keys.forEach(function (q) { var v = S.key[q.c], f = v === undefined ? PAPER : C[v]; box(q.b[0] + 1, q.b[1] + (flash === q.c ? 2 : 0), q.b[2] - 2, q.b[3] - 3, q.c === '>' ? '#f7c968' : f); txt(q.c === '>' ? 'ENTER' : q.c === '<' ? 'DEL' : q.c.toUpperCase(), q.b[0] + q.b[2] / 2, q.b[1] + q.b[3] / 2 - 1, q.c === '>' ? 8.5 : q.c < 'a' ? 10 : 16, v === undefined || q.c === '>' ? INK : '#fff'); });
+          txt(nt > 0 ? note : 'HINT: FIVE LETTERS', X0 + KW * 5, 26, nt > 0 ? 14 : 11, PAPER);
         } };
     } };
 
   /* ---------- 5. RAM Snake ---------- */
-  M.games.snake = { name: 'RAM Snake', w: 512, h: 184, bg: '#17352a',
+  M.games.snake = { name: 'RAM Snake', w: 512, h: 184, bg: '#6f987e',
     blurb: 'A hungry cable gobbles up sticks of memory.',
     how: 'Steer the cable with the <b>arrow pad</b>. You can slide your thumb around it without lifting, or swipe on the board. Eat <b>12 sticks of RAM</b> to win. The edges wrap around, so only biting yourself ends the game. It speeds up a little as you grow.',
     start: function (api) {
@@ -356,11 +356,11 @@
           S.b.unshift(h); if (ate) { S.eat++; api.sfx('chime'); if (S.eat > 11) { over = 1; api.status('12 of 12'); return api.win('All that memory, gobbled up.'); } food(); } else S.b.pop();
         },
         draw: function (t) {
-          box(PX - 18, PY - 18, 36, 36, '#c9982a'); [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(function (b) { button(PX - 18 + b[1] * 35, PY - 18 + b[2] * 35, 36, 36, b[0], pad && pad.d === b[0]); });
-          txt(S.eat + ' / 12', PX, 28, 20); txt('RAM STICKS', PX, 45, 9, '#a9c9b8');
-          box(GX - 3, GY - 3, W * Z + 6, H * Z + 6, '#1f5a43', '#0d231b'); g.fillStyle = '#246750'; for (var y = 0; y < H; y++) for (var x = y % 2; x < W; x += 2) g.fillRect(GX + x * Z, GY + y * Z, Z, Z);
-          g.fillStyle = '#d9a441'; for (x = 1; x < W; x += 4) g.fillRect(GX + x * Z + 6, GY + 1, 2, 2);
-          var f = S.food, X = GX + f[0] * Z, Y = GY + f[1] * Z + Math.sin(t * 5) * 1; box(X - 3, Y + 2, Z + 6, 11, '#3a9d5c'); for (x = 0; x < 3; x++) rect(INK, X + x * 6, Y + 4, 4.4, 4); for (x = 0; x < 6; x++) rect('#ffd95a', X - .5 + x * 3, Y + 10, 1.8, 2.4);
+          box(PX - 18, PY - 18, 36, 36, '#e0b050'); [['u', 0, -1], ['d', 0, 1], ['l', -1, 0], ['r', 1, 0]].forEach(function (b) { button(PX - 18 + b[1] * 35, PY - 18 + b[2] * 35, 36, 36, b[0], pad && pad.d === b[0]); });
+          txt(S.eat + ' / 12', PX, 28, 20); txt('RAM STICKS', PX, 45, 9, '#fdf6ea');
+          box(GX - 3, GY - 3, W * Z + 6, H * Z + 6, '#bcd596', '#5f3f41'); g.fillStyle = '#c9dfa6'; for (var y = 0; y < H; y++) for (var x = y % 2; x < W; x += 2) g.fillRect(GX + x * Z, GY + y * Z, Z, Z);
+          g.fillStyle = '#9ec07e'; for (x = 1; x < W; x += 4) g.fillRect(GX + x * Z + 6, GY + 1, 2, 2);
+          var f = S.food, X = GX + f[0] * Z, Y = GY + f[1] * Z + Math.sin(t * 5) * 1; box(X - 3, Y + 2, Z + 6, 11, '#4f9088'); for (x = 0; x < 3; x++) rect(INK, X + x * 6, Y + 4, 4.4, 4); for (x = 0; x < 6; x++) rect('#ffd95a', X - .5 + x * 3, Y + 10, 1.8, 2.4);
           for (var i = S.b.length - 1; i >= 0; i--) { var c = S.b[i], a = GX + c[0] * Z, b = GY + c[1] * Z, n = S.b[i - 1]; if (n && Math.abs(n[0] - c[0]) + Math.abs(n[1] - c[1]) === 1) { var m = [a + Z / 2, b + Z / 2, GX + n[0] * Z + Z / 2, GY + n[1] * Z + Z / 2]; line('#5a2a20', 11, [[m[0], m[1]], [m[2], m[3]]]); } else if (i) line('#5a2a20', 11, [[a + Z / 2, b + Z / 2], [a + Z / 2 + .1, b + Z / 2]]); }
           for (i = S.b.length - 1; i > 0; i--) { c = S.b[i]; n = S.b[i - 1]; a = GX + c[0] * Z + Z / 2; b = GY + c[1] * Z + Z / 2; line(i % 2 ? '#f0902f' : '#ffae55', 7.5, Math.abs(n[0] - c[0]) + Math.abs(n[1] - c[1]) === 1 ? [[a, b], [GX + n[0] * Z + Z / 2, GY + n[1] * Z + Z / 2]] : [[a, b], [a + .1, b]]); }
           c = S.b[0]; a = GX + c[0] * Z + Z / 2; b = GY + c[1] * Z + Z / 2; g.save(); g.translate(a, b); g.rotate(Math.atan2(S.d[1], S.d[0])); box(-8, -7, 14, 14, '#e8e2d4'); rect('#aab5bd', 6, -5, 4, 3); rect('#aab5bd', 6, 2, 4, 3); rect(INK, 0, -4.5, 3, 3); rect(INK, 0, 1.5, 3, 3); g.restore();
@@ -370,7 +370,7 @@
   /* ---------- 6. Catch the Signal ---------- */
   // each device: how tall the bar is, how fast the signal drifts, how often it changes its mind, how far it jumps
   var SIG = { tablet: [1, .4, 1.3, 1.5, .18], phone: [1, .37, 1.5, 1.4, .2], chrome: [2, .34, 1.7, 1.2, .22], laptop: [2, .32, 1.9, 1.1, .24], desktop: [3, .31, 2, 1.15, .24], printer: [3, .31, 2.1, 1.1, .25] };
-  M.games.signal = { name: 'Catch the Signal', w: 400, h: 184, bg: '#1d2c4d',
+  M.games.signal = { name: 'Catch the Signal', w: 400, h: 184, bg: '#7f9cc4',
     blurb: 'Hold the antenna on a wandering Wi-Fi signal.',
     how: '<b>Hold to raise</b> the green bar and <b>let go to lower it</b>. Keep it over the Wi-Fi signal until the device connects. Lose the signal for too long and it drops. You get a <b>random device</b> each time, and some are much more stubborn than others.',
     start: function (api) {
@@ -388,13 +388,13 @@
           if (S.p >= 1) { over = 1; S.p = 1; return api.win('The ' + DEV[id].name.toLowerCase() + ' is online, with full bars.'); } if (S.p <= 0) { over = 1; api.lose('The ' + DEV[id].name.toLowerCase() + ' lost the signal.'); }
         },
         draw: function (t) {
-          for (var i = 0; i < 26; i++) rect(i % 3 ? '#33486f' : '#6f86b0', (i * 97) % 400, (i * 53) % 184, 1.5, 1.5);
-          box(6, 6, 172, 172, '#2f4678', '#101b32'); g.save(); g.translate(92, 62); g.scale(.5, .5); g.translate(-250, -77); DEV[id].draw(S.p >= 1); g.restore();
-          txt(DEV[id].name, 92, 117, 14); wifi(92, 154, 2, S.p >= 1 ? '#5fd07a' : '#ffcf3f', S.p >= 1 ? 3 : Math.floor(t * 3) % 4); txt(S.p >= 1 ? 'Online' : 'Finding a signal…', 92, 167, 10, '#cfe0ff');
-          box(196, 6, 44, 172, '#0f1a30', '#6f86b0'); var L = 166, B = 175; box(199, B - (S.y + S.h) * L, 38, S.h * L, inb ? '#5fd07a' : '#3f9a5c', '#d8ffe0');
+          for (var i = 0; i < 26; i++) rect(i % 3 ? '#93aed0' : '#c5d6e4', (i * 97) % 400, (i * 53) % 184, 1.5, 1.5);
+          box(6, 6, 172, 172, '#5f7fa8', '#5f3f41'); g.save(); g.translate(92, 62); g.scale(.5, .5); g.translate(-250, -77); DEV[id].draw(S.p >= 1); g.restore();
+          txt(DEV[id].name, 92, 117, 14); wifi(92, 154, 2, S.p >= 1 ? '#5fd07a' : '#f7c968', S.p >= 1 ? 3 : Math.floor(t * 3) % 4); txt(S.p >= 1 ? 'Online' : 'Finding a signal…', 92, 167, 10, '#e6f0f6');
+          box(196, 6, 44, 172, '#4a5a78', '#5f3f41'); var L = 166, B = 175; box(199, B - (S.y + S.h) * L, 38, S.h * L, inb ? '#5fd07a' : '#3f9a5c', '#d8ffe0');
           wifi(218, B - S.sig * L + 5, 1, '#fff', 3);
-          box(248, 6, 14, 172, '#0f1a30', '#6f86b0'); rect(S.p > .6 ? '#5fd07a' : S.p > .3 ? '#ffcf3f' : '#e8586a', 250, B - Math.max(0, S.p) * L, 10, Math.max(0, S.p) * L);
-          box(284, 58, 96, 66, on ? '#e0a92a' : '#ffcf3f'); txt(on ? 'RAISING' : 'HOLD', 332, 84, 18, INK); txt(on ? 'let go to lower' : 'to raise', 332, 105, 10.5, INK);
+          box(248, 6, 14, 172, '#4a5a78', '#5f3f41'); rect(S.p > .6 ? '#5fd07a' : S.p > .3 ? '#f7c968' : '#e8586a', 250, B - Math.max(0, S.p) * L, 10, Math.max(0, S.p) * L);
+          box(284, 58, 96, 66, on ? '#e0b050' : '#f7c968'); txt(on ? 'RAISING' : 'HOLD', 332, 84, 18, INK); txt(on ? 'let go to lower' : 'to raise', 332, 105, 10.5, INK);
         } };
       function wifi(x, y, z, c, n) { g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 2.2 * z; g.lineCap = 'butt'; g.beginPath(); g.arc(x, y, 1.7 * z, 0, 7); g.fill(); for (var i = 1; i <= 3; i++) { g.globalAlpha = i <= n ? 1 : .25; g.beginPath(); g.arc(x, y, (1.5 + i * 3.6) * z, -2.3, -.84); g.stroke(); } g.globalAlpha = 1; }
     } };

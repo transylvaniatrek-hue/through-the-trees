@@ -1,72 +1,46 @@
-/* Pixel art, drawn in code. Coordinates are world units; finished pictures have two dots to a unit.
-   A picture made here can carry r (dots per unit), ox/oy (margin) and w (its width in units): use put() to draw it. */
+/* Pixel art for the shop, drawn in code with the kit (kit.js), one dot to a world unit.
+   Pictures are canvases; use put() to draw one on the game's own canvas. */
 (function () {
-  var cache = {};
-  function make(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function sprite(key, w, h, draw, edge) {
-    if (cache[key]) return cache[key];
-    var c = make(w, h), g = c.getContext('2d', { willReadFrequently: true });
-    var p = function (col, x, y, ww, hh) { g.fillStyle = col; g.fillRect(x, y, ww || 1, hh || 1); };
-    p.clear = function (x, y, ww, hh) { g.clearRect(x, y, ww || 1, hh || 1); };
-    draw(p);
-    if (edge) outline(g, w, h, edge === true ? '#3a2430' : edge);
-    return (cache[key] = finish(c));
+  var Q = T.kit, R = Q.R, E = Q.E, P = Q.P, or = Q.or, and = Q.and, cut = Q.cut, dk = Q.dk, lt = Q.lt, mix = Q.mix, OL = Q.OL, cache = {};
+  var WD = '#e1b593', WD2 = '#b98468', WD3 = '#9d6f63', CREAM = '#fbf2e2', FRAME = '#c98f6c';
+  function kit(key, w, h, draw) { if (!cache[key]) { var k = new Q.Kit(w, h); draw(k); cache[key] = k.canvas(); } return cache[key]; }
+  function sprite(key, w, h, draw, edge) { // little pictures made of blocks, outlined afterwards
+    return kit(key, w, h, function (k) {
+      draw(function (c, x, y, ww, hh) { if (ww !== 0) k.r(c, x, y, ww || 1, hh || 1); });
+      var on = [], i, x, y, a = k.a, c = Q.rgb(edge || OL); for (i = 0; i < w * h; i++) on[i] = a[i * 4 + 3];
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = y * w + x; if (!on[i] && ((x && on[i - 1]) || (x < w - 1 && on[i + 1]) || (y && on[i - w]) || (y < h - 1 && on[i + w]))) k.dot(x, y, c); }
+    });
   }
-  function outline(g, w, h, col) {
-    var im = g.getImageData(0, 0, w, h), a = im.data, out = [], x, y;
-    var on = function (x, y) { return x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 200; };
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) out.push([x, y]);
-    g.fillStyle = col; out.forEach(function (o) { g.fillRect(o[0], o[1], 1, 1); });
-  }
-  function finish(c) { // rounds stair-steps while doubling the size, then enriches the colors
-    var w = c.width, h = c.height, s = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer), o = make(w * 2, h * 2), im = new ImageData(w * 2, h * 2), t = new Uint32Array(im.data.buffer), z = w * 2;
-    var at = function (x, y) { return s[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))]; };
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var P = at(x, y), a = at(x, y - 1), b = at(x + 1, y), l = at(x - 1, y), d = at(x, y + 1), i = y * 2 * z + x * 2; t[i] = l === a && l !== d && a !== b ? a : P; t[i + 1] = a === b && a !== l && b !== d ? b : P; t[i + z] = d === l && d !== b && l !== a ? l : P; t[i + z + 1] = b === d && b !== a && d !== l ? d : P; }
-    o.getContext('2d').putImageData(T.grade(im), 0, 0); o.r = 2; o.w = w; return o;
-  }
-  function put(g, c, x, y) { var r = c.r || 1; g.drawImage(c, x - (c.ox || 0), y - (c.oy || 0), c.width / r, c.height / r); }
-  /* A big painted layer, w x h units. Every block of color gets a lit top edge and a shaded bottom one. */
-  function layer(w, h) {
-    var c = make(w * 2, h * 2), g = c.getContext('2d'), fill = CanvasRenderingContext2D.prototype.fillRect; c.r = 2; g.scale(2, 2); g.imageSmoothingEnabled = false;
-    g.fillRect = function (x, y, w, h) {
-      var s = this.fillStyle; fill.call(this, x, y, w, h);
-      if (typeof s !== 'string' || s[0] !== '#' || w < 5 || h < 3 || (w > 190 && h > 20)) return;
-      this.fillStyle = 'rgba(255,255,255,.3)'; fill.call(this, x, y, w, .5); fill.call(this, x, y, .5, h); this.fillStyle = 'rgba(30,15,30,.26)'; fill.call(this, x, y + h - .5, w, .5); fill.call(this, x + w - .5, y, .5, h);
-    };
-    return c;
-  }
-  function enrich(c) { var g = c.getContext('2d'); g.putImageData(T.grade(g.getImageData(0, 0, c.width, c.height)), 0, 0); return c; }
+  function put(g, c, x, y) { g.drawImage(c, x, y); }
+  function rnd(n) { var v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); }
 
   /* ---------- people: who wears what (people.js draws them) ---------- */
-  var HAIR = ['#4a2f27', '#2b2330', '#8a4b2a', '#c9773a', '#6d6a75', '#d9a441'];
-  function shade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (s) { return Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k))); }; return 'rgb(' + f(16) + ',' + f(8) + ',' + f(0) + ')'; }
-
+  var HAIR = ['#7a5245', '#4a3d49', '#a0603c', '#d98a4c', '#8f8a94', '#f0c25e'];
   var LOOK = {
-    hero: { skin: 0, hair: '#edbb4c', hi: '#fbdc83', lo: '#c98f2e', style: 'curly', shirt: '#27407a', shirtLo: '#1b2d5a', pants: '#6b5a4d', shoes: '#8a4b2a', leaf: 1 },
-    clerk: { skin: 0, hair: '#6e4a32', hi: '#94694a', style: 'quiff', beard: '#8f6a48', specs: '#4a2f27', shirt: '#e9e2da', shirtLo: '#8b7b80', plaid: ['#6a5560', '#b98a5a'], tee: '#1f1c26', print: '#e0687a', pants: '#3f5a8a', shoes: '#3a2a24' },
-    wipeT: { skin: 5, hair: '#1f1a24', hi: '#453c50', style: 'bun', tall: 2, fem: '#ffcf3f', skirt: '#4a3a6e', blazer: '#f4efe8', blouse: '#8a5fa8', shirt: '#f4efe8', shirtLo: '#d0c6bc', pants: '#2f3148', shoes: '#4a3a6e', lips: '#c23a55' },
-    osT: { skin: 0, hair: '#2f2320', hi: '#4a3932', style: 'short', beanie: '#4d4a55', stubble: '#c49a80', specs: '#6b625e', shirt: '#7f9a92', shirtLo: '#647d76', keffi: ['#9fbf4a', '#26301c'], pants: '#3a619c', shoes: '#4a3a30' },
-    hwT: { skin: 4, hair: '#33231f', hi: '#7a4128', lo: '#241815', style: 'wavy', beard: '#2a1d1a', full: 1, shirt: '#6f9a86', shirtLo: '#567c6b', hood: 1, cat: '#22282a', pants: '#3b4252', shoes: '#2b2330' }
+    hero: { skin: 0, hair: '#f5cf6b', style: 'curly', shirt: '#56749a', pants: '#8a604f', shoes: '#a4574f', leaf: 1 },
+    clerk: { skin: 0, hair: '#8f6349', style: 'quiff', beard: '#8f6349', specs: '#54434a', shirt: '#c3b2ae', plaid: '#7d6670', tee: '#5a4b58', pants: '#5f7f9a', shoes: '#6d5550' },
+    wipeT: { skin: 5, hair: '#4a3d49', style: 'bun', rings: 1, lips: '#b8424e', shirt: '#f6efe4', sash: '#a67fc4', skirt: '#8767a8', shoes: '#6d5290' },
+    osT: { skin: 0, hair: '#6f5a55', beanie: '#8f949c', specs: '#6d6470', shirt: '#76a487', keffi: '#b9d766', pants: '#56708c', shoes: '#6d5550' },
+    hwT: { skin: 0, hair: '#5b4440', style: 'wavy', beard: '#6b4d45', shirt: '#4f9088', cat: '#f2c14e', pants: '#4f5f78', shoes: '#b9514f' }
   };
   var PRO = { // after training: the same people, dressed up a notch
-    clerk: { shirt: '#c23b4a', shirtLo: '#7e2230', plaid: ['#3a1c28', '#ffcf3f'], phones: '#ffcf3f', shoes: '#fff', pants: '#2f3550' },
-    wipeT: { skirt: '#1f1c28', blazer: '#b3324a', blouse: '#fff6e2', shirt: '#b3324a', shirtLo: '#86203a', chain: 1, shades: 1, pants: '#1f1c28', shoes: '#b3324a' },
-    osT: { beanie: '#26232e', keffi: ['#b9e04a', '#26301c'], jacket: '#33303f', tee: '#7f9a92', shirt: '#33303f', shirtLo: '#1f1c28', shades: 1, specs: 0, shoes: '#fff' },
-    hwT: { style: 'pony', shirt: '#2f3f6a', shirtLo: '#22305a', cat: '#ffcf3f', shoes: '#e0483c', chain: 0, pants: '#4a5a8a', shades: 1 }
+    clerk: { shirt: '#c95f58', plaid: '#8f3f48', tee: '#f1e6d8', phones: '#f2b93f', shoes: '#f1e6d8' },
+    wipeT: { shirt: '#c0485a', sash: 0, blouse: '#fbf3e4', skirt: '#5a4a60', shades: 1, shoes: '#c0485a', tieC: '#e0705f' },
+    osT: { beanie: '#54505f', shirt: '#5c5768', jacket: '#8fbf9a', shades: 1, specs: 0, shoes: '#f1e6d8', keffi: '#c6e46c' },
+    hwT: { style: 'pony', shirt: '#4a5f92', shades: 1, shoes: '#d9625a' }
   };
-  Object.keys(PRO).forEach(function (k) { var L = {}, q; for (q in LOOK[k]) L[q] = LOOK[k][q]; delete L.apron; for (q in PRO[k]) L[q] = PRO[k][q]; LOOK[k + '+'] = L; });
+  Object.keys(PRO).forEach(function (k) { var L = {}, q; for (q in LOOK[k]) L[q] = LOOK[k][q]; for (q in PRO[k]) L[q] = PRO[k][q]; LOOK[k + '+'] = L; });
   function staff(S, k) { return S.lv[k] > 1 ? k + '+' : k; }
   function visitor(c) {
-    var n = c.look, L = { skin: n % 5, hair: HAIR[(n >> 2) % 5], style: ['short', 'long', 'bun', 'afro', 'bob'][(n >> 3) % 5], pants: ['#4a5478', '#54443f', '#3d4650', '#6b5a4d'][n % 4], shoes: '#3a2c2c' };
-    var s = ['#c96a52', '#5f9c7b', '#d59a45', '#7b6bb0', '#5b8fc0', '#c77796'][(n >> 1) % 6];
-    if (c.org) { L.shirt = '#2f7a68'; L.vest = '#f2c14e'; }
-    else if (c.who === 'senior') { L.shirt = ['#a8719a', '#6f8f6a', '#b58a5a'][n % 3]; L.hair = ['#dcd9e0', '#c4c0cc', '#eeeaf0'][n % 3]; L.glasses = 1; L.style = n % 2 ? 'bun' : 'short'; L.cardigan = 1; }
-    else if (c.who === 'student') { L.shirt = ['#e0803c', '#4f9bd0', '#d85c70'][n % 3]; L.pack = '#3f7a55'; L.style = n % 3 ? L.style : 'cap'; L.cap = '#d8503f'; }
-    else if (c.who === 'job') { L.shirt = '#46506e'; L.tie = ['#c8463c', '#e0a030', '#4f9b7b'][n % 3]; L.pants = '#353c54'; }
-    else if (c.who === 'art') { L.shirt = '#3b3444'; L.beret = '#c8463c'; L.scarf = '#f0b840'; L.style = n % 2 ? 'long' : 'bob'; }
-    else if (c.who === 'artist') { L.shirt = '#5a4a90'; L.phones = '#36c0b0'; L.hair = ['#d06a9a', '#4fa8b8', '#8a6ad0'][n % 3]; L.style = n % 2 ? 'bob' : 'short'; }
-    else L.shirt = s;
-    L.shirtLo = shade(L.shirt, .8);
+    var n = c.look, L = { skin: n % 5, hair: HAIR[(n >> 2) % 5], style: ['short', 'long', 'bun', 'afro', 'bob'][(n >> 3) % 5], pants: ['#5f6c92', '#7d6358', '#5c6c76', '#8a7360'][n % 4], shoes: '#6d5550' };
+    var s = ['#e0806a', '#74a98a', '#e6ad5c', '#9484c4', '#74a9cc', '#d98aa8'][(n >> 1) % 6];
+    if (c.org) { L.shirt = '#5fa08c'; L.vest = '#f2c14e'; }
+    else if (c.who === 'senior') { L.shirt = ['#cf8f8c', '#8fae86', '#c99a6c'][n % 3]; L.hair = ['#eeeae4', '#d6d0d6', '#e2dcd4'][n % 3]; L.glasses = n % 3 > 0; L.style = n % 2 ? 'gran' : 'short'; L.cardigan = 1; }
+    else if (c.who === 'student') { L.shirt = ['#e89a5c', '#74a9cc', '#e07f78'][n % 3]; L.pack = '#5c9270'; L.style = n % 3 ? L.style : 'cap'; L.cap = '#d9625a'; }
+    else if (c.who === 'job') { L.shirt = '#66749a'; L.tie = ['#d9625a', '#e6ad4c', '#5fa884'][n % 3]; L.pants = '#54607c'; }
+    else if (c.who === 'art') { L.shirt = '#7a6a84'; L.beret = '#d9625a'; L.scarf = '#f2c14e'; L.style = n % 2 ? 'long' : 'bob'; }
+    else if (c.who === 'artist') { L.shirt = '#8474b8'; L.phones = '#5cbcae'; L.hair = ['#e08aae', '#6cbcc8', '#a48cdc'][n % 3]; L.style = n % 2 ? 'bob' : 'short'; }
+    else { L.shirt = s; L.collar = n % 2; }
     return L;
   }
   var folk = {}, crowd = 0;
@@ -77,253 +51,252 @@
     return folk[k];
   }
 
-  /* ---------- devices: 24 x 22 ---------- */
+  /* ---------- devices: 26 x 24, middle at 13,12 ---------- */
   function device(d) {
-    var st = d.known ? 'x' : d.stage, k = 'd' + d.y + st + d.tier;
-    return sprite(k, 24, 22, function (p) {
-      var B = { x: ['#8b8078', '#6e645e'], 0: ['#b09f86', '#8f7f69'], 1: ['#d5dde2', '#a5b2bb'], 2: ['#e8eef0', '#b4c2ca'] }[st];
-      var scr = { x: '#4a3034', 0: '#6f6757', 1: '#33475a', 2: '#4cc08a' }[st], glow = st === 2 ? '#a6f0c0' : null;
-      function screen(x, y, w, h) {
-        p(scr, x, y, w, h);
-        if (glow) { p(glow, x, y, w, 1); p('#fff', x + 2, y + 2, 1, 2); p('#fff', x + w - 3, y + 2, 1, 2); p('#fff', x + 3, y + h - 2, w - 6, 1); }
-        if (st === 'x') { p('#e0584c', x + 1, y + 1); p('#e0584c', x + 2, y + 2); p('#e0584c', x + 3, y + 3, 2, 1); p('#e0584c', x + 3, y + 4); p('#e0584c', x + 5, y + 2); p('#e0584c', x + 6, y + 1); }
-        if (st === 0) { p('#8c8471', x + 1, y + 1, 2, 1); p('#8c8471', x + w - 4, y + h - 2, 3, 1); }
-        if (st === 1) p('#5d7890', x + 1, y + 1, 3, 1);
+    var st = d.known ? 'x' : d.stage;
+    return kit('d' + d.y + st, 26, 24, function (k) {
+      var raw = st === 0 || st === 'x', scr = { x: '#8a4a4c', 0: '#8d8274', 1: '#4f7fb0', 2: '#5fae78' }[st], age = function (c) { return raw ? mix(c, '#8a6f55', st ? .42 : .34) : c; };
+      function screen(x, y, w, h, line) {
+        k.S(R(x, y, w, h), scr, { line: line, d: .15, l: .12 }); var m = x + (w >> 1), b = y + h - 3;
+        if (st === 2) { k.px('#f3f9ea', x + 2, y + 1, x + 1, y + 2, m - 2, b, m + 1, b); k.r('#f3f9ea', m - 1, b + 1, 2, 1); }
+        if (st === 1) k.px('#a9cdea', x + 2, y + 1, x + 1, y + 2);
+        if (st === 0) { k.px('#b3a896', x + 1, y + 1, x + 2, y + 1); k.px('#6f6558', x + w - 3, b + 1, x + w - 4, b + 1); }
+        if (st === 'x') { k.px('#f0a394', m - 2, y + 1, m - 1, y + 2, m, y + 3, m + 1, y + 4, m + 1, y + 1, m, y + 2, m - 1, y + 3, m - 2, y + 4); }
       }
-      if (d.y === 'c') { // slim slate, coloured rim, on a tiny stand
-        var rim = st === 'x' ? '#7d6a66' : st === 0 ? '#a8a184' : '#f0b23e';
-        p(rim, 3, 4, 17, 12); p(B[0], 4, 5, 15, 10); screen(5, 6, 13, 8); p(rim, 6, 16, 11, 1); p(B[1], 8, 17, 7, 1);
-      } else if (d.y === 'l') { // clamshell with a wide keyboard deck
-        p(B[1], 4, 2, 15, 11); p(B[0], 5, 3, 13, 9); screen(6, 4, 11, 7);
-        p(B[0], 2, 14, 19, 2); p(B[0], 1, 15, 21, 2); p(B[1], 1, 17, 21, 1); p(B[1], 5, 14, 13, 1); p(B[1], 9, 16, 5, 1);
-      } else { // tower and monitor
-        p(B[1], 1, 2, 7, 16); p(B[0], 1, 2, 6, 15); p(B[1], 2, 4, 4, 1); p(B[1], 2, 6, 4, 1); p(st === 2 ? '#4cc08a' : st === 'x' ? '#e0584c' : '#6f7b84', 3, 13, 2, 2);
-        p(B[1], 9, 3, 14, 11); p(B[0], 9, 3, 13, 10); screen(10, 4, 11, 8); p(B[1], 14, 14, 4, 2); p(B[0], 11, 16, 10, 2);
+      var i, dark = '#1f1c24';
+      if (d.y === 'c') { // Chromebook: small, with a black frame
+        var K = raw ? '#48403f' : '#33313a'; k.S(R(6, 6, 14, 10, 1), K, { line: dark, d: 0, l: .12 }); screen(8, 8, 10, 6, dark);
+        k.S(P([[5, 17], [20, 17], [21, 21], [4, 21]]), raw ? '#575050' : '#45434e', { line: dark, d: 0, l: .18 }); for (i = 0; i < 13; i++) k.px('#8a8894', 6 + i, 18 + i % 2);
+      } else if (d.y === 'l') { // laptop: bigger, with a grey frame
+        k.S(R(3, 1, 19, 14, 1), age('#b4b8c0'), { d: .18 }); screen(6, 4, 13, 8, '#7c808a');
+        k.S(P([[2, 16], [23, 16], [24, 21], [1, 21]]), age('#c9ccd2')); for (i = 0; i < 18; i++) k.px(age('#858993'), 4 + i, 17 + i % 2); k.r(age('#9a9ea8'), 10, 20, 6, 1);
+      } else { // desktop: a tower and its monitor
+        k.S(R(1, 1, 7, 20, 1), age('#e4dfd2')); for (i = 0; i < 3; i++) k.r(age('#9a928a'), 2, 4 + i * 3, 5, 1); k.px(st === 2 ? '#5fae78' : st === 'x' ? '#d9625a' : '#e58a4e', 4, 15); k.px(age('#9a928a'), 4, 17);
+        k.S(R(14, 17, 6, 3), age('#b9b3a6')); k.S(R(10, 3, 15, 13, 1), age('#e9e4d6')); screen(12, 5, 11, 9, '#7c766e');
       }
-    }, true);
+    });
   }
-  function badge(st) { // 9 x 9 status badge
-    return sprite('b' + st, 11, 11, function (p) {
-      var c = { x: '#d8483c', 0: '#8a7a5e', 1: '#3a86d0', 2: '#2f9e5b' }[st];
-      p(c, 2, 1, 7, 9); p(c, 1, 2, 9, 7);
-      if (st === 'x') [[3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [7, 3], [6, 4], [4, 6], [3, 7]].forEach(function (q) { p('#fff', q[0], q[1]); });
-      else if (st === 0) { p('#fff', 4, 2, 3, 1); p('#fff', 7, 3, 1, 2); p('#fff', 3, 3); p('#fff', 5, 5, 2, 1); p('#fff', 5, 6); p('#fff', 5, 8); }
-      else { p('#fff', 2, 5); p('#fff', 3, 6); p('#fff', 4, 7); p('#fff', 5, 6); p('#fff', 6, 5); p('#fff', 7, 4); p('#fff', 8, 3); p('#fff', 3, 5); p('#fff', 4, 6); p('#fff', 5, 5); p('#fff', 6, 4); p('#fff', 7, 3); }
-    }, '#fff8e8');
+  function badge(st) { // 13 x 13 speech bubble with the state in it
+    return kit('b' + st, 13, 13, function (k) {
+      var c = { x: '#c9544c', 0: '#a08058', 1: '#4a86bc', 2: '#5a8a68' }[st], i = { x: '#d9625a', 0: '#8a6a4a', 1: '#4f8fc8', 2: '#5fae70' }[st];
+      k.S(or(R(1, 1, 11, 10, 3), R(1, 8, 4, 4)), '#fdf9ef', { line: c, d: .06, l: 0 });
+      if (st === 'x') [[4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [8, 4], [7, 5], [5, 7], [4, 8]].forEach(function (q) { k.r(i, q[0], q[1], 1, 1); });
+      else if (st === 0) k.art(4, 3, ['.ooo.', 'o...o', '...o.', '..o..', '.....', '..o..'], { o: i });
+      else k.px(i, 3, 5, 3, 6, 4, 6, 4, 7, 5, 7, 5, 8, 6, 6, 6, 7, 7, 5, 7, 6, 8, 4, 8, 5, 9, 3, 9, 4);
+    });
   }
   function star(on) {
-    return sprite('s' + (on ? 1 : 0), 7, 7, function (p) {
-      var c = on ? '#ffcf3f' : '#cbbf9f'; p(c, 3, 1); p(c, 2, 2, 3, 1); p(c, 1, 3, 5, 1); p(c, 2, 4, 3, 1); p(c, 2, 5); p(c, 4, 5); if (on) p('#fff3b0', 3, 2);
-    }, on ? '#6e4311' : '#8f8468');
+    return kit('s' + (on ? 1 : 0), 7, 7, function (k) { k.art(0, 0, ['...o...', '..oho..', 'oohyyoo', 'ohyyydo', '.oyyyo.', '.oydyo.', '.oo.oo.'], on ? { o: '#8a5a3a', h: '#ffe9a0', y: '#f7c44e', d: '#dc9a3a' } : { o: '#b9a48e', h: '#efe2cd', y: '#e6d6bd', d: '#d9c6aa' }); });
   }
 
   /* ---------- persona icons: 15 x 13 ---------- */
   function icon(who) {
     return sprite('i' + who, 17, 15, function (p) {
-      var o = '#3a2430';
-      if (who === 'senior') { p('#e05a55', 3, 3, 4, 4); p('#e05a55', 9, 3, 4, 4); p('#e05a55', 2, 4, 12, 3); p('#e05a55', 3, 7, 10, 2); p('#e05a55', 5, 9, 6, 1); p('#e05a55', 6, 10, 4, 1); p('#e05a55', 7, 11, 2, 1); p('#ffb0a5', 4, 4, 2, 1); }
-      if (who === 'student') { p('#34466e', 8, 2, 1, 1); p('#34466e', 6, 3, 5, 1); p('#34466e', 3, 4, 11, 1); p('#34466e', 1, 5, 15, 1); p('#34466e', 4, 6, 9, 1); p('#4d649a', 5, 7, 7, 3); p('#f0b23e', 14, 6, 1, 5); p('#f0b23e', 13, 10, 3, 2); }
-      if (who === 'job') { p('#8a5a34', 2, 5, 13, 8); p('#6d4323', 2, 8, 13, 1); p('#6d4323', 6, 2, 5, 1); p('#6d4323', 6, 3, 1, 2); p('#6d4323', 10, 3, 1, 2); p('#f0c860', 7, 8, 3, 2); }
-      if (who === 'art') { p('#d9a066', 3, 3, 11, 8); p('#d9a066', 2, 5, 13, 5); p('#d9a066', 5, 2, 7, 10); p('#e0554c', 5, 4, 2, 2); p('#3a86d0', 9, 3, 2, 2); p('#4fae6a', 12, 6, 2, 2); p('#f0c23e', 4, 8, 2, 2); p('#fff8e8', 9, 8, 3, 2); }
-      if (who === 'artist') { p('#4a4460', 1, 2, 13, 9); p('#7fd0e0', 2, 3, 11, 7); p('#e07aa8', 3, 6, 4, 3); p('#f0c23e', 8, 4, 2, 2); p('#4a4460', 6, 11, 3, 2); p('#8a5a34', 14, 3, 1, 5); p('#8a5a34', 13, 7, 1, 2); p('#f0b23e', 12, 9, 1, 2); }
-      if (who === 'org') { [[2, '#d59a45'], [6, '#2f7a68'], [10, '#c96a52']].forEach(function (a, i) { var y = i === 1 ? 2 : 4; p('#f6c9a0', a[0] + 1, y, 3, 3); p(a[1], a[0], y + 3, 5, 12 - y - 3); }); }
-      if (who === 'part') { p('#8f9aa3', 5, 2, 3, 3); p('#8f9aa3', 9, 2, 0, 0); p('#aab5bd', 4, 4, 3, 3); p('#aab5bd', 8, 3, 3, 3); p('#aab5bd', 6, 5, 4, 3); p('#aab5bd', 8, 7, 3, 2); p('#aab5bd', 10, 8, 3, 3); p('#8f9aa3', 11, 10, 3, 2); }
-      void o;
-    }, '#3a2430');
+      if (who === 'senior') { p('#e07a78', 3, 3, 4, 4); p('#e07a78', 9, 3, 4, 4); p('#e07a78', 2, 4, 12, 3); p('#e07a78', 3, 7, 10, 2); p('#d96a68', 5, 9, 6, 1); p('#d96a68', 6, 10, 4, 1); p('#d96a68', 7, 11, 2, 1); p('#fbd0c8', 4, 4, 2, 1); }
+      if (who === 'student') { p('#5a6c9a', 8, 2, 1, 1); p('#5a6c9a', 6, 3, 5, 1); p('#5a6c9a', 3, 4, 11, 1); p('#5a6c9a', 1, 5, 15, 1); p('#5a6c9a', 4, 6, 9, 1); p('#7a8cba', 5, 7, 7, 3); p('#f2b957', 14, 6, 1, 5); p('#f2b957', 13, 10, 3, 2); }
+      if (who === 'job') { p('#b07a56', 2, 5, 13, 8); p('#c98f6c', 2, 5, 13, 1); p('#8a5f50', 2, 8, 13, 1); p('#8a5f50', 6, 2, 5, 1); p('#8a5f50', 6, 3, 1, 2); p('#8a5f50', 10, 3, 1, 2); p('#f7d05a', 7, 8, 3, 2); }
+      if (who === 'art') { p('#e1b593', 3, 3, 11, 8); p('#e1b593', 2, 5, 13, 5); p('#e1b593', 5, 2, 7, 10); p('#d9625a', 5, 4, 2, 2); p('#5f86c4', 9, 3, 2, 2); p('#5fae70', 12, 6, 2, 2); p('#f2c14e', 4, 8, 2, 2); p('#fdf9ef', 9, 8, 3, 2); }
+      if (who === 'artist') { p('#7a6a94', 1, 2, 13, 9); p('#a9dbe4', 2, 3, 11, 7); p('#e79ab8', 3, 6, 4, 3); p('#f2c14e', 8, 4, 2, 2); p('#7a6a94', 6, 11, 3, 2); p('#b07a56', 14, 3, 1, 5); p('#b07a56', 13, 7, 1, 2); p('#f2b957', 12, 9, 1, 2); }
+      if (who === 'org') { [[2, '#e6ad5c'], [6, '#5fa08c'], [10, '#e0806a']].forEach(function (a, i) { var y = i === 1 ? 2 : 4; p('#fbd9c0', a[0] + 1, y, 3, 3); p(a[1], a[0], y + 3, 5, 12 - y - 3); }); }
+      if (who === 'part') { p('#8f98a8', 5, 2, 3, 3); p('#a9b1c0', 4, 4, 3, 3); p('#a9b1c0', 8, 3, 3, 3); p('#a9b1c0', 6, 5, 4, 3); p('#a9b1c0', 8, 7, 3, 2); p('#a9b1c0', 10, 8, 3, 3); p('#8f98a8', 11, 10, 3, 2); }
+    });
   }
 
   /* ---------- the shop ---------- */
-  function rnd(n) { var v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); }
-  function planks(g, x0, x1, y1) { // the wood floor
-    var C = ['#cf9150', '#c48445', '#da9f5e', '#c88a49', '#d49857'], seam = '#a86d36', grain = 'rgba(110,55,15,.2)', h = 8, len = 46;
-    for (var y = 64, r = 0; y < y1; y += h, r++) {
-      for (var x = Math.floor(x0 / len) * len - (r * 37) % len, n = 0; x < x1; x += len, n++) {
-        g.fillStyle = C[Math.floor(rnd(r * 7 + n * 3 + 1) * C.length)]; g.fillRect(x, y, len, h);
-        g.fillStyle = grain; g.fillRect(x + 12 + r * 5 % 20, y + 3, 17, 1); g.fillRect(x + 38, y + h - 4, 12, 1);
-        g.fillStyle = seam; g.fillRect(x, y, 1, h);
-      }
-      g.fillStyle = seam; g.fillRect(x0, y + h - 1, x1 - x0, 1);
+  function planks(k, x0, x1, y0, y1) { // honey wood floor
+    var h = 14, len = 58, C = ['#f1d5ae', '#f1d5ae', '#efcfa6', '#f3d9b4', '#ecca9f'], r, n, x, y, i;
+    for (y = y0, r = 0; y < y1; y += h, r++) for (x = Math.floor(x0 / len) * len - (r * 37) % len, n = 0; x < x1; x += len, n++) {
+      k.r(C[Math.floor(rnd(r * 7 + n * 3 + 1) * 5)], x, y, len, h); k.r('#f7e2c1', x, y + 1, len, 1); k.r('#dfb791', x, y, len, 1); k.r('#dfb791', x, y, 1, h);
+      for (i = 0; i < 2; i++) k.r('#e3bf97', x + 5 + rnd(r * 5 + n + i * 9) * 36, y + 4 + rnd(r + n * 4 + i) * 8, 5 + rnd(n + i + r) * 9, 1);
     }
   }
-  var WIN = [160, 228, 296], G = ['#3f7f4c', '#5aa35e', '#2f6340'], GM = ['#6fae7a', '#94c98f', '#4f8f62'];
-  function trees(p, wx, wy, w, h, C, n) { // little pines
-    for (var t = 0; t < 6; t++) { var x = wx + 3 + ((t * 19 + n * 11) % (w - 8)), hh = 9 + (t * 7 + n * 3) % 9; for (var k = 0; k < 4; k++) { var ww = 1 + k * 2, xx = Math.max(wx, x - k); p(C[t % 3], xx, wy + h - hh + k * (hh / 4), Math.min(ww, wx + w - xx), hh / 4 + 1); } }
+  function cherry(k, x, y, s, clip) { // a blossom tree seen past a window frame or outdoors; s is which way it leans
+    var g = function (a) { return clip ? and(a, clip) : a; }, B = [[-6, 0, 8, 6], [4, -3, 9, 6.7], [12, 1, 6, 4.5], [-2, 6, 6, 4.5], [8, 5, 5, 4]], bl;
+    k.f(g(P([[x - 2, y + 6], [x + 2, y + 6], [x + 3, y + 23], [x - 3, y + 23]])), '#8a5f50'); k.f(g(P([[x, y + 14], [x + s * 9, y + 4], [x + s * 10, y + 6], [x + s * 2, y + 18]])), '#8a5f50');
+    bl = or(B.map(function (b) { return E(x + s * b[0], y + b[1], b[2], b[3]); })); k.f(g(bl), '#f3b6c0'); k.f(g(and(bl, function (i, j) { return !bl(i, j + 2); })), '#d98c9f');
+    [[-4, -3], [5, -5], [10, 0], [0, 2]].forEach(function (b) { k.f(g(E(x + s * b[0], y + b[1], 2.6, 1.4)), '#fbd5d8'); });
   }
-  function win(p, x, n) { // a white frame with blinds half down, looking out at the trees
-    p('#c4bcae', x - 1, 13, 60, 33); p('#fff', x, 14, 58, 31); p('#c4e3ea', x + 3, 17, 52, 25); p('#e0f1f0', x + 3, 17, 52, 9);
-    trees(p, x + 3, 17, 52, 25, GM, n);
-    p('#fff', x + 28, 14, 2, 31); p('#fff', x - 3, 44, 64, 3); p('#c4bcae', x - 3, 47, 64, 1);
-    for (var k = 0; k < 8; k++) p(k & 1 ? '#fff' : '#eef1ee', x + 3, 17 + k * 2, 52, 1);
-    p('#fff', x + 2, 15, 54, 3); p('#c4bcae', x + 50, 18, 1, 14);
+  var WIN = [160, 228, 296];
+  function win(k, x, n) { // honey frames, blinds half up, cherry trees outside
+    k.S(R(x, 10, 57, 35, 1), FRAME); var g = R(x + 3, 13, 51, 29); k.f(Q.grow(g), OL); k.f(g, '#bfe0e2'); k.f(and(g, function (i, j) { return j > 23; }), '#d9ecdf');
+    k.f(and(E(x + 16, 41, 24, 9), g), '#a9cba6'); k.f(and(E(x + 42, 43, 22, 9), g), '#8fb88e'); [27 + n * 3, 34, 20].forEach(function (t) { k.f(and(P([[x + t, 29], [x + t + 4, 39], [x + t - 4, 39]]), g), '#76a27c'); });
+    [[[8, 1], [46, -1]], [[9, 1]], [[45, -1]]][n].forEach(function (t) { cherry(k, x + t[0], 21, t[1], g); });
+    [15, 18, 21].forEach(function (y) { k.r('#fbf6ec', x + 3, y, 51, 1); });
+    k.r(FRAME, x + 26, 12, 4, 31); k.r(OL, x + 26, 12, 1, 31); k.r(OL, x + 30, 12, 1, 31); k.S(R(x - 1, 43, 59, 3), WD);
   }
-  function plant(p, x, y, clay) {
-    p(clay ? '#c97a4a' : '#fffdf8', x - 5, y - 9, 11, 3); p(clay ? '#ab6238' : '#d9d3c7', x - 4, y - 6, 9, 6);
-    [[0, -22, 0], [-6, -18, 1], [6, -19, 0], [-9, -13, 2], [8, -13, 1], [-3, -15, 1], [3, -16, 2], [0, -12, 0]].forEach(function (l) { p(G[l[2]], x + l[0] - 2, y + l[1], 5, 4); p(G[l[2]], x + l[0] - 1, y + l[1] - 1, 3, 6); });
+  function plant(k, x, y, small) { // stands on x,y
+    var m = '#3f6650', L = small ? [[-4, -15, 1.8, 6, -28], [5, -15, 1.8, 6, 28], [0, -18, 1.8, 6, 0], [-2, -16, 1.8, 6, -10], [3, -16, 1.8, 6, 10]] : [[-6, -13, 6, 2.4, 18], [6, -13, 6, 2.4, -18], [-7, -18, 5.5, 2.5, 42], [7, -18, 5.5, 2.5, -42], [0, -21, 2.6, 6.5, 0], [-3, -15, 2.4, 5, -30], [3, -15, 2.4, 5, 30]];
+    if (small) { k.S(P([[x - 4, y - 7], [x + 5, y - 7], [x + 4, y], [x - 3, y]]), '#c9685c'); k.S(R(x - 5, y - 10, 11, 3, 1), '#d97f70'); }
+    else { k.shadow(x, y, 9); k.S(P([[x - 5, y - 8], [x + 6, y - 8], [x + 4, y], [x - 3, y]]), '#c98a62'); k.S(R(x - 6, y - 11, 13, 3, 1), '#d99b72'); }
+    L.forEach(function (l) { var s = E(x + l[0], y + l[1], l[2], l[3], l[4]); k.S(s, '#6fa36b', { line: m, d: 0, l: 0 }); k.f(and(s, function (i, j) { return !s(i + (small ? 1 : 0), j + (small ? 0 : 2)); }), small ? '#9bcf8a' : '#558a5c'); if (!small) k.f(and(s, function (i, j) { return !s(i, j - 2); }), '#93c07f'); });
   }
-  function pool(g, x, y, r, c, a) { var q = g.createRadialGradient(x, y, 2, x, y, r); q.addColorStop(0, 'rgba(' + c + ',' + a + ')'); q.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  function speckle(g, x0, y0, x1, y1) { // dots of shadow along the ceiling, under the wall and toward the front
-    var c = g.canvas, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], im = g.getImageData(0, 0, c.width, c.height), a = im.data, W = c.width;
-    for (var j = 0; j < c.height; j++) {
-      var y = y0 + j / 2, d = y < 14 ? Math.min(.5, (14 - y) / 26) : y > 64 && y < 78 ? (78 - y) / 22 : y > 168 ? (y - 168) / 70 : 0; if (d <= 0) continue;
-      for (var i = 0; i < W; i++) if (d > B[(j + y0 * 2 & 3) * 4 + (i + x0 * 2 & 3)] / 16 + .04) { var n = (j * W + i) * 4; a[n] += (70 - a[n]) * .2; a[n + 1] += (35 - a[n + 1]) * .2; a[n + 2] += (45 - a[n + 2]) * .2; }
-    }
-    g.putImageData(im, 0, 0);
+  function desk(k, x, y, w, h, top, tone) {
+    k.shadow(x + w / 2, y + h, w / 2 + 3, 3); k.S(R(x + 2, y + top - 1, w - 4, h - top + 1), tone || WD2, { n: 2 }); k.S(R(x, y, w, top, 1), WD, { n: 2 }); k.r('#d3a283', x + 1, y + top - 4, w - 2, 1); k.r('#a3705d', x + 3, y + top + 1, w - 6, 2);
   }
-  /* The shop itself. Upgrades show: goods fill the wall display with Advertising, clocks and plants go with
+  /* The shop itself. Upgrades show: goods fill the wall shelves with Advertising, clocks and plants go with
      Outreach, and the Waiting Room gets softer chairs, a WiFi sticker, a coffee cart and a radio. */
-  function paintShop(g, S, x0, y0, x1, y1) {
-    var p = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w || 1), Math.round(h || 1)); }, L = S.lv, i, y, big = T.shelfSize(S) > 12;
-    p('#f1f1ed', x0, y0, x1 - x0, 62 - y0); p('#e5e3dc', x0, 50, x1 - x0, 8);
-    planks(g, x0, x1, y1); p('#fff', x0, 58, x1 - x0, 6); p('#cfc7b8', x0, 63, x1 - x0, 1); p('rgba(60,30,10,.24)', x0, 64, x1 - x0, 4);
-    WIN.forEach(function (x) { g.fillStyle = 'rgba(255,240,205,.2)'; for (var i = 0; i < 40; i++) { g.fillRect(x + 4 - i * .5 | 0, 106 + i, 23, 1); g.fillRect(x + 32 - i * .5 | 0, 106 + i, 23, 1); } }); // sun on the floor
-    // white slatwall by the door, and what hangs on it
-    p('#d5cfc3', 44, 12, 107, 44); p('#fffdf8', 45, 13, 105, 42); for (y = 18; y < 54; y += 6) { p('#8f897e', 45, y, 105, 1); p('#e3ddd1', 45, y + 1, 105, 1); }
-    [['#2f6fd0', '#fff'], ['#2b2d33', '#8fe3f5'], ['#c9443a', '#ffd95a'], ['#2b2d33', '#fff'], ['#e8a84a', '#6b4a30'], ['#3f8a62', '#fff']].slice(0, L.adv > 1 ? 6 : 3).forEach(function (c, k) { var x = 49 + k * 17; p(c[0], x, 16, 11, 8); p(c[1], x + 2, 18, 5, 3); p('#a49d90', x - 1, 24, 13, 1); });
-    ['#2b2d33', '#d9b23a', '#2b2d33', '#5b8fc0', '#2b2d33', '#c9443a', '#2b2d33'].slice(0, L.adv > 2 ? 7 : 3).forEach(function (c, k) { var x = 50 + k * 14; p('#77716a', x + 2, 29, 2, 1); p(c, x, 30, 6, 1); p(c, x, 31, 1, 6); p(c, x + 5, 31, 1, 6); p(c, x + 2, 31, 1, 5); p(c, x, 37, 6, 1); });
-    if (L.adv > 3) [52, 72, 92, 112, 130].forEach(function (x) { p('#2b2d33', x, 41, 13, 8); p('#2f78d8', x + 1, 42, 11, 6); p('#7fc0f7', x + 4, 43, 5, 4); p('#d6efff', x + 5, 44, 2, 2); p('#6f737c', x - 1, 49, 15, 2); });
-    WIN.forEach(function (x, n) { win(p, x, n); });
+  function paintShop(k, S, x0, y0, x1, y1) {
+    var L = S.lv, i, big = T.shelfSize(S) > 12, w = x1 - x0;
+    k.r(CREAM, x0, y0, w, 64 - y0); k.r('#f3e3cf', x0, y0, w, Math.max(1, -y0 + 1)); for (i = x0; i < x1; i += 2) k.r('#f3e3cf', i, 1);
+    k.r('#d9a985', x0, 57, w, 7); k.r('#b98468', x0, 57, w, 1); k.r('#e9c3a0', x0, 59, w, 1); planks(k, x0, x1, 64, y1); k.r('#a3705d', x0, 64, w, 1);
+    WIN.forEach(function (x) { k.f(P([[x + 4, 106], [x + 27, 106], [x + 7, 138], [x - 16, 138]]), '#f8e4c4'); k.f(P([[x + 32, 106], [x + 55, 106], [x + 35, 138], [x + 12, 138]]), '#f8e4c4'); }); // sun on the floor
+    // the display by the door
+    [22, 36, 50].forEach(function (y) { k.S(R(46, y - 7, 103, 6, 1), WD); k.r('#c99270', 47, y - 3, 101, 2); k.r('#e6d3bd', 50, y, 96, 1); });
+    ['#8b93d6', '#5a6070', '#d96a68', '#5f9ca0', '#e0a04a', '#5fa06c'].slice(0, L.adv > 1 ? 6 : 3).forEach(function (c, n) { var x = 51 + n * 16.6 | 0; k.S(R(x, 10, 10, 8), c); k.r('#fbf3e4', x + 3, 13, 4, 2); });
+    ['#8a8f9c', '#f2b957', '#8a8f9c', '#74b4d4', '#74949c', '#d96a68'].slice(0, L.adv > 2 ? 6 : 3).forEach(function (c, n) { var x = 52 + n * 16.4 | 0; k.S(R(x, 26, 5, 7), '#fbf3e4'); k.r('#54434a', x, 26, 5, 2); k.r(c, x + 1, 29, 3, 3); });
+    if (L.adv > 3) for (i = 0; i < 5; i++) { k.S(R(55 + i * 19, 38, 11, 8), '#5f86c4'); k.r('#a8d4ea', 58 + i * 19, 40, 5, 4); }
+    WIN.forEach(function (x, n) { win(k, x, n); });
     // clocks made from old circuit boards
-    [[219, 17], [287, 26], [355, 15], [219, 35], [355, 36]].slice(0, 1 + L.out).forEach(function (q, n) { var x = q[0], y = q[1]; p('#1f5a41', x - 1, y - 1, 10, 13); p(n & 1 ? '#3a7fa8' : '#3f9468', x, y, 8, 11); p('#e2bf52', x + 1, y + 1); p('#e2bf52', x + 6, y + 9); p('#e2bf52', x + 6, y + 1); p('#17181c', x + 1, y + 9, 3, 1); p('#fffdf6', x + 2, y + 3, 4, 5); p('#17181c', x + 4, y + 3, 1, 3); p('#c9443a', x + 4, y + 5, 2, 1); });
-    // the long hanging light, and the glowing sign
-    pool(g, 257, 14, 70, '255,250,225', .55); [176, 338].forEach(function (x) { p('#6f737c', x, -40, 1, 44); }); p('#17181c', 164, 1, 186, 8); p('#383b42', 164, 1, 186, 1); p('#fffbe2', 168, 9, 178, 2);
-    pool(g, 98, 5, 30, '80,220,245', .5); p('#2fc6e6', 80, 3, 36, 6); p('#c9f7ff', 83, 5, 6, 2); p('#c9f7ff', 92, 5, 9, 2); p('#c9f7ff', 104, 5, 8, 2);
+    [[218, 13], [286, 23], [354, 11], [218, 32], [354, 33]].slice(0, 1 + L.out).forEach(function (q, n) { var x = q[0] + 1, y = q[1]; k.S(R(x, y, 7, 11), n & 1 ? '#8cc3d4' : '#6fae7c'); k.r('#fbf3e4', x + 1, y + 2, 5, 7); k.px('#d9625a', x + 3, y + 3, x + 3, y + 4, x + 4, y + 5); k.px('#54434a', x + 3, y + 5); k.px('#f7d05a', x + 1, y + 1, x + 5, y + 9); });
+    // hanging beam and sign
+    k.S(R(174, -9, 4, 9), '#8f6058'); k.S(R(334, -9, 4, 9), '#8f6058'); k.S(R(164, 1, 186, 5, 1), '#8f625c'); k.r('#ab7d72', 166, 2, 182, 1);
+    k.S(R(80, 1, 36, 6, 1), '#8cc3d4'); k.r('#f6fbf4', 83, 3, 8, 2); k.r('#f6fbf4', 94, 3, 8, 2); k.r('#f6fbf4', 105, 3, 8, 2);
     // front door
-    p('#17181c', 5, 14, 34, 52); p('#2b2d33', 8, 17, 28, 49); p('#17181c', 8, 41, 28, 2); p('#dcf1ef', 12, 21, 20, 17); p('#94c98f', 12, 31, 8, 7); p('#4f8f62', 20, 28, 9, 10); p('#17181c', 21, 21, 2, 17); p('#ffd95a', 31, 47, 3, 4); p('#17181c', 12, 46, 14, 14);
-    p('#fffaf0', 13, 8, 18, 7); p('#2f6340', 16, 10, 3, 3); p('#2f6340', 20, 10, 8, 1); p('#2f6340', 20, 12, 6, 1);
-    if (L.wait >= 2) { p('#fff', 23, 22, 9, 8); p('#3a86d0', 24, 23, 7, 1); p('#3a86d0', 25, 25, 5, 1); p('#3a86d0', 27, 27, 1, 2); }
-    // waiting area: a flecked mat, chairs and comforts
-    p('rgba(60,40,30,.16)', 9, 157, 210, 46); p('#3a3e46', 8, 156, 210, 46); p('#555a64', 10, 158, 206, 42); for (i = 0; i < 230; i++) p(i % 3 ? '#626873' : '#4a4e57', 11 + Math.floor(rnd(i) * 203), 159 + Math.floor(rnd(i + 300) * 40), 2, 1);
-    for (i = 0; i < T.seats(S); i++) chair(p, T.SEATS[[1, 0, 2, 3, 4].slice(0, T.seats(S)).sort()[i]], L.wait);
-    p('#c9c4b9', 400, 132, 76, 58); p('#e4e0d6', 402, 134, 72, 54); for (i = 0; i < 6; i++) p('#c9c4b9', 402 + i * 13, 134, 1, 54); // back corner
-    plant(p, 160, 72); plant(p, 226, 72); if (L.out < 4) plant(p, 232, 182, 1); if (!big) plant(p, 391, 190, 1);
-    if (!big) { p('#17181c', 355, 168, 26, 18); p('#383b42', 357, 170, 22, 14); p('#17181c', 360, 166, 7, 6); p('#5b8fc0', 367, 165, 5, 6); p('#c65b4a', 373, 167, 4, 5); p('#2b2d33', 357, 177, 22, 1); } // a bin of cables
-    if (L.wait >= 4) { p('#17181c', 213, 164, 14, 26); p('#43464e', 213, 164, 14, 3); p('#2b2d33', 215, 154, 9, 10); p('#e0584c', 216, 156, 2, 2); p('#fff', 220, 160, 3, 4); p('#a8d8e0', 215, 170, 4, 7); p('#fff', 221, 172, 4, 5); }
-    if (L.wait >= 5) { p('#17181c', 303, 35, 14, 9); p('#c9443a', 304, 36, 12, 7); p('#17181c', 305, 38, 4, 4); p('#17181c', 311, 38, 4, 4); p('#ffd95a', 309, 36, 2, 1); p('#6f737c', 314, 31, 1, 4); }
-    speckle(g, x0, y0);
-  }
-  function chair(p, x, lv) {
-    var c = lv >= 3 ? '#3a80d0' : '#666a74';
-    p('#17181c', x - 11, 168, 23, 21); p('#383b42', x - 9, 170, 19, 9); if (lv >= 3) p(c, x - 8, 170, 17, 8); else p('#43464e', x - 9, 173, 19, 1);
-    p(c, x - 11, 185, 23, 6); p('#17181c', x - 11, 190, 3, 8); p('#17181c', x + 9, 190, 3, 8);
-    if (lv >= 5) { p('#c98a2e', x - 5, 175, 11, 10); p('#ffcf3f', x - 4, 176, 9, 8); }
-  }
-  function counter(p, S) {
-    p('rgba(70,35,20,.25)', 44, 101, 110, 4);
-    p('#17181c', 44, 78, 110, 24); p('#2b2d33', 46, 86, 106, 15); p('#212328', 46, 97, 106, 4);
-    for (var i = 0; i < 6; i++) p('#383b42', 52 + i * 18, 88, 12, 8);
-    p('#43464e', 43, 77, 112, 8); p('#666a74', 43, 77, 112, 2); p('#17181c', 43, 85, 112, 1);
-    p('#3f7f4c', 96, 89, 6, 5); p('#5aa35e', 98, 88, 5, 4);
-    if (S.lv.scan) { p('#3a2430', 143, 62, 11, 15); p('#d5dde2', 144, 63, 9, 13); p('#4cc08a', 145, 64, 7, 6); p('#e0584c', 146, 72, 2, 2); }
-  }
-  function benchArt(p, S, k) {
-    var x = T.BENCH_X[k], lv = S.lv[k], c = { wipe: '#4f9bd0', hw: '#d58a34', os: '#4d9f62' }[k], top = lv >= 4 ? '#43464e' : lv >= 3 ? '#43464e' : '#bdb9b0', hi = lv >= 4 ? '#fff' : lv >= 3 ? '#666a74' : '#fbfaf6';
-    p('rgba(70,35,20,.25)', x - 31, 101, 62, 4);
-    p('#17181c', x - 31, 74, 62, 27); p(lv >= 4 ? '#2b2d33' : '#383b42', x - 29, 84, 58, 15); p(c, x - 29, 87, 58, 3);
-    for (var i = 0; i < lv; i++) p('#fff3b0', x + 9 + i * 5, 87, 3, 2);
-    p('#17181c', x - 32, 73, 64, 10); p(top, x - 31, 74, 62, 8); p(hi, x - 31, 74, 62, 2);
-    var n = T.bays(S, k);
-    for (i = 0; i < n; i++) { var bx = T.bayX(S, k, i); p('rgba(58,36,48,.28)', bx - 9, 77, 19, 4); p(c, bx - 9, 81, 19, 1); }
-    if (k === 'wipe' && n < 3) { p('#fff', x + 23, 66, 4, 8); p('#4f9bd0', x + 23, 69, 4, 3); p('#3a2430', x + 24, 63, 3, 3); }
-    if (k === 'hw' && n < 3) { p('#c8463c', x + 21, 68, 8, 6); p('#3a2430', x + 23, 66, 4, 2); p('#d5dde2', x - 28, 70, 7, 2); p('#d5dde2', x - 29, 68, 3, 5); }
-    if (k === 'os' && n < 3) { p('#3a2430', x + 21, 64, 8, 10); p('#6f7b84', x + 22, 65, 6, 8); p('#4cc08a', x + 23, 67); p('#4cc08a', x + 25, 67); }
-  }
-  function shelves(p, S) {
-    var n = Math.min(12, T.shelfSize(S)), rows = Math.ceil(n / 4), top = 94 - rows * 26;
-    p('rgba(70,35,20,.25)', 366, 98, 110, 4);
-    p('#17181c', 366, top, 110, 98 - top);
-    p('#d5d2ca', 368, top + 2, 106, 94 - top);
-    for (var i = 0; i < rows * 4; i++) {
-      var q = T.shelfPos(i), off = i >= n;
-      p(off ? '#d5d2ca' : '#efede7', q.x - 12, q.y - 11, 24, 21);
-      if (off) { p('#17181c', q.x - 12, q.y - 11, 24, 2); p('#17181c', q.x - 12, q.y - 2, 24, 2); p('#d5d2ca', q.x - 12, q.y + 4, 24, 3); }
-      p('#bdb9b0', q.x - 13, q.y + 10, 26, 3); p('#fbfaf6', q.x - 13, q.y + 10, 26, 1);
+    k.S(R(16, 7, 13, 3), '#f1f4e6', { line: '#5a8a68' }); k.px('#5a8a68', 18, 8, 20, 8, 22, 8, 24, 8, 26, 8);
+    k.S(R(6, 13, 32, 51), '#a3705d'); k.S(R(9, 16, 26, 48), '#8f6055'); var g = R(12, 19, 20, 18); k.S(g, '#bfe0e2', { d: 0, l: 0 }); k.f(and(E(17, 37, 9, 8), g), '#a9cba6'); k.f(and(E(29, 38, 8, 9), g), '#8fb88e'); k.f(and(g, function (x, y) { return (x + y) % 22 < 2; }), '#e6f4f1'); k.r('#8f6055', 21, 19, 2, 18); k.r('#83564f', 13, 43, 17, 18); k.S(R(31, 44, 2, 5), '#f2b957');
+    if (L.wait >= 2) { k.r('#fdf9ef', 23, 21, 9, 8); k.r('#5f86c4', 24, 22, 7, 1); k.r('#5f86c4', 25, 24, 5, 1); k.r('#5f86c4', 27, 26, 1, 2); }
+    // waiting area: a long bench table behind the chairs
+    k.shadow(113, 203, 106, 3); k.S(R(12, 187, 6, 14), '#a3705d'); k.S(R(208, 187, 6, 14), '#a3705d'); k.r('#8f6055', 19, 177, 189, 11); k.S(R(9, 157, 208, 21, 1), WD, { n: 2 }); k.r('#d3a283', 10, 172, 206, 1); k.S(R(9, 178, 8, 9), '#c99270'); k.S(R(209, 178, 8, 9), '#c99270');
+    var at = [1, 0, 2, 3, 4].slice(0, T.seats(S)).sort(); at.forEach(function (n) { chair(k, T.SEATS[n], L.wait); });
+    // the back corner, and plants
+    k.S(R(401, 147, 74, 44), '#a8765c', { n: 2 }); k.S(R(400, 133, 34, 17, 1), WD); k.r('#8f6055', 435, 149, 39, 2);
+    plant(k, 160, 72); plant(k, 226, 72); if (L.out < 4) plant(k, 232, 184);
+    if (!big) { // front desk with an old monitor
+      desk(k, 354, 163, 44, 33, 12); k.S(R(363, 164, 9, 2, 1), '#b1aba2'); k.S(R(366, 159, 4, 6), '#b1aba2'); k.S(R(358, 148, 20, 12, 1), '#c9c4ba', { n: 2 }); plant(k, 388, 167, 1);
+      [359, 383].forEach(function (x) { k.S(R(x, 179, 9, 12), '#f3e3cf', { line: '#8f6055' }); for (i = 0; i < 4; i++) k.r('#c9a992', x + 2, 181 + i * 2, 5, 1); });
     }
+    if (L.wait >= 4) { k.S(R(214, 166, 12, 26), WD2, { n: 2 }); k.S(R(213, 164, 14, 4, 1), WD); k.S(R(216, 153, 8, 11), '#8f625c'); k.px('#f2b957', 218, 155, 220, 155); k.S(R(219, 160, 3, 3), '#fdf9ef'); k.r('#fdf9ef', 217, 173, 5, 6); k.r('#d9625a', 218, 175, 3, 2); }
+    if (L.wait >= 5) { k.S(R(304, 35, 13, 8, 1), '#d9625a'); k.S(E(307.5, 39, 1.4, 1.4), '#f6efe4'); k.S(E(313.5, 39, 1.4, 1.4), '#f6efe4'); k.r(OL, 315, 30, 1, 4); }
+    // mushrooms and grass where the shop meets the frame
+    [[x0 + 5, 1], [x1 - 6, -1]].forEach(function (q) { k.f(E(q[0] + q[1] * 6, y1 - 1, 24, 6), '#9ab87a'); k.f(E(q[0] + q[1] * 6, y1, 24, 6), '#b9c98a'); shroom(k, q[0] + q[1] * 4, y1 - 5, 1); shroom(k, q[0] + q[1] * 14, y1 - 4); });
+    // the wooden frame around the room
+    [[x0, y0, 3, y1 - y0], [x1 - 3, y0, 3, y1 - y0], [x0, y1 - 4, w, 4]].forEach(function (q) { k.r('#cb9676', q[0], q[1], q[2], q[3]); }); k.r(OL, x0 + 3, y0, 1, y1 - y0 - 4); k.r(OL, x1 - 4, y0, 1, y1 - y0 - 4); k.r(OL, x0 + 3, y1 - 5, w - 6, 1); k.r('#dfae8c', x0 + 4, y1 - 4, w - 8, 1);
   }
-  function rack(p) { // the free-standing rack: slots 12 to 17
-    p('rgba(70,35,20,.25)', 350, 199, 80, 4); p('#17181c', 351, 148, 78, 52); p('#d5d2ca', 353, 150, 74, 48);
-    for (var i = 12; i < 18; i++) { var q = T.shelfPos(i); p('#efede7', q.x - 12, q.y - 11, 24, 21); p('#bdb9b0', q.x - 13, q.y + 10, 26, 3); p('#fbfaf6', q.x - 13, q.y + 10, 26, 1); }
+  function shroom(k, x, y, big) { var r = big ? 6 : 4; k.S(R(x - 1, y - 6, 3, 6), '#f6ead9'); k.S(and(E(x, y - 7, r, r * .85), function (i, j) { return j <= y - 6; }), '#d9625a'); k.px('#fbf0de', x - 2, y - 10, x - 1, y - 10, x + 2, y - 9, x - 3, y - 7, x + 1, y - 7); }
+  function chair(k, x, lv) {
+    var c = lv >= 3 ? '#8fc0cb' : '#c3b4a6', d = lv >= 3 ? '#86b7c4' : '#b5a495', ln = lv >= 3 ? '#4a5a6e' : OL;
+    k.shadow(x, 203, 12); k.S(or(R(x - 9, 194, 3, 7), R(x + 7, 194, 3, 7)), '#8a6050'); k.S(R(x - 11, 167, 23, 22, 4), d, { line: ln, n: 2, d: .22 }); k.S(E(x, 188, 12.4, 7), c, { line: ln, n: 3 }); k.r(lt(c, .5), x - 7, 169, 9, 1); k.r(lt(c, .5), x - 6, 183, 8, 1);
+    if (lv >= 5) { k.S(R(x - 6, 172, 13, 11, 2), '#f5cf6b', { n: 2 }); k.r('#fbe7a4', x - 3, 174, 4, 1); }
   }
-  function table(p, S) {
-    var n = T.tableSize(S), w = n * 23 + 8, x = T.TABLE.x - w / 2;
-    p('rgba(70,35,20,.25)', x, 196, w, 4); p('#17181c', x, 172, w, 25); p('#1f5fae', x + 2, 182, w - 4, 11); p('#3a80d0', x + 2, 182, w - 4, 2);
-    for (var i = 0; i < w - 8; i += 8) p('#8fe3f5', x + 4 + i, 191, 4, 2);
-    p('#43464e', x - 1, 170, w + 2, 11); p('#666a74', x - 1, 170, w + 2, 2); p('#17181c', x - 1, 181, w + 2, 1);
+  function counter(k, S) {
+    desk(k, 43, 75, 112, 27, 12);
+    k.S(R(46, 90, 44, 10, 1), '#a3705d'); [94, 109, 124, 139].forEach(function (x) { k.r('#a3705d', x, 90, 13, 10); k.r('#8f6055', x, 90, 13, 1); k.r('#8f6055', x, 90, 1, 10); }); k.S(R(97, 91, 6, 5), '#6fb07a');
+    if (S.lv.scan) { k.S(R(145, 61, 9, 15, 1), '#f1f0e6'); k.r('#7dbb86', 147, 63, 5, 6); k.px('#d9625a', 147, 72, 148, 72, 151, 72); k.r('#e3f3dc', 148, 65, 3, 1); }
+  }
+  function benchArt(k, S, b) {
+    var x = T.BENCH_X[b], lv = S.lv[b], c = { wipe: '#8cb6d9', hw: '#f0ac4a', os: '#79b57f' }[b], n = T.bays(S, b), i;
+    desk(k, x - 32, 72, 64, 30, 13, lv >= 4 ? '#b06f5c' : lv >= 2 ? '#b98468' : '#c4967c'); if (lv >= 3) k.r('#f6dcbd', x - 30, 73, 60, 1);
+    k.r(c, x - 29, 87, 58, 3); for (i = 0; i < lv; i++) k.r('#fff3cf', x + 7 + i * 5, 87, 3, 3);
+    for (i = 0; i < n; i++) { var bx = T.bayX(S, b, i); k.f(E(bx, 80, 10, 2), '#c99677'); }
+    if (b === 'wipe' && n < 3) { k.S(R(x + 23, 69, 5, 7), '#8cc3d4'); k.S(R(x + 24, 66, 3, 2), '#d9625a'); k.S(R(x - 28, 75, 8, 3, 1), '#f2b5b8'); }
+    if (b === 'hw' && n < 3) { k.S(R(x + 20, 71, 9, 6, 1), '#d9625a'); k.S(R(x + 23, 69, 3, 1), '#8f625c'); k.S(P([[x - 28, 74], [x - 26, 73], [x - 21, 78], [x - 23, 79]]), '#a9b1c0'); }
+    if (b === 'os' && n < 3) { k.S(E(x + 24.5, 74, 4.4, 4.4), '#d9dce4'); k.S(E(x + 24.5, 74, 1, 1), '#fdf9ef', { line: '#8f98a8' }); k.S(R(x - 28, 75, 6, 3, 1), '#e4dfd2'); }
+  }
+  function cells(k, n, m, x, y, w, h) { // a bookcase around shelf slots n to m
+    k.shadow(x + w / 2, y + h + 1, w / 2 + 3, 3); k.S(R(x, y, w, h, 2), FRAME); k.r('#8f6055', x + 3, y + 3, w - 6, h - 5);
+    for (var i = n; i < m; i++) { var q = T.shelfPos(i); k.r(WD, q.x - 13, q.y + 7, 26, 5); k.r('#f0cba8', q.x - 13, q.y + 7, 26, 1); k.r('#b07a62', q.x - 13, q.y + 12, 26, 1); k.r('#7d5049', q.x - 13, q.y - 13, 26, 2); }
+  }
+  function shelves(k, S) {
+    var n = Math.min(12, T.shelfSize(S)), rows = Math.ceil(n / 4), top = 92 - rows * 26, i, q; cells(k, 0, rows * 4, 366, top, 111, 99 - top);
+    for (i = n; i < rows * 4; i++) { q = T.shelfPos(i); k.S(R(q.x - 12, q.y - 11, 24, 17), WD2); k.S(R(q.x - 2, q.y - 4, 4, 1), '#f2b957'); } // a cupboard where there's no shelf yet
+  }
+  function rack(k) { cells(k, 12, 18, 351, 146, 79, 53); } // the free-standing rack: slots 12 to 17
+  function table(k, S) { // the bulk order belt
+    var n = T.tableSize(S), w = n * 23 + 10, x = Math.round(T.TABLE.x - w / 2), i, L = '#3f4660';
+    k.shadow(T.TABLE.x, 199, w / 2 + 2, 3); k.S(R(x + 4, 194, w - 8, 4), '#8a5f55'); k.S(R(x + 1, 168, w - 2, 17, 3), '#8b8f9c', { line: '#4a4a60' }); for (i = x + 6; i < x + w - 6; i += 6) { k.r('#70748a', i, 171, 1, 12); k.r('#a3a7b2', i + 1, 171, 1, 12); } k.r('#6b86b0', x + 4, 168, w - 8, 2);
+    k.S(R(x, 183, w, 11, 3), '#5a7299', { line: L, n: 2 }); [x + 5, x + w - 6].forEach(function (c) { if (n > 2) { k.S(E(c, 188, 2.4, 2.4), '#8ba6c4', { line: L }); k.px(L, c, 188); } });
   }
   T.tableX = function (S, i) { return T.TABLE.x + (i - (T.tableSize(S) - 1) / 2) * 23; };
-  function bin(q) {
-    var p = function (c, x, y, w, h) { q(c, x, y + 7, w, h); };
-    p('rgba(40,25,20,.3)', 432, 190, 40, 4); p('#3a4a44', 434, 160, 35, 31); p('#4f9b72', 436, 164, 31, 25); p('#3f7f5c', 436, 182, 31, 7); p('#62b586', 436, 164, 4, 25);
-    p('#3a4a44', 431, 158, 41, 7); p('#62b586', 432, 159, 39, 4);
-    p('#fff', 449, 168, 5, 8); for (var i = 0; i < 6; i++) p('#fff', 446 + i, 175 + i, 11 - i * 2, 1);
-    p('#8f9aa3', 438, 155, 6, 4); p('#6f7b84', 448, 153, 8, 6); p('#c65b4a', 459, 156, 5, 3);
+  function bin(k) {
+    var m = '#3f6650'; k.shadow(451, 197, 20, 3); k.S(P([[434, 168], [470, 168], [467, 196], [437, 196]]), '#6fae7c', { line: m, n: 2 }); k.S(R(431, 158, 41, 12, 1), '#86c08c', { line: m }); k.r('#4f7a62', 434, 160, 35, 7);
+    [[441, 166, 3], [448, 165, 4], [456, 166, 3], [463, 165, 3.4]].forEach(function (q) { k.f(and(E(q[0], q[1], q[2], q[2] * .7), function (x, y) { return y < 167; }), '#9a9aa4'); k.r('#c3c3ca', q[0] - 1, q[1] - 2, 2, 1); });
+    k.r('#fdf6ea', 449, 173, 4, 6); k.f(P([[446, 178], [456, 178], [451, 184]]), '#fdf6ea');
   }
-
-  function sellTable(p) {
-    p('rgba(70,35,20,.25)', 432, 140, 46, 4); p('#17181c', 433, 125, 45, 16); p('#1a7f96', 435, 130, 41, 10); p('#35a5bb', 435, 130, 41, 2);
-    p('#43464e', 432, 122, 47, 6); p('#666a74', 432, 122, 47, 2); p('#17181c', 432, 128, 47, 1);
-    p('#17181c', 435, 141, 3, 3); p('#17181c', 473, 141, 3, 3);
+  function sellTable(k) {
+    k.shadow(455, 146, 24, 3); k.S(or(R(434, 124, 4, 20), R(472, 124, 4, 20)), '#8f6055'); k.S(R(431, 120, 48, 9, 1), WD, { n: 2 }); k.S(R(432, 131, 46, 9), '#7fb4c4', { line: '#4a6a7c' });
   }
   /* ---------- the break room, drawn for its tab ---------- */
-  var room;
   function breakRoom() {
-    if (room) return room;
-    var c = layer(300, 62), g = c.getContext('2d'), p = function (c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w || 1, h || 1); }, i, y;
-    p('#f1f1ed', 0, 0, 300, 44); p('#fff', 0, 40, 300, 6); p('#cfc7b8', 0, 45, 300, 1); p('#c48445', 0, 46, 300, 16); for (y = 0; y < 2; y++) for (i = 0; i < 8; i++) p(['#cf9150', '#c88a49', '#da9f5e'][(i + y) % 3], i * 44 - y * 20, 46 + y * 8, 43, 7);
-    // window onto the trees
-    p('#c4bcae', 111, 5, 62, 30); p('#fff', 112, 6, 60, 28); p('#c4e3ea', 114, 8, 56, 24); trees(p, 114, 8, 56, 24, GM, 1); p('#fff', 141, 8, 2, 24); for (i = 0; i < 4; i++) p('#fff', 114, 8 + i * 2, 56, 1); p('#fff', 109, 33, 66, 3);
-    // coffee counter
-    p('#17181c', 8, 30, 62, 25); p('#383b42', 10, 34, 58, 20); p('#666a74', 6, 28, 66, 4); p('#17181c', 38, 35, 1, 18); p('#17181c', 14, 10, 22, 18); p('#43464e', 16, 12, 18, 5); p('#e0584c', 18, 14, 2, 2); p('#4cc08a', 22, 14, 2, 2); p('#2b2d33', 18, 19, 14, 8); p('#fff', 22, 23, 6, 4); p('#7a4218', 23, 23, 4, 1); p('#fff', 28, 24, 2, 2); p('#fff', 24, 20, 1, 2);
-    p('#c65b4a', 44, 22, 6, 6); p('#4f9bd0', 52, 22, 6, 6); p('#5cb85a', 60, 22, 6, 6); p('#2b2d33', 42, 10, 28, 3); p('#fff6e2', 45, 5, 5, 5); p('#ffcf3f', 53, 5, 5, 5); p('#e8586a', 61, 5, 5, 5); 
-    // couch, mat and plant
-    p('#3a3e46', 84, 55, 112, 6); p('#626873', 86, 56, 108, 1); p('#1f4f8f', 92, 30, 84, 24); p('#2f6fbf', 94, 32, 38, 12); p('#2f6fbf', 134, 32, 40, 12); p('#4a8fdc', 94, 43, 80, 7); p('#1f4f8f', 88, 38, 8, 17); p('#1f4f8f', 172, 38, 8, 17); p('#17181c', 92, 54, 4, 3); p('#17181c', 172, 54, 4, 3); p('#ffcf3f', 98, 36, 9, 8); plant(p, 192, 55, 1);
-    // arcade cabinets, one for each kind of trouble
-    [['#4f9bd0', '#1f3550', '#ffcf3f'], ['#a57bd0', '#2a2342', '#e8586a'], ['#5cb85a', '#17352a', '#f0902f']].forEach(function (c, n) { var x = 212 + n * 29; p('#201722', x, 7, 24, 49); p(c[0], x + 2, 9, 20, 45); p('#fff6e2', x + 4, 10, 16, 5); p(c[2], x + 6, 11, 12, 3); p('#201722', x + 3, 17, 18, 16); p(c[1], x + 5, 19, 14, 12); p(c[2], x + 7, 21 + n * 2, 4, 3); p('#fff', x + 13, 26 - n * 2, 3, 3); p('#201722', x + 1, 35, 22, 6); p('#e0584c', x + 5, 34, 2, 4); p('#ffcf3f', x + 14, 36, 2, 2); p('#4cc08a', x + 18, 36, 2, 2); });
-    return (room = enrich(c));
+    return kit('room', 300, 62, function (k) {
+      var i; k.r(CREAM, 0, 0, 300, 44); for (i = 0; i < 300; i += 2) k.r('#f3e3cf', i, 3); k.r('#f3e3cf', 0, 0, 300, 3); k.r('#d9a985', 0, 39, 300, 6); k.r('#b98468', 0, 39, 300, 1); planks(k, 0, 300, 45, 62);
+      // window onto the trees
+      k.S(R(111, 4, 62, 27, 1), FRAME); var g = R(114, 7, 56, 21); k.f(Q.grow(g), OL); k.f(g, '#bfe0e2'); k.f(and(E(130, 27, 26, 7), g), '#a9cba6'); k.f(and(E(160, 28, 22, 8), g), '#8fb88e'); cherry(k, 124, 14, 1, g); cherry(k, 161, 15, -1, g); k.r(FRAME, 141, 6, 3, 23); k.S(R(109, 30, 66, 2), WD);
+      // coffee counter and mugs
+      k.S(R(41, 9, 30, 3, 1), WD); k.S(R(45, 4, 5, 4), '#fdf9ef'); k.S(R(53, 4, 5, 4), '#f5cf6b'); k.S(R(61, 4, 5, 4), '#e07f78');
+      desk(k, 6, 28, 66, 27, 8); k.r('#a3705d', 38, 38, 1, 16); k.S(R(14, 9, 21, 18, 1), '#8f625c'); k.r('#b98a7c', 16, 11, 17, 4); k.px('#f2b957', 18, 12, 20, 12); k.r('#6d4a4d', 18, 18, 13, 8); k.S(R(22, 21, 5, 4), '#fdf9ef'); k.r('#a8765c', 23, 21, 3, 1); k.px('#fdf9ef', 24, 18, 25, 17);
+      k.S(R(43, 22, 5, 5), '#d9625a'); k.S(R(51, 22, 5, 5), '#8cc3d4'); k.S(R(59, 22, 5, 5), '#6fae7c');
+      // couch and plant
+      k.f(E(134, 57, 56, 4), '#e8c0b8'); k.f(E(134, 57, 50, 2.6), '#f6d9d2'); k.S(R(94, 28, 80, 20, 4), '#86b7c4', { line: '#4a5a6e', n: 2 }); k.r('#4a5a6e', 134, 30, 1, 12); k.S(R(92, 42, 84, 9, 1), '#8fc0cb', { line: '#4a5a6e', n: 2 }); k.S(R(87, 36, 9, 17, 2), '#8fc0cb', { line: '#4a5a6e' }); k.S(R(172, 36, 9, 17, 2), '#8fc0cb', { line: '#4a5a6e' }); k.S(R(99, 33, 11, 9, 2), '#f5cf6b', { n: 2 }); k.S(R(158, 33, 11, 9, 2), '#f2b5b8', { n: 2 }); plant(k, 195, 56);
+      // a cabinet for each kind of trouble
+      [['#8cb6d9', '#35506e', '#f5cf6b'], ['#a99ad4', '#4a4068', '#f2a0a8'], ['#8fc08a', '#35584a', '#f0ac4a']].forEach(function (c, n) { var x = 213 + n * 29; k.S(R(x, 7, 23, 49, 2), c[0], { n: 2 }); k.S(R(x + 3, 9, 17, 5), '#fdf9ef'); k.r(c[2], x + 6, 10, 11, 3); k.S(R(x + 4, 18, 15, 12, 1), c[1], { d: .1, l: .1 }); k.r(c[2], x + 6, 21 + n * 2, 4, 3); k.r('#fdf9ef', x + 13, 26 - n * 2, 3, 3); k.S(R(x + 1, 34, 21, 5, 1), lt(c[0], .4)); k.r('#d9625a', x + 5, 32, 2, 4); k.r('#f2b957', x + 13, 36, 2, 2); k.r('#5fae70', x + 17, 36, 2, 2); });
+    });
   }
-  /* ---------- pets: 22 x 16, facing right, feet at y=15 ---------- */
-  function pet(k, moving, f) {
-    return sprite('pet' + k + (moving ? 'w' : 's') + f, 24, 18, function (p) {
-      var cat = k === 'cat', a = cat ? '#e8964a' : '#b9793f', d = cat ? '#c97430' : '#8f5829', w = '#fff3dc', e = '#3a2430';
-      if (moving) {
-        p(a, 5, 8, 11, 5); p(w, 7, 12, 7, 1); if (cat) { p(d, 7, 8, 1, 3); p(d, 10, 8, 1, 3); p(d, 13, 8, 1, 3); } else p(d, 8, 8, 5, 3);
-        var o = f % 2; p(a, 5 + o, 13, 2, 3); p(d, 8 - o, 13, 2, 3); p(a, 12 + o, 13, 2, 3); p(d, 15 - o, 13, 2, 3);
-        if (cat) { p(a, 3, 3 + o, 2, 6); p(d, 3, 3 + o, 2, 1); } else { p(a, 3, 5 - o, 2, 4); }
-        p(a, 14, 3, 7, 7); 
+  /* ---------- pets: 30 x 28, facing right, feet at y 25 ---------- */
+  function pet(kind, moving, f) {
+    return kit('pet' + kind + (moving ? 'w' : 's') + f, 30, 28, function (k) {
+      var q = new Q.Kit(30, 28), cat = kind === 'cat', a = cat ? '#eda55e' : '#dcab74', d = cat ? '#c97b42' : '#9b6b4d', w = '#fbf0de', ey = '#43323a', o = moving ? f % 2 : 0, h, y = moving ? o : 0; // drawn facing left, then turned
+      if (cat) q.S(moving ? P([[24, 15], [26, 6 + o], [28, 6 + o], [27, 18]]) : P([[21, 19], [26 - f, 13], [25 - f, 7], [27 - f, 6], [29 - f, 13], [24, 22]]), a); else q.S(P([[21, 14], [24 + f, 8], [26 + f, 9], [24, 18], [21, 19]]), w, { d: .1 });
+      if (moving) { q.S(or(R(8 - o, 21, 3, 4, 1), R(21 + o, 21, 3, 4, 1)), w, { d: .12 }); q.S(or(R(12 + o, 21, 3, 4, 1), R(17 - o, 21, 3, 4, 1)), d); q.S(R(8, 14, 17, 8, 2), a, { n: 2 }); if (cat) [14, 18, 21].forEach(function (x) { q.r(d, x, 14, 1, 4); }); else q.f(E(18, 16, 4, 2.4), d); }
+      else { q.S(E(16, 19.5, 7, 5), a, { n: 2 }); if (cat) [17, 20].forEach(function (x) { q.r(d, x, 15, 1, 4); }); else q.f(E(12.5, 20, 4, 4.4), w); q.S(or(R(8, 20, 3, 5, 1), R(13, 20, 3, 5, 1)), w, { d: .12 }); q.S(E(20, 23, 3.4, 1.8), w, { d: .12 }); }
+      q.oy = y;
+      if (cat) {
+        h = or(E(11, 11, 8, 6), P([[4, 8], [4, 1], [10, 6]]), P([[13, 6], [18, 1], [18, 8]])); q.S(h, a); q.px('#f3ab98', 5, 4, 5, 5, 6, 5, 16, 5, 17, 4, 17, 5); q.r(d, 9, 5, 1, 3); q.r(d, 11, 5, 1, 4); q.r(d, 13, 5, 1, 3); q.f(E(11, 14.4, 3.6, 2), w); q.r(ey, 6, 10, 2, 3); q.r(ey, 15, 10, 2, 3); q.px('#c4615c', 11, 13); q.px('#8a5a4a', 10, 15, 12, 15, 11, 14); q.px('#f3ab98', 4, 14, 5, 14, 17, 14, 18, 14);
       } else {
-        p(a, 8, 7, 8, 8); p(w, 12, 9, 4, 5); p(a, 7, 11, 5, 4); p(d, 7, 13, 5, 2); p(w, 13, 14, 4, 1); if (cat) { p(a, 3, 13 - f, 5, 2); p(d, 3, 13 - f, 1, 2); } else p(a, 4, 11 - f * 2, 3, 3);
-        p(a, 12, 2, 8, 7);
+        h = E(11, 10, 7.6, 6.6); q.S(h, w, { d: .12 }); q.f(and(h, function (x, y) { return (x > 12 && y < 11) || (x < 6 && y < 9); }), a); q.S(E(19, 10, 2.6, 5, -14), d); q.S(E(4, 9, 2, 4.4, 14), d); q.r(ey, 7, 9, 2, 3); q.r(ey, 14, 9, 2, 3); q.r(ey, 10, 11, 3, 2); q.px('#c4615c', 10, 14, 11, 14, 12, 14); q.r('#c95f58', 8, 17, 7, 1); q.px('#f7d05a', 11, 18);
       }
-      var x = moving ? 14 : 12, y = moving ? 3 : 2;
-      if (cat) { p(a, x, y - 2, 2, 2); p(a, x + 5, y - 2, 2, 2); p('#f0907f', x + 1, y - 1); p('#f0907f', x + 5, y - 1); p(d, x + 3, y, 1, 2); } else { p(d, x - 1, y, 2, 5); p(d, x + 6, y, 2, 5); }
-      p(w, x + 3, y + 4, 4, 3); p(e, x + 2, y + 2, 1, 2); p(e, x + 5, y + 2, 1, 2); p(cat ? '#e0605a' : e, x + 4, y + 4);
-      if (!cat) p('#c8463c', x + 1, y + 7, 5, 1);
-    }, true);
+      k.put(q, 0, 0, true);
+    });
   }
-  function petRest(k, f) { // curled up on the tree, or lying down with a bone
-    return sprite('rest' + k + f, 26, 16, function (p) {
-      var cat = k === 'cat', a = cat ? '#e8964a' : '#b9793f', d = cat ? '#c97430' : '#8f5829', w = '#fff3dc', e = '#3a2430', y = cat ? 0 : f;
-      p(a, 3, 8, 13, 6); p(a, 5, 7, 9, 1); p(d, 6, 7, 1, 4); p(d, 9, 7, 1, 4); p(w, 12, 12, 6, 2);
-      if (cat) { p(a, 2, 13, 9, 1); p(d, 2, 11 - f, 2, 3); p(a, 14, 5, 8, 7); p(a, 14, 3, 2, 2); p(a, 20, 3, 2, 2); p('#f0907f', 15, 4); p('#f0907f', 20, 4); p(d, 17, 5, 2, 2); p(w, 17, 9, 3, 2); p(e, 15, 8, 2, 1); p(e, 19, 8, 2, 1); p('#e0605a', 18, 9); }
-      else { p(a, 1, 9 - f * 2, 3, 3); p(a, 14, 4 + y, 8, 7); p(d, 13, 5 + y, 2, 5); p(d, 20, 5 + y, 2, 4); p(w, 17, 8 + y, 5, 3); p(e, 16, 6 + y, 1, 2); p(e, 19, 6 + y, 1, 2); p(e, 21, 8 + y); p('#c8463c', 14, 11, 3, 1); }
-    }, true);
+  function petRest(kind, f) { // curled up on the tree, or lying down with a bone; 28 x 19, facing right
+    return kit('rest' + kind + f, 28, 19, function (k) {
+      var cat = kind === 'cat', a = cat ? '#eda55e' : '#dcab74', d = cat ? '#c97b42' : '#9b6b4d', w = '#fbf0de', ey = '#43323a', h, y = cat ? 0 : f;
+      k.S(R(3, 9, 16, 8, 3), a, { n: 2 }); if (cat) { [7, 10, 13].forEach(function (x) { k.r(d, x, 9, 1, 4); }); k.S(R(2, 14 - f, 3, 3, 1), a); k.S(R(12, 15, 6, 2, 1), w, { d: .1 }); } else { k.f(E(9, 12, 4, 2), d); k.S(R(1, 10 - f * 2, 2, 4), w, { d: .1 }); k.S(R(15, 15, 7, 2, 1), w, { d: .1 }); }
+      k.oy = -y;
+      if (cat) { h = or(E(19, 9.6, 6.4, 5), P([[13, 7], [13, 1], [18, 5]]), P([[20, 5], [25, 1], [25, 7]])); k.S(h, a); k.r(d, 18, 5, 1, 2); k.r(d, 20, 5, 1, 2); k.f(E(19, 12, 3, 1.6), w); k.px(ey, 14, 9, 15, 10, 16, 9, 22, 9, 23, 10, 24, 9); k.px('#c4615c', 19, 11); }
+      else { h = E(19.4, 8.6, 6, 5); k.S(h, w, { d: .12 }); k.f(and(h, function (x, y) { return x < 18 && y < 9; }), a); k.S(E(13.6, 9, 2, 4, 14), d); k.S(E(25.4, 8.6, 1.2, 3.6, -10), d); k.r(ey, 16, 7, 2, 2); k.r(ey, 22, 7, 2, 2); k.r(ey, 19, 9, 3, 2); }
+    });
   }
-  function bone() { return sprite('bone', 14, 8, function (p) { p('#fff8e6', 3, 3, 8, 2); p('#fff8e6', 1, 1, 3, 2); p('#fff8e6', 1, 5, 3, 2); p('#fff8e6', 10, 1, 3, 2); p('#fff8e6', 10, 5, 3, 2); p('#e2d2a8', 3, 4, 8, 1); }, true); }
-  function ball(f) { return sprite('ball' + f, 9, 9, function (p) { p('#e0483c', 2, 1, 5, 7); p('#e0483c', 1, 2, 7, 5); if (f) p('#ffcf3f', 1, 4, 7, 1); else p('#ffcf3f', 4, 1, 1, 7); p('#ffb0a5', 2, 2, 2, 1); }, true); }
+  function bone() { return kit('bone', 16, 9, function (k) { k.S(or(R(4, 3, 8, 3), E(3, 2.5, 1.5, 1.5), E(3, 6, 1.5, 1.5), E(12, 2.5, 1.5, 1.5), E(12, 6, 1.5, 1.5)), '#fdf6e6'); }); }
+  function ball(f) { return kit('ball' + f, 11, 11, function (k) { k.S(E(5, 5, 4, 4), '#e0705f'); if (f) k.r('#f7d05a', 1, 5, 9, 1); else k.r('#f7d05a', 5, 1, 1, 9); k.px('#fbd0c8', 3, 3, 4, 2); }); }
   function catTree() {
-    return sprite('cattree', 30, 46, function (p) {
-      p('#a9825a', 3, 41, 24, 4); p('#c9a27a', 3, 41, 24, 2);
-      [[8, 12, 30], [19, 25, 17]].forEach(function (q) { p('#d8b98c', q[0], q[1], 5, q[2]); for (var y = q[1] + 1; y < q[1] + q[2]; y += 3) p('#b08a5a', q[0], y, 5, 1); });
-      p('#7f6bb0', 1, 9, 20, 4); p('#a08fd0', 1, 9, 20, 2); p('#7f6bb0', 14, 23, 15, 4); p('#a08fd0', 14, 23, 15, 2);
-      p('#5a4a50', 26, 27, 1, 6); p('#e8586a', 25, 33, 3, 3);
-    }, true);
+    return kit('cattree', 32, 48, function (k) {
+      k.S(R(3, 41, 25, 4, 1), WD); [[8, 12, 29], [19, 26, 15]].forEach(function (q) { k.S(R(q[0], q[1], 5, q[2]), '#ecd3ad'); for (var y = q[1] + 1; y < q[1] + q[2]; y += 3) k.r('#cfa97c', q[0], y, 5, 1); });
+      k.S(R(1, 8, 21, 5, 1), '#b8a4d8', { n: 2 }); k.S(R(14, 23, 16, 5, 1), '#b8a4d8', { n: 2 }); k.r(OL, 27, 29, 1, 4); k.S(E(27, 35, 1.6, 1.6), '#e07f78');
+    });
   }
 
-  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, pet: pet, put: put, layer: layer, enrich: enrich, person: person, LOOK: LOOK, staff: staff, breakRoom: breakRoom, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
-    paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, plant: plant };
-  // an <img>-ready picture of a sprite for the page's own panels; scale is pixels per unit
-  T.pic = function (c, scale) {
-    var r = c.r || 1, o = c;
-    if (c.ox) { o = make(60, 88); o.getContext('2d').drawImage(c, -8, -6); } // people: trim the margin
-    return '<img alt="" class="px" src="' + o.toDataURL() + '" style="width:' + o.width / r * scale + 'px;height:' + o.height / r * scale + 'px">';
-  };
+  /* ---------- outdoors: the title and the ending ---------- */
+  function bigCherry(k, x, y, s) { // stands on x,y
+    var H = function (v) { return v * s; }, tr = or(P([[x - H(5), y], [x - H(3), y - H(34)], [x + H(3), y - H(34)], [x + H(6), y]]), P([[x, y - H(24)], [x + H(14), y - H(40)], [x + H(16), y - H(37)], [x + H(3), y - H(16)]])); k.shadow(x, y, H(14), 3, '#8fae6e'); k.S(tr, '#a8765c', { n: 2 });
+    var B = [[-14, -48, 14, 11], [2, -58, 18, 13], [18, -50, 14, 11], [8, -40, 15, 10], [-8, -38, 11, 8]].map(function (b) { return E(x + H(b[0]), y + H(b[1]), H(b[2]), H(b[3])); }), m = or(B); k.S(m, '#f3b6c0', { line: '#9a5a68', d: .1, l: .3, n: 2 }); k.f(and(m, function (i, j) { return !m(i, j + Math.round(H(5))); }), '#e39fae');
+    [[-16, -53], [-2, -64], [14, -56], [8, -46], [-6, -44], [22, -48]].forEach(function (b, n) { k.f(E(x + H(b[0]), y + H(b[1]), H(6 - n % 2), H(2.6)), '#fbd5d8'); });
+  }
+  function paintHouse(k, dx) { // cream boards and honey trim under a brown roof, like the shop inside
+    var i, X = 214 + dx; k.shadow(X + 100, 186, 108, 4, '#8fae6e'); k.S(R(X, 98, 201, 87), CREAM, { n: 2, d: .1 }); for (i = 104; i < 180; i += 8) k.r('#efdfc6', X + 1, i, 199, 1); k.S(R(X - 1, 98, 5, 87), FRAME); k.S(R(X + 197, 98, 5, 87), FRAME); k.S(R(X - 2, 179, 205, 6), '#b98468');
+    k.S(R(X + 152, 40, 15, 28), '#c9857a'); k.S(R(X + 150, 37, 19, 4, 1), '#8f625c'); k.S(P([[X - 13, 102], [X + 20, 52], [X + 181, 52], [X + 214, 102]]), '#a3675e', { n: 3 }); for (i = 60; i < 100; i += 8) for (var j = X - 10 + (i >> 3 & 1) * 6; j < X + 212; j += 12) if (j > X + 20 - (i - 52) * .66 + 2 && j < X + 176 + (i - 52) * .66) k.r('#8f564f', j, i, 7, 1); k.S(R(X - 14, 99, 229, 4, 1), '#8f625c');
+    k.S(R(X + 23, 76, 154, 25, 2), '#8cc3d4', { line: '#4a6a7c', n: 2 }); k.S(R(X + 27, 79, 146, 19, 1), '#fdf9ef', { line: '#6a9cb0', d: .05 });
+    [12, 138].forEach(function (w, n) { var x = X + w, g = R(x + 3, 118, 44, 33); k.S(R(x, 115, 50, 39, 1), FRAME); k.f(Q.grow(g), OL); k.f(g, '#fbe7b0'); k.r('#fdf3d0', x + 3, 118, 44, 8); k.put(device({ y: n ? 'd' : 'l', stage: 2 }).kit, x + (n ? 19 : 4), 128); k.put(device({ y: n ? 'c' : 'd', stage: 2 }).kit, x + (n ? -1 : 24), 128); k.r(FRAME, x + 24, 117, 3, 35); k.S(R(x - 3, 153, 56, 7), WD2); for (var i = 0; i < 9; i++) { k.f(E(x + i * 6 + 1, 152 - i % 2, 3.6, 3.4), i % 2 ? '#7fb574' : '#5f9a68'); if (i % 3 === 1) k.S(R(x + i * 6, 149, 2, 2), '#f2a0a8', { line: null }); } });
+    k.S(R(X + 76, 111, 46, 74), WD2); k.S(R(X + 81, 116, 36, 69), '#8f6055'); k.S(R(X + 86, 121, 26, 25), '#fbe7b0', { d: 0 }); k.r('#8f6055', X + 98, 121, 2, 25); k.r('#83564f', X + 86, 153, 26, 26); k.S(R(X + 111, 150, 2, 6), '#f2b957');
+    for (i = 0; i < 25; i++) { k.f(E(X + 1 + i * 8.3, 103 + Math.sin(i) * 2, 4.6, 3.4), ['#7fb574', '#93c585', '#5f9a68'][i % 3]); if (i % 3 === 0) k.r('#f7d05a', X + i * 8.3, 107, 2, 3); }
+    shroom(k, X - 6, 189, 1); shroom(k, X + 6, 190); 
+  }
+  function paintTitle(k, x0, y0, x1, y1) {
+    var i, w = x1 - x0, r = function (n) { return ((Math.sin(n * 127.1) * 43758.5) % 1 + 1) % 1; };
+    k.r('#a9d8e0', x0, y0, w, 150 - y0); k.r('#bfe0e2', x0, 50, w, 100); k.r('#d9ecdf', x0, 96, w, 54);
+    for (i = 0; i < 6; i++) { var cx = x0 + 40 + i * 105, cy = 4 + r(i + 1) * 40; k.f(or(E(cx, cy, 24, 6), E(cx - 8, cy - 5, 10, 7), E(cx + 8, cy - 7, 13, 9)), '#f6fbf4'); }
+    for (i = x0 - 20; i < x1 + 40; i += 74) k.f(E(i, 142, 64, 26 + r(i) * 12), '#c3dcb8'); for (i = x0 - 40; i < x1 + 40; i += 92) k.f(E(i, 148, 70, 20 + r(i + 4) * 10), '#a9cba6');
+    k.r('#b0c98a', x0, 142, w, y1 - 142); k.r('#c3d79c', x0, 142, w, 2);
+    for (i = x0 + 8; i < x1 + 20; i += 40) { var s = E(i, 146 - r(i), 11 + r(i) * 5, 9); k.S(s, '#8fb88e', { line: '#6a9470', d: .1 }); }
+    [[-60, 160, 1], [10, 166, 1.25], [150, 158, 1.05], [462, 166, 1.25], [540, 160, 1]].forEach(function (t) { if (t[0] > x0 - 40 && t[0] < x1 + 40) bigCherry(k, t[0], t[1], t[2]); });
+    paintHouse(k, 0);
+    k.f(P([[298, 187], [330, 187], [350, y1 + 1], [236, y1 + 1]]), '#f1d5ae'); for (i = 0; i < 14; i++) k.r('#dfb791', 286 + r(i) * 34 - i, 190 + i * 3, 7, 1);
+    plant(k, 282, 190); plant(k, 346, 190);
+    for (i = x0; i < x1; i += 11) { var gy = 194 + r(i) * (y1 - 198); if (i > 232 && i < 352) continue; k.px('#8fae6e', i, gy | 0, i + 1, (gy | 0) + 1, i + 3, gy | 0); if (r(i + 1) > .6) k.S(R(i + 5, gy | 0, 2, 2), r(i) > .5 ? '#fdf9ef' : '#f7d05a', { line: '#8fae6e' }); }
+    for (i = 0; i < 26; i++) k.r('#f7c9d0', x0 + r(i + 7) * w, 160 + r(i + 70) * (y1 - 162), 2, 1);
+  }
+
+  T.art = { petRest: petRest, bone: bone, ball: ball, catTree: catTree, pet: pet, put: put, person: person, LOOK: LOOK, staff: staff, breakRoom: breakRoom, visitor: visitor, device: device, badge: badge, star: star, icon: icon,
+    paintShop: paintShop, counter: counter, bench: benchArt, shelves: shelves, rack: rack, sellTable: sellTable, table: table, bin: bin, paintHouse: paintHouse, paintTitle: paintTitle };
+  // an <img>-ready picture of a sprite for the page's own panels; scale is pixels per dot
+  T.pic = function (c, scale) { return '<img alt="" class="px" src="' + c.toDataURL() + '" style="width:' + c.width * scale + 'px;height:' + c.height * scale + 'px">'; };
 })();

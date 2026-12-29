@@ -18,7 +18,7 @@
 
   T.newGame = function () {
     var S = { v: 1, day: 1, phase: 'tut', cash: 0, parts: 0, lv: {}, shelf: [], wipe: [null, null, null], hw: [null, null], os: [null, null, null],
-      table: [null, null, null, null, null], counter: [null, null, null], sell: [null, null], hands: [], px: 230, py: 128, dir: 'f',
+      table: [null, null, null, null, null], counter: [null, null, null], sell: [null, null], hands: [], px: 230, py: 145, dir: 'f',
       mini: { day: 0, wins: {} }, brk: { next: 0, due: 0, win: 0, cup: 0, last: '' }, grants: [], board: [], rerolled: false, boost: {}, seen: {}, nid: 1, R: null, receipt: null,
       stats: { delivered: 0, earned: 0, grants: 0, scrapped: 0, best: 0, bulk: 0 } };
     for (var k in T.UP) S.lv[k] = T.UP[k].base;
@@ -197,11 +197,11 @@
 
   T.startShift = function (S) {
     S.phase = 'shift'; S.receipt = null;
-    S.px = 230; S.py = 128;
+    S.px = 230; S.py = 145;
     S.R = { time: 0, donors: [], clients: [], sched: T.plan(S), hold: [], q: [], pause: 0, emp: [], n: 1,
       delivered: 0, stipends: 0, bonus: 0, walkD: 0, walkC: 0, accepted: 0, scrapped: 0, away: 0, served: 0, bulk: 0, partsGot: 0, types: { c: 0, l: 0, d: 0 } };
     [['clerk', 150], ['wipeT', 193], ['hwT', 259], ['osT', 325]].forEach(function (e) {
-      if (S.lv[e[0]]) S.R.emp.push({ k: e[0], x: e[1], y: 126, home: e[1], hold: null, task: null, wait: 1, dir: 'f' });
+      if (S.lv[e[0]]) S.R.emp.push({ k: e[0], x: e[1], y: T.WALK_Y, home: e[1], hold: null, task: null, wait: 1, dir: 'f' });
     });
     S.R.pets = ['cat', 'dog'].filter(function (k) { return S.lv[k]; }).map(function (k, i) { return { k: k, x: 60 + i * 80, y: 203, ty: 203, to: 60 + i * 80, wait: 2 + i * 2, dir: 'r' }; });
     S.boost = {};
@@ -399,7 +399,7 @@
     var list = T.staged(S, o).map(function (i) { var d = S.table[i]; S.table[i] = null; return d; });
     serve(S, o, list, T.TABLE.x, 146);
   }
-  // Tapping the Hardware Bench again while it works asks for a second pass straight after the first.
+  // Tapping the Upgrade Bench again while it works asks for a second pass straight after the first.
   function twice(S, bay, holding) {
     var c = [bay, 0, 1].map(function (i) { return S.hw[i]; }).filter(function (j) {
       return j && j.t > 0 && !j.two && j.d.tier + 1 < T.DEVICES[j.d.y].maxTier && (!holding || S.R.time - j.at < 2.5); // with another machine in hand, only right after setting one down
@@ -457,7 +457,7 @@
       if (i >= T.spots(S)) return false;
       var d = T.dev(S, e.y, { dead: !!e.dead });
       if (S.lv.scan && d.dead) d.known = true;
-      R.donors.push({ id: R.n++, k: 'donor', look: RI(0, 999), spot: i, dev: d, st: 'in', x: T.DOOR.x, y: T.DOOR.y, path: [[T.DOOR.x, 84], [T.SPOTS[i], 88]], p: 1, max: T.DONOR_PATIENCE * T.WAIT[S.lv.wait].bonus });
+      R.donors.push({ id: R.n++, k: 'donor', look: RI(0, 999), spot: i, dev: d, st: 'in', x: T.DOOR.x, y: T.DOOR.y, path: [[T.DOOR.x, 84], [T.SPOTS[i], 84]], p: 1, max: T.DONOR_PATIENCE * T.WAIT[S.lv.wait].bonus });
     } else {
       if (e.org && R.clients.some(function (c) { return c.org && c.st !== 'out'; })) return false;
       var order = [1, 0, 2, 3, 4];
@@ -768,7 +768,7 @@
       if (e.wait > 0) { e.wait -= dt; e.moving = false; return; }
       if (!e.task) {
         e.task = e.hold ? dest(view(), e) : source(view(), e);
-        if (!e.task) { e.moving = !step(e, e.home, 126, v); if (!e.moving) { e.dir = 'f'; e.wait = .25; } return; }
+        if (!e.task) { e.moving = !step(e, e.home, T.WALK_Y, v); if (!e.moving) { e.dir = 'f'; e.wait = .25; } return; }
       }
       var t = e.task, g = T.stand(t);
       e.moving = true;

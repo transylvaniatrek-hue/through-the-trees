@@ -1,139 +1,140 @@
-/* The people, drawn in the 16-bit style: two dots to every world unit, dark outlines, bright shaded clothes.
-   Colors come from LOOK in art.js. A figure is 76 x 98 dots, feet at y 88, middle at x 38. */
+/* The people: big round heads, small bodies, brown outlines. A figure is 38 x 48 dots, middle at x 18.5,
+   feet on the bottom line at y 45. Colors and clothes come from LOOK in art.js. */
 (function () {
-  function mk(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function rgb(h) { if (Array.isArray(h)) return h; if (h[0] === 'r') return h.match(/[\d.]+/g).slice(0, 3).map(Number); if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; var n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
-  function mul(c, k) { c = rgb(c); return k <= 1 ? c.map(function (v, i) { return Math.round(v * (k + (i === 2 ? (1 - k) * .22 : 0))); }) : c.map(function (v) { return Math.round(v + (255 - v) * (k - 1)); }); }
-  T.grade = function (im) { // richer, slightly deeper colors for everything painted
-    var a = im.data, i, n, L, q = [1.015, 1, 1];
-    for (i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; L = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11; for (n = 0; n < 3; n++) a[i + n] = (L + (a[i + n] - L) * 1.2) * q[n] - 6; }
-    return im;
-  };
-  function edge(im) { // a dark line around the whole figure
-    var w = im.width, h = im.height, a = im.data, src = new Uint8Array(w * h), x, y, i;
-    for (i = 0; i < src.length; i++) src[i] = a[i * 4 + 3] ? 1 : 0;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = y * w + x; if (src[i] || !((x && src[i - 1]) || (x < w - 1 && src[i + 1]) || (y && src[i - w]) || (y < h - 1 && src[i + w]))) continue; a[i * 4] = 32; a[i * 4 + 1] = 23; a[i * 4 + 2] = 34; a[i * 4 + 3] = 255; }
-    return im;
-  }
-  // proportions: head, body, arms and legs, then where the face sits
-  var P = { hw: 14, hh: 13.5, ov: 3, bw: 11.5, bh: 24, lh: 20, lw: 8, lg: 4.8, st: 3, al: 18, aw: 6.4, taper: .04, tall: 4, ey: .14, ex: .42, ew: 3, eh: 5, my: .6, shine: 1 };
+  var Q = T.kit, R = Q.R, E = Q.E, or = Q.or, and = Q.and, cut = Q.cut, grow = Q.grow, dk = Q.dk, lt = Q.lt, rgb = Q.rgb, OL = Q.OL;
+  var SKIN = [['#fbd9c0', '#eab79c', '#f3ab98'], ['#f3c6a0', '#dba47e', '#ee9f86'], ['#d9a074', '#bd835c', '#d98468'], ['#9a6549', '#825240', '#b56a58'], ['#f7cfaa', '#e2ad86', '#f0a48c'], ['#e4a474', '#cb8a5e', '#dd8468']];
+  function oval(cx, cy, rx, ry, p, q) { return Q.shape([Math.floor(cx - rx), Math.floor(cy - ry), Math.ceil(cx + rx) + 1, Math.ceil(cy + ry) + 1], function (x, y) { return Math.pow(Math.abs(x - cx) / rx, p) + Math.pow(Math.abs(y - cy) / ry, q) <= 1; }); }
+  function mir(s) { return Q.shape([37 - s.b[2] + 1, s.b[1], 37 - s.b[0] + 1, s.b[3]], function (x, y) { return s(37 - x, y); }); }
+  function both(s) { return or(s, mir(s)); }
+  var HEAD = oval(18.5, 19, 10.4, 9.2, 2.7, 2.5), DOME = oval(18.5, 18, 11.3, 10.6, 2.5, 2.3);
+  var CURLS = [[8, 13, 4.3], [12, 8, 4.5], [18.5, 6.3, 4.8], [25, 8, 4.5], [29, 13, 4.3], [6.6, 19, 4.1], [30.4, 19, 4.1], [7.2, 25, 4], [29.8, 25, 4], [8.8, 30, 3.6], [28.2, 30, 3.6]];
+  function balls(a) { return or(a.map(function (c) { return E(c[0], c[1], c[2], c[2]); })); }
+  var FRINGE = { curly: '5543324433443344233455', short: '6655445544332233445566', quiff: '4444333222333344444444', bun: '8765433222223345677888', wavy: '7654322111111122345677', pony: '7654322111111122345677', bob: '7654433343344433445667', long: '7654433343344433445667', gran: '6655443322223344556666', afro: '5544443333333344444455', cap: '4444444444444444444444', beanie: '4444444444444444444444' };
+  var SIDE = { curly: 25, wavy: 28, long: 28, bob: 27, bun: 21, gran: 21, pony: 21, afro: 20, short: 19, quiff: 19, cap: 20, beanie: 20 };
+
   T.figure = function (L, dir, pose, f, face) {
-    var W = 76, H = 98, im = new ImageData(W, H), a = im.data, cx = 38, clip = null;
-    function dot(x, y, c) { if (x < 0 || y < 0 || x >= W || y >= H || (clip && !clip(x, y))) return; var i = (y * W + x) * 4; a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; a[i + 3] = 255; }
-    var hit = new Uint8Array((W + 12) * (H + 12)), Q = W + 12; // room around the edge, so shading can look past it
-    function shape(col, fn, flat) {
-      var c = rgb(col), d = mul(c, .7), l = mul(c, 1.24), b = fn.b || [0, 0, W, H], x0 = Math.max(0, Math.floor(b[0]) - 1), y0 = Math.max(0, Math.floor(b[1]) - 1), x1 = Math.min(W, Math.ceil(b[2]) + 1), y1 = Math.min(H, Math.ceil(b[3]) + 1), x, y, i;
-      if (!flat) hit.fill(0);
-      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) if (fn(x, y)) { if (flat) dot(x, y, c); else hit[(y + 6) * Q + x + 6] = 1; }
-      if (flat) return;
-      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { // light from the upper left, with a speckled edge to the shadow
-        i = (y + 6) * Q + x + 6; if (!hit[i]) continue;
-        dot(x, y, !hit[i + 2 * Q + 2] ? d : !hit[i - Q - 1] ? l : col !== skin && (x + y) & 1 && !hit[i + 5 * Q + 5] ? d : c);
-      }
-    }
-    function E(x0, y0, rx, ry) { var q = function (x, y) { var u = (x + .5 - x0) / rx, v = (y + .5 - y0) / ry; return u * u + v * v <= 1; }; q.b = [x0 - rx, y0 - ry, x0 + rx, y0 + ry]; return q; }
-    function R(x0, y0, w, h, r) { r = r === undefined ? 2 : r; var q = function (x, y) { x += .5; y += .5; if (x < x0 || y < y0 || x > x0 + w || y > y0 + h) return false; var dx = Math.max(x0 + r - x, x - x0 - w + r, 0), dy = Math.max(y0 + r - y, y - y0 - h + r, 0); return dx * dx + dy * dy <= r * r + .3; }; q.b = [x0, y0, x0 + w, y0 + h]; return q; }
-    function px(col, x, y, w, h) { var c = rgb(col); x = Math.round(x); y = Math.round(y); for (var j = 0; j < (h || 1); j++) for (var i = 0; i < (w || 1); i++) dot(x + i, y + j, c); }
-    var or = function () { var F = [].slice.call(arguments), q = function (x, y) { for (var i = 0; i < F.length; i++) if (F[i](x, y)) return true; return false; }; if (F.every(function (o) { return o.b; })) q.b = [0, 1, 2, 3].map(function (n) { return Math[n < 2 ? 'min' : 'max'].apply(null, F.map(function (o) { return o.b[n]; })); }); return q; };
-    var back = dir === 'b', side = dir === 'r', sit = pose === 'sit', walk = pose === 'walk', tall = L.tall ? P.tall : 0;
-    var lh = (sit ? Math.min(P.lh, 15) : P.lh) + (sit ? 0 : tall), fy = 88, up = walk && f % 2 ? 1 : 0, lt = fy - lh, tt = lt - P.bh + 2 - up, hw = P.hw, hh = P.hh, hy = tt - hh + P.ov;
-    var skin, h; skin = [['#fbd3b4'], ['#e8b088'], ['#c58a5e'], ['#8d5a3c'], ['#f6c9a0'], ['#dfac84']][L.skin][0]; h = L.hair; var bw = P.bw - (L.fem ? 1 : 0), st = L.style;
-    // hair that falls behind
-    var hb = [];
-    if (st === 'long') hb.push(R(cx - hw - 1, hy - 2, hw * 2 + 2, hh + P.bh * .55, 5));
-    if (st === 'bob') hb.push(R(cx - hw - 2, hy - 3, hw * 2 + 4, hh + 5, 5));
-    if (st === 'afro') hb.push(E(cx, hy - 3, hw + 5, hh + 4));
-    if (st === 'curly' || st === 'wavy') { (st === 'wavy' ? [[0, 0], [.35, 1], [.7, 0], [1.02, 1], [1.36, 0], [1.7, 1], [2.02, 0]] : [[0, 0], [.35, 1], [.7, 0], [1.02, 1], [1.32, 0]]).forEach(function (q) { [-1, 1].forEach(function (s) { hb.push(E(cx + s * (hw - 1 + q[1] * 1.6), hy - hh * .25 + q[0] * (hh * .72 + 3), 5.4, 5.8)); }); }); hb.push(R(cx - hw, hy, hw * 2, hh * (st === 'wavy' ? 1.5 : 1) + 3, 4)); }
-    if (st === 'pony' && !back) { var ps = side ? -1 : 1; hb.push(E(cx + ps * (hw + 2), hy + 1, 4.5, 6), E(cx + ps * (hw + 3), hy + 8, 4, 7), E(cx + ps * (hw + 2), hy + 14, 2.6, 5)); }
-    if (hb.length) shape(mul(h, .86), or.apply(null, hb));
-    if (st === 'bun') { shape(h, E(cx, hy - hh - 2, L.fem ? 6 : 5, L.fem ? 5 : 4.5)); if (L.fem) px('#a56bc8', cx - 4, hy - hh + 1, 8, 2); }
-    // legs
-    var lw = P.lw, g1 = cx - P.lg - lw / 2, g2 = cx + P.lg - lw / 2, r1 = walk && f === 1 ? 4 : 0, r2 = walk && f === 3 ? 4 : 0, leg = L.fem ? skin : L.pants;
-    if (side && walk && f % 2) { g1 -= L.fem ? 1 : P.st; g2 += L.fem ? 1 : P.st; r1 = f === 3 ? 3 : 0; r2 = f === 1 ? 3 : 0; }
-    if (sit) { shape(L.fem ? L.skirt : L.pants, R(cx - bw + 1, lt - 3, bw * 2 - 2, 9, 3)); }
-    [[g1, r1, 1], [g2, r2, 0]].forEach(function (q) { var W0 = L.fem ? lw - 1.5 : lw, x = q[0] + (lw - W0) / 2; shape(q[2] && side ? mul(leg, .86) : leg, R(x, lt - 1, W0, lh - 1 - q[1], 1.5)); shape(L.shoes, R(x - (side ? 0 : .8), fy - 5 - q[1], W0 + (side ? 2.5 : 1.6), 5, 2)); });
-    if (L.fem && !sit) shape(L.skirt, function (x, y) { var t = (y - lt + 5) / (lh * .5 + 5); return t >= 0 && t <= 1 && Math.abs(x + .5 - cx) <= bw - 1 + t * 1.2; });
-    // arm on the far side when walking sideways
-    var al = P.al, aw = P.aw, sw = walk ? (f === 1 ? 2 : f === 3 ? -2 : 0) : 0, sl = L.shirtLo && L.shirtLo[0] === '#' ? L.shirtLo : mul(L.shirt, .84);
-    // torso
-    var tor = function (x, y) { var t = (y + .5 - tt) / (P.bh + 1); if (t < 0 || t > 1) return false; var w = bw * (t < .16 ? .74 + t * 1.6 : 1) * (L.fem ? 1 - .16 * Math.sin(Math.min(1, t * 1.15) * Math.PI) : 1 - P.taper * t); if (side) w *= .84; return Math.abs(x + .5 - cx) <= w; };
-    shape(L.blazer || L.shirt, tor); clip = tor;
-    var B = P.bh, Y = function (v) { return tt + B * v; }, U = function (u) { return cx + bw * u; }, sx = side ? 3 : 0;
-    if (!L.hood && !L.keffi && !back) { shape(skin, E(cx + sx, tt, 4, 3.6), 1); }
-    if (L.plaid) { var pl = function (x0, w) { for (var i = 0; i < w; i += 5) px(L.plaid[0], x0 + i, tt, 1, B + 2); }; pl(cx - bw + 1, bw * 2); [.2, .55, .85].forEach(function (v) { px(L.plaid[0], cx - bw, Y(v), bw * 2, 1); }); px(L.plaid[1], cx - bw, Y(.38), bw * 2, 1); px(L.plaid[1], cx - bw, Y(.7), bw * 2, 1);
-      if (!back) { shape(L.tee, R(cx - 4 + sx, tt - 2, 8, B + 6, 0)); px('#c9d3e6', cx - 2 + sx, Y(.32), 5, 1); px(L.print, cx - 4 + sx, Y(.52), 8, 2); px(L.print, cx - 2 + sx, Y(.52) + 3, 6, 1); shape(skin, E(cx + sx, tt, 3.4, 2.8), 1); shape(mul(L.shirt, .84), R(cx - 7 + sx, tt - 1, 3, 6, 1)); shape(mul(L.shirt, .84), R(cx + 4 + sx, tt - 1, 3, 6, 1)); } }
-    if (L.blazer) { if (!back) { shape(L.blouse, function (x, y) { return Math.abs(x + .5 - cx - sx) < 4.6 - (y - tt) * 4.6 / (B * .62); }, 1); shape(skin, E(cx + sx, tt, 3, 3.6), 1); var ld = mul(L.blazer, .78); for (var i = 0; i < B * .6; i++) { var o = 5 - i * 5 / (B * .6); px(ld, cx + sx - o - 1.5, tt + i, 2); px(ld, cx + sx + o, tt + i, 2); } px('#ffcf3f', cx + sx - .5, Y(.72), 2, 2); if (L.chain) { px('#ffcf3f', cx - 2 + sx, tt + 4, 4); px('#ffcf3f', cx - 3 + sx, tt + 3); px('#ffcf3f', cx + 2 + sx, tt + 3); } else px(L.blouse, U(-.72), Y(.3), 4, 2); } }
-    if (L.hood) { shape(mul(L.shirt, .78), E(cx, tt + 1, bw * .82, back ? B * .4 : 5)); if (!back) { shape('#c9d3dc', E(cx + sx, tt, 3.4, 3), 1); px(mul(L.shirt, 1.4), cx - 4 + sx, tt + 5, 1, 4); px(mul(L.shirt, 1.4), cx + 3 + sx, tt + 5, 1, 4); } }
-    if (L.cat && !back) { var ky = Y(.6), kx = cx + sx; px(L.cat, kx - 5, ky - 2, 2, 3); px(L.cat, kx + 3, ky - 2, 2, 3); shape(L.cat, E(kx, ky + 2, 5.4, 3.6), 1); px(L.shirt, kx - 3, ky + 1, 1, 2); px(L.shirt, kx + 2, ky + 1, 1, 2); px(L.cat, kx - 8, ky + 5, 16, 1); }
-    if (L.jacket) { if (!back) { shape(L.tee, R(cx - 5 + sx, tt - 2, 10, B + 6, 0)); px(mul(L.jacket, 1.25), cx - 6 + sx, tt, 1, B); px(mul(L.jacket, 1.25), cx + 5 + sx, tt, 1, B); px('#ffcf3f', U(.7), Y(.35), 3, 2); } else { px('#ffcf3f', cx - 1, Y(.4), 2, 8); px('#ffcf3f', cx - 4, Y(.4) + 2, 8, 2); px('#ffcf3f', cx - 3, Y(.4) + 5, 6, 1); } }
-    if (L.leaf && !back) { [[-5, 0], [-4, 2], [-3, 3], [4, 0], [3, 2], [2, 3]].forEach(function (q) { px('#e8c04a', cx + q[0] + sx, tt + q[1] + 1); }); shape('#ffd95a', E(cx + sx, tt + 7, 2.8, 3.4), 1); px('#c9922e', cx + sx, tt + 6, 1, 6); }
-    if (L.cardigan && !back) { px('#f4efe4', cx - 3 + sx, tt, 7, B + 2); px('#cfc6b4', cx + sx, Y(.35), 1, 1); px('#cfc6b4', cx + sx, Y(.65), 1, 1); }
-    if (L.tie && !back) { px('#f4efe4', cx - 3 + sx, tt, 7, B * .5); px(L.tie, cx - 1 + sx, tt + 2, 3, B * .66); px(mul(L.tie, .8), cx - 1 + sx, tt + 2, 3, 2); }
-    if (L.vest) { px(L.vest, cx - bw, tt, 6, B + 2); px(L.vest, cx + bw - 6, tt, 6, B + 2); if (back) px(L.vest, cx - bw, tt, bw * 2, B + 2); }
-    if (L.pack) { if (back) shape(L.pack, R(cx - bw + 1, tt + 1, bw * 2 - 2, B - 2, 4)); else { px(L.pack, cx - bw + 3, tt, 3, B * .7); px(L.pack, cx + bw - 6, tt, 3, B * .7); } }
-    clip = null;
-    // arms
-    function arm(s, dy, near) { var x = cx + s * (bw + aw * .22) - aw / 2, c = near ? L.blazer || L.shirt : sl; if (side) x = cx - aw / 2 + dy; shape(c, R(x, tt + 2, aw, al - (side ? 0 : dy * .8), aw * .45)); if (L.plaid) { px(L.plaid[0], x + 1, tt + 2 + al * .35, aw - 1, 1); px(L.plaid[0], x + 1, tt + 2 + al * .7, aw - 1, 1); } shape(skin, E(x + aw / 2, tt + 2 + al - (side ? 0 : dy * .8), aw * .52, aw * .5)); }
-    if (pose === 'hold') { [-1, 1].forEach(function (s) { shape(sl, R(cx + s * (bw + aw * .2) - aw / 2, tt + 2, aw, B * .5, aw * .45)); shape(L.blazer || L.shirt, R(cx + (s < 0 ? -bw - 1 : 5), tt + B * .42, bw - 4, aw * .9, 2)); shape(skin, E(cx + s * 6, tt + B * .42 + aw * .45, aw * .5, aw * .5)); }); }
-    else if (pose === 'cheer') [-1, 1].forEach(function (s) { var x = cx + s * (hw + 5); shape(L.blazer || L.shirt, R(cx + s * (bw + 3.5) - 5, tt + 1, 10, aw, 2)); shape(L.blazer || L.shirt, R(x - aw / 2, tt - al * .75, aw, al * .75 + aw, aw * .45)); shape(skin, E(x, tt - al * .75 - 1, aw * .54, aw * .54)); });
-    else if (side) arm(1, sw * 1.2, 1); else { arm(-1, sw, 0); arm(1, -sw, 0); }
-    if (L.keffi) { var ks = L.keffi; shape(ks[0], or(E(cx, tt + 1, bw * .86, 5), back ? E(cx, tt + 2, 4, 4) : function (x, y) { var t = (y - tt) / (B * .72); return t >= 0 && t < 1 && x - cx - 1 > -7 * (1 - t) && x - cx - 1 < 8 * (1 - t * .55); })); for (var yy = tt - 3; yy < tt + B * .68; yy += 3) for (var xx = cx - 9 + (yy / 3 & 1 ? 0 : 2); xx < cx + 10; xx += 4) { var ii = (Math.round(yy) * W + xx) * 4, kc = rgb(ks[0]); if (Math.abs(a[ii] - kc[0]) < 40 && Math.abs(a[ii + 1] - kc[1]) < 45 && Math.abs(a[ii + 2] - kc[2]) < 40) px(ks[1], xx, yy, 2, 1); } }
-    if (L.scarf) { shape(L.scarf, E(cx, tt + 1, bw * .75, 3.6)); if (!back) shape(L.scarf, R(cx + 3, tt + 2, 4, B * .55, 1)); }
-    // head
-    var head = E(cx, hy, hw, hh), ex = side ? hw * .26 : 0, ey = hy + hh * P.ey, dx = hw * P.ex;
-    if (!back) {
-      shape(skin, side ? E(cx, hy + hh * .12, hw, hh * .88) : or(E(cx - hw + .5, hy + hh * .2, 2.6, 3.2), E(cx + hw - .5, hy + hh * .2, 2.6, 3.2)));
-      shape(skin, head);
-      if (L.stubble) shape(mul(skin, .84), function (x, y) { return head(x, y) && y > ey + hh * .36 && !E(cx + ex, ey + hh * .4, 3.6, 2.6)(x, y); }, 1);
-      if (L.beard) { var bd = function (x, y) { return (head(x, y) || E(cx, hy + hh * .72, hw * .72, hh * (L.full ? .62 : .42))(x, y)) && (y > ey + hh * .3 || (Math.abs(x + .5 - cx) > hw * .78 && y > ey - 1)) && !E(cx + ex, ey + hh * .24, hw * .5, hh * .16)(x, y); }; shape(L.beard, bd); }
-      // eyes
-      [-1, 1].forEach(function (s) {
-        var x = Math.round(cx + ex + s * dx - P.ew / 2 + (side && s > 0 ? -hw * .1 : 0)), y = Math.round(ey - P.eh / 2), dk = '#33222c';
-        if (L.shades) return;
-        if (face === 'happy') { for (var i = 0; i < P.ew + 1; i++) px(dk, x + i, y + P.eh * .4 + Math.abs(i - P.ew / 2) * .8, 1, 1); return; }
-        px(dk, x, y, P.ew, P.eh); px('#fff', x, y, 1, 2); px('#fff', x + (s < 0 ? -1 : P.ew), y + 1, 1, P.eh - 2); px(mul(h, .8), x - 1, y - 3, P.ew + 2, 1);
-        if (L.fem) px(dk, s < 0 ? x - 1 : x + P.ew, y);
-        if (face === 'angry') { px(dk, x - (s < 0 ? 1 : 0), y - 3 + (s < 0 ? 0 : 1), P.ew, 1); px(dk, s < 0 ? x + P.ew - 1 : x - 1, y - 2, 2, 1); }
-      });
-      px(mul(skin, .8), cx + ex + (side ? 2 : 0) - .5, ey + hh * .22, 2, 1);
-      var my = Math.round(ey + hh * P.my), mc = L.lips || (L.beard ? '#d98a7c' : '#a3463f'), mx = Math.round(cx + ex);
-      if (face === 'happy') { px('#8f2f33', mx - 3, my, 6, 2); px('#e8707a', mx - 2, my + 2, 4, 1); } else if (face === 'angry') { px(mc, mx - 2, my, 4, 1); px(mc, mx - 3, my + 1); px(mc, mx + 2, my + 1); }
-      else { px(mc, mx - 3, my); px(mc, mx - 2, my + 1, 4, 1); px(mc, mx + 2, my); }
-      if (L.specs || L.glasses) { var gc = L.specs || '#5a4a5a', gw = P.ew + 4, gh = P.eh + 3; [-1, 1].forEach(function (s) { var x = Math.round(cx + ex + s * dx - gw / 2 + (side && s > 0 ? -hw * .1 : 0)), y = Math.round(ey - gh / 2); px(gc, x, y, gw, 1); if (!L.stubble) px(gc, x + 1, y + gh - 1, gw - 2, 1); px(gc, x, y, 1, gh - 1); px(gc, x + gw - 1, y, 1, gh - 1); }); px(gc, cx + ex - 1, ey - 1, 3, 1); }
-      if (L.shades) { var s0 = Math.round(cx + ex - dx - P.ew / 2 - 2), sw0 = Math.round(dx * 2 + P.ew + 4), sh = Math.max(5, P.eh); px('#1b1724', s0, ey - sh / 2, sw0, 2); [-1, 1].forEach(function (s) { shape('#1b1724', R(cx + ex + s * dx - P.ew / 2 - 1.5, ey - sh / 2, P.ew + 3, sh, 2), 1); px('#6fd0e8', cx + ex + s * dx - P.ew / 2, ey - sh / 2 + 2, 2, 1); }); }
-      if (L.fem) [-1, 1].forEach(function (s) { px(L.fem, cx + s * hw - 1, hy + hh * .52, 2, 3); });
-    }
-    // hair over the top
-    var cap = E(cx, hy - 1, hw + 1.4, hh + 1), top = function (x, y) { return cap(x, y); }, line;
-    if (back) line = function (x) { return hy + hh * (st === 'short' || st === 'cap' || st === 'quiff' || L.fem ? .55 : 1.2) - Math.pow((x - cx) / hw, 2) * 2; };
-    else line = function (x) {
-      var u = (x + .5 - cx - ex * .5) / hw, v = Math.abs(u), side0 = v > .84 ? .22 : 0;
-      if (L.fem) return hy + hh * (v > .86 ? .5 : -.62 + (.75 - u) * .26);
-      if (st === 'quiff') return hy + hh * (v > .84 ? .1 : -.52);
-      if (st === 'wavy' || st === 'pony') return hy + hh * (v > .84 ? .16 : -.62 + v * .2);
-      if (st === 'long' || st === 'bob') return hy + hh * (v > .8 ? .6 : -.34 - (u > .1 ? .16 : 0));
-      if (st === 'curly') return hy + hh * (v > .78 ? .3 : -.34) + ((Math.round(x / 3)) & 1);
-      return hy + hh * (side0 ? side0 : -.4 + (u > .2 ? -.12 : 0));
+    var k = new Q.Kit(38, 48), st = L.beanie ? 'beanie' : L.style, s = SKIN[L.skin], sk = s[0], sd = s[1], back = dir === 'b', side = dir === 'r', sit = pose === 'sit', walk = pose === 'walk';
+    var hair = L.hair, hd = dk(hair, .28), hl = lt(hair, rgb(hair)[0] > 150 ? .28 : .17), up = walk && f % 2 ? 1 : 0, i;
+    var S = function (a, c, o) { return k.S(a, c, o); }, F = function (a, c) { k.f(a, c); };
+    // hair that falls behind the shoulders
+    var bk = null;
+    if (st === 'curly') bk = or(balls(CURLS), R(8, 12, 22, 18));
+    if (st === 'afro') bk = balls([[9, 12, 5], [14, 7, 5.4], [23, 7, 5.4], [28, 12, 5], [18.5, 6, 5.4], [7.4, 18, 4.4], [29.6, 18, 4.4]]);
+    if (st === 'wavy') bk = or(R(7, 12, 24, 18, 3), balls([[7.6, 20, 2.8], [29.4, 20, 2.8], [7.2, 26, 3], [29.8, 26, 3], [8.6, 31, 3.2], [28.4, 31, 3.2]]));
+    if (st === 'bob') bk = or(R(7, 12, 24, 17, 3), balls([[8.4, 26, 2.8], [28.6, 26, 2.8]]));
+    if (st === 'long') bk = R(7, 12, 24, 22, 3);
+    if (st === 'pony' && !back) { var t = side ? 0 : 1, tail = or(E(30.5, 12, 3.4, 4), E(32, 18, 3, 5), E(31, 24, 2.2, 4)); S(t ? tail : mir(tail), hair, { d: .28, n: 2 }); }
+    var strands = function () {
+      if (st === 'wavy') [7, 30].forEach(function (x) { var q = x < 18 ? 1 : 0; k.px(hd, x, 18, x, 19, x + q, 23, x + q, 24, x, 28, x, 29, x + q, 31); });
+      if (st === 'curly') [[6, 20], [7, 26], [9, 31], [30, 20], [29, 26], [27, 31]].forEach(function (c) { var x = c[0], y = c[1]; k.px(hd, x - 1, y + 1, x, y + 2, x + 1, y + 2, x + 2, y + 1); k.px(hl, x, y - 2, x + 1, y - 2); });
     };
-    shape(h, function (x, y) { return top(x, y) && y < line(x); });
-    if (st === 'quiff') shape(h, or(E(cx + 2, hy - hh * .82, hw * .8, hh * .34), E(cx + hw * .35, hy - hh * .98, hw * .5, hh * .22)));
-    if (st === 'curly') [[-.7, -.62], [-.25, -.86], [.25, -.86], [.7, -.62], [-.95, -.2], [.95, -.2]].forEach(function (q) { shape(h, E(cx + q[0] * hw, hy + q[1] * hh, 4.6, 4.2)); });
-    if (!L.beanie && st !== 'cap' && !L.beret) shape(L.hi || mul(h, 1.24), function (x, y) { var u = (x - cx) / hw; return top(x, y) && Math.abs(u) < .62 && Math.abs(y - (hy - hh * .74 + u * u * hh * .4)) < P.shine && (x % 5 !== 0); }, 1);
-    if (back) {
-      if (st === 'long') shape(h, R(cx - hw, hy, hw * 2, hh + B * .5, 5));
-      if (st === 'wavy' || st === 'curly') { shape(h, or.apply(null, hb)); for (i = 0; i < 12; i++) shape(i % 2 ? L.hi : mul(h, .76), E(cx - hw + 4 + i * 7 % (hw * 2 - 6), hy + 1 + i * 5 % (hh * 1.3), 2.6, 1.3), 1); }
-      if (st === 'pony') { shape(h, or(E(cx, hy + hh * .5, 5, 7), E(cx, hy + hh * .5 + 9, 4, 8))); px('#e0483c', cx - 3, hy + 1, 6, 2); }
-    } else {
-      if (st === 'long') [-1, 1].forEach(function (s) { shape(h, R(cx + s * (hw - 1) - 2.5, hy, 5, hh + B * .35, 2)); });
-      if (st === 'wavy' || st === 'curly') [-1, 1].forEach(function (s) { (st === 'wavy' ? [0, 1, 2, 3, 4] : [0, 1, 2]).forEach(function (q) { shape(q === 1 ? L.hi || h : h, E(cx + s * (hw + (q & 1 ? 1.4 : -.4)), hy + hh * .35 + q * hh * .5, 3.8, 4.4)); }); });
-      if (st === 'pony') px('#e0483c', cx + (side ? -1 : 1) * (hw - 1) - 2, hy - 4, 4, 2);
-      if (L.fem) [-1, 1].forEach(function (s) { px(h, cx + s * (hw - .5) - 1, hy - 2, 2, hh * .5); });
+    if (bk && !back) { S(bk, hair, { d: .28, n: 2 }); strands(); }
+    // legs
+    var sh = L.shoes, pt = L.skirt || L.pants;
+    if (sit) { S(or(R(13, 37, 5, 5, 1), R(20, 37, 5, 5, 1)), pt); S(R(12, 42, 5, 2), sh); S(R(21, 42, 5, 2), sh); }
+    else {
+      var a = 13, b = 21, la = 0, lb = 0;
+      if (walk) { if (side) { if (f % 2) { a = f === 1 ? 10 : 11; b = f === 1 ? 24 : 23; la = f === 3 ? 2 : 0; lb = f === 1 ? 2 : 0; } else { a = 15; b = 18; } } else { la = f === 1 ? 2 : 0; lb = f === 3 ? 2 : 0; } }
+      [[a, la, 0], [b, lb, 1]].forEach(function (q) { var leg = L.skirt ? sk : pt; S(R(q[0], 37, 4, 6 - q[1]), side && !q[2] ? dk(leg, .15) : leg); S(side ? R(q[0], 43 - q[1], 6, 2) : R(q[0] - (q[2] ? 0 : 1), 43 - q[1], 5, 2), sh); });
+      S(L.skirt ? R(11, 36 - up, 16, 5, 1) : R(12, 36 - up, 14, 3), pt);
     }
-    if (L.beanie) { shape(L.beanie, function (x, y) { return E(cx, hy - 2, hw + 2, hh + 3)(x, y) && y < hy - hh * .36; }); shape(mul(L.beanie, 1.18), R(cx - hw - 2, hy - hh * .5, hw * 2 + 4, 5, 2)); for (i = -hw; i < hw + 2; i += 3) px(mul(L.beanie, .78), cx + i, hy - hh * .5 + 1, 1, 3); }
-    if (st === 'cap') { shape(L.cap, function (x, y) { return E(cx, hy - 2, hw + 2, hh + 2)(x, y) && y < hy - hh * .34; }); if (!back) shape(mul(L.cap, .78), R(cx - hw * .8 + ex, hy - hh * .42, hw * 1.6 + 2, 4, 2)); }
-    if (L.beret) { shape(L.beret, E(cx - 2, hy - hh * .82, hw + 2, hh * .4)); px(mul(L.beret, .7), cx - 2, hy - hh * 1.25, 2, 3); }
-    if (L.phones) { shape(L.phones, function (x, y) { return E(cx, hy - 1, hw + 3.4, hh + 3.4)(x, y) && !E(cx, hy - 1, hw + 1, hh + 1)(x, y) && y < hy; }); [-1, 1].forEach(function (s) { shape(L.phones, R(cx + s * (hw + 1.5) - 3, hy - 3, 6, 10, 2.5)); }); }
-    var c = mk(W, H); c.getContext('2d').putImageData(T.grade(edge(im)), 0, 0);
-    c.r = 2; c.ox = c.oy = 6; c.w = 26; return c;
+    // everything above the waist rides up a dot while stepping
+    var oy = k.oy; k.oy = up;
+    var top = L.shirt, arm = function (s0, dy) { var h = R(7, 36 - dy, 3, 3, 1), m = or(R(8, 30, 4, 7 - dy, 1), R(7, 32, 4, 4 - dy)); S(s0 ? mir(h) : h, sk, { d: .15 }); S(s0 ? mir(m) : m, top); };
+    var sw = walk ? (f === 1 ? 2 : f === 3 ? -2 : 0) : 0;
+    if (pose === 'cheer') { }
+    else if (pose === 'hold') { S(both(R(9, 33, 4, 3, 1)), sk, { d: .15 }); S(both(or(R(8, 29, 4, 5, 1), R(7, 31, 4, 3))), top); }
+    else if (!side) { arm(0, Math.max(0, sw)); arm(1, Math.max(0, -sw)); }
+    var tor = or(R(12, 28, 14, 9), R(11, 29, 16, 5)); S(tor, top, { n: 2 }); F(and(tor, function (x, y) { return (x === 11 || x === 26) && y > 31; }), OL);
+    clothes();
+    if (side && pose !== 'cheer' && pose !== 'hold') { S(R(17 + sw * 2, 36, 3, 3, 1), sk, { d: .15 }); S(R(16 + sw, 30, 5, 7, 1), dk(top, .06)); if (L.plaid) k.r(L.plaid, 16 + sw, 33, 5, 1); }
+    // ears, then the head
+    if (!bk && !L.phones && !back) S(side ? R(6, 19, 3, 4, 1) : both(R(6, 19, 3, 4, 1)), sk, { d: .15 });
+    if (st === 'bun') S(E(18.5, 5, 5, 3.8), hair, { d: .3, n: 2 });
+    if (st === 'gran') S(E(10, 7, 4.4, 3.8), hair, { d: .3, n: 2 });
+    F(cut(grow(HEAD), HEAD), OL); F(HEAD, sk); F(and(HEAD, function (x, y) { return !HEAD(x, y + (L.skin === 3 ? 1 : 2)); }), sd);
+    var ex = side ? 4 : 0;
+    if (L.beard && !back) {
+      var bc = L.beard, bd = and(HEAD, function (x, y) { var v = Math.abs(x - 18.5 - ex); if (side && x < 13) return y >= 18; return y >= (v < 1 ? 23 : v < 4.6 ? 22 : v < 7.6 ? 24 : v < 8.6 ? 22 : 18); });
+      F(bd, bc); F(and(bd, function (x, y) { return !bd(x, y + 2); }), dk(bc, .28)); k.px(lt(bc, .2), 11, 24, 12, 24, 25, 24, 14, 26, 22, 26);
+      S(R(14, 28, 10, 2, 1), dk(bc, .12), { d: .25 }); k.r(bc, 14, 27, 10, 1);
+    }
+    if (back) backHair(); else { frontHair(); faceOn(); }
+    if (st === 'beanie' || st === 'cap') {
+      var kc = st === 'cap' ? L.cap : L.beanie, cap = and(oval(18.5, 15, 11.4, 10.4, 2.4, 2.2), function (x, y) { return y < 11; }); S(cap, kc);
+      if (st === 'beanie') { F(and(cap, function (x, y) { return x % 3 === 0 && y > 5; }), dk(kc, .16)); S(R(7, 11, 24, 4, 1), lt(kc, .18)); F(and(R(7, 12, 24, 2), function (x) { return x % 2 === 0; }), kc); }
+      else { F(R(18, 5, 1, 6), dk(kc, .2)); if (!back) S(R(9 + ex, 11, 20, 3, 1), dk(kc, .12)); else S(R(8, 11, 22, 2), kc); }
+    }
+    if (L.beret) { S(or(E(17, 8.5, 12.5, 4.4), R(8, 9, 21, 4, 1)), L.beret, { n: 2, d: .24 }); S(R(16, 3, 1, 1), L.beret); }
+    if (L.phones) {
+      var y0 = L.phones, big = oval(18.5, 17, 13, 13.2, 2.4, 2.2), hole = oval(18.5, 17.6, 11.3, 11.6, 2.4, 2.2); S(and(cut(big, hole), function (x, y) { return y < 17; }), y0);
+      if (side) { S(R(8, 16, 7, 9, 2), y0, { n: 2 }); F(R(10, 18, 3, 5, 1), '#6d7f95'); } else { S(both(R(8, 17, 1, 7)), '#6d7f95'); S(both(R(4, 16, 4, 9, 1)), y0, { n: 2 }); }
+    }
+    if (pose === 'cheer') { S(both(or(R(5, 27, 8, 4, 1), R(3, 19, 4, 11, 1))), top); S(both(R(3, 16, 4, 3, 1)), sk, { d: .15 }); }
+    k.oy = oy;
+    return k.canvas();
+
+    function clothes() {
+      var o = side ? 3 : 0, i;
+      if (L.plaid) {
+        F(and(R(12, 29, 14, 8), function (x, y) { return y % 4 === 0 || x === 14 || x === 23; }), L.plaid); F(and(R(12, 29, 14, 8), function (x, y) { return y % 4 === 0 && (x === 14 || x === 23); }), dk(L.plaid, .4));
+        if (!back) { k.r(L.tee, 17 + o, 29, 4, 8); k.r(dk(top, .3), 16 + o, 29, 1, 8); k.r(dk(top, .3), 21 + o, 29, 1, 8); }
+      }
+      if (L.pack) { if (back) S(R(12, 28, 14, 9, 2), L.pack); else { k.r(L.pack, 13, 28, 2, 8); k.r(L.pack, 23, 28, 2, 8); } }
+      if (L.vest) { k.r(L.vest, 12, 28, back ? 14 : 4, 9); k.r(L.vest, 22, 28, 4, 9); k.r(dk(L.vest, .2), 12, 33, 4, 1); k.r(dk(L.vest, .2), 22, 33, 4, 1); }
+      if (back) return;
+      if (L.leaf) { k.r(sk, 17 + o, 28, 4, 1); k.px('#f7d05a', 16 + o, 29, 17 + o, 30, 18 + o, 31, 19 + o, 31, 20 + o, 30, 21 + o, 29); }
+      if (L.sash) { [[16, 6], [17, 4], [18, 2], [19, 2]].forEach(function (q, n) { k.r(L.sash, q[0] + o, 29 + n, q[1], 1); }); k.px(L.sash, 20 + o, 33); k.px(dk(L.sash, .3), 18 + o, 30, 19 + o, 31, 20 + o, 33); }
+      if (L.blouse) { k.r(L.blouse, 16 + o, 28, 6, 3); k.r(L.blouse, 17 + o, 31, 4, 2); k.r(L.blouse, 18 + o, 33, 2, 1); k.px(dk(top, .35), 15 + o, 29, 15 + o, 30, 16 + o, 31, 16 + o, 32, 17 + o, 33, 22 + o, 29, 22 + o, 30, 21 + o, 31, 21 + o, 32, 20 + o, 33); k.px('#f7d05a', 17 + o, 29, 18 + o, 30, 19 + o, 30, 20 + o, 29, 18 + o, 35, 19 + o, 35); }
+      if (L.jacket) { k.r(L.jacket, 16 + o, 29, 6, 8); k.r(lt(top, .3), 15 + o, 29, 1, 8); k.r(lt(top, .3), 22 + o, 29, 1, 8); }
+      if (L.keffi) { var q = L.keffi; k.r(q, 13, 29, 12, 1); k.r(q, 14, 30, 10, 1); k.r(q, 16 + o, 31, 6, 1); k.r(q, 18 + o, 32, 2, 1); k.px(dk(q, .45), 15, 30, 18 + o, 30, 21, 29, 19 + o, 31, 22, 30); }
+      if (L.cat) { var c = L.cat, x = 16 + o; k.px(c, x, 31, x + 5, 31); k.r(c, x, 32, 6, 2); k.r(c, x + 1, 34, 4, 1); k.px('#4a3d49', x + 1, 33, x + 4, 33); }
+      if (L.cardigan) { k.r('#f6efe4', 17 + o, 29, 4, 1); k.px('#f6d5c8', 18 + o, 32, 18 + o, 35); }
+      if (L.collar) k.r('#f6efe4', 17 + o, 29, 4, 1);
+      if (L.tie) { k.r('#f6efe4', 16 + o, 28, 6, 3); k.r(L.tie, 18 + o, 29, 2, 6); k.r(dk(L.tie, .25), 18 + o, 30, 2, 1); }
+      if (L.scarf) { S(R(13, 28, 12, 3, 1), L.scarf); S(R(21 + o / 3, 31, 3, 5), L.scarf); }
+    }
+    function backHair() {
+      var low = { curly: 0, afro: 0, wavy: 0, bob: 0, long: 0 }[st] === 0 ? 99 : L.skirt || st === 'gran' ? 23 : st === 'pony' ? 24 : 24, H = and(DOME, function (x, y) { return y < low - Math.pow((x - 18.5) / 7, 2) * 2; });
+      if (bk) { S(or(bk, and(DOME, function (x, y) { return y < 26; })), hair, { d: .28, n: 2 }); strands(); [[12, 14], [19, 12], [24, 16], [15, 20], [21, 22], [13, 26], [24, 27]].forEach(function (c) { if (st !== 'bob' && st !== 'long' || c[1] < 24) k.px(hd, c[0], c[1], c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 1, c[0] + 3, c[1]); }); }
+      else { F(and(cut(grow(H), H), function (x, y) { return !HEAD(x, y); }), OL); F(H, hair); F(and(H, function (x, y) { return !H(x, y + 1); }), hd); S(both(R(6, 19, 2, 4, 1)), sk, { d: .15 }); }
+      k.r(hl, 12, 10, 4, 1); k.r(hl, 20, 10, 3, 1);
+      if (st === 'bun') { S(E(18.5, 5, 5, 3.8), hair, { d: .3, n: 2 }); k.r(L.tieC || '#a67fc4', 15, 8, 8, 1); }
+      if (st === 'pony') { S(or(E(18.5, 17, 4, 5), E(18.5, 25, 3, 6)), hair, { d: .28, n: 2 }); k.r('#d9625a', 16, 12, 6, 2); }
+    }
+    function frontHair() {
+      var cols = FRINGE[st], deep = { wavy: 1, bob: 1, curly: 1, bun: 1, long: 1 }[st] ? 8.6 : 9.6, H = and(DOME, function (x, y) {
+        var v = x - 18.5 - ex * .6, c = +cols[Math.min(Math.max(Math.round(x - ex * .6) - 8, 0), 21)]; if (side && x < 14) return y < SIDE[st] + 1;
+        return y <= 11 + c || (Math.abs(v) >= deep && y < SIDE[st]);
+      }), t;
+      if (st === 'curly' || st === 'afro') H = or(H, and(balls([[10, 11, 3.8], [15, 9, 4], [22, 9, 4], [27, 11, 3.8]]), function (x, y) { return y < 14; }));
+      F(cut(grow(H), function (x, y) { return H(x, y) || HEAD(x, y) || (bk && bk(x, y)); }), OL); F(and(HEAD, function (x, y) { return y <= 19 && !H(x, y) && H(x, y - 1); }), sd);
+      F(H, hair); F(and(H, function (x, y) { return HEAD(x, y) && !H(x, y + 1); }), hd);
+      if (st === 'curly' || st === 'afro') { [[11, 11.6], [17, 10.6], [24, 10.6]].forEach(function (c) { F(cut(E(c[0], c[1], 3, 2), E(c[0], c[1] - 1.4, 3.2, 2)), hd); }); t = lt(hair, rgb(hair)[0] > 150 ? .6 : .2); k.r(t, 10, 8, 3, 1); k.r(t, 16, 6, 3, 1); k.r(t, 23, 7, 3, 1); }
+      else { F(and(cut(E(18.5, 17, 8.6, 8), E(18.5, 18.3, 8.8, 8)), function (x, y) { return H(x, y) && (x < 15 || (x > 19 && x < 23)); }), hl); }
+      if (st === 'bun') { k.r(L.tieC || '#a67fc4', 15, 8, 8, 1); k.r(hl, 16, 3, 3, 1); }
+      if (st === 'gran') k.px(hd, 18, 11, 19, 12, 17, 13, 9, 8, 10, 9, 11, 9);
+      if (st === 'pony') k.r('#d9625a', side ? 7 : 28, 10, 2, 3);
+    }
+    function faceOn() {
+      var ey = '#43323a', l = 12 + ex + (side ? 1 : 0), r = 24 + (side ? 2 : 0), y, g = L.specs || (L.glasses && '#a5705f'), mx = 17 + ex + (side ? 1 : 0), mc = L.lips || (L.beard ? '#a4574f' : '#c4615c');
+      if (L.shades) { S(or(R(l - 2, 18, 6, 5, 1), R(r - 2, 18, side ? 4 : 6, 5, 1), R(l, 18, r - l, 2)), '#3a3442', { line: '#2b2530', d: 0, l: 0 }); k.px('#8cc3d4', l - 1, 19, l, 19, r - 1, 19, r, 19); }
+      else {
+        if (g) [l - 2, r - 2].forEach(function (x, n) { var w = side && n ? 4 : 6; F(R(x, 17, w, 6, 1), g); F(R(x + 1, 18, w - 2, 4), '#eef4ee'); });
+        if (g) { k.r(g, l + 4, 19, r - l - 6, 1); if (!side) k.px(g, 9, 19, 28, 19); else k.r(g, 9, 19, l - 11, 1); }
+        [l, r].forEach(function (x, n) {
+          if (face === 'happy') { k.px(ey, x - 1, 20, x, 19, x + 1, 19, x + 2, 20); return; }
+          k.r(ey, x, 19, 2, g ? 2 : 3); if (L.skirt) k.px(ey, n ? x + 2 : x - 1, 18);
+          if (face === 'angry') { if (n) k.px(ey, x + 2, 16, x + 1, 17, x, 17, x - 1, 18); else k.px(ey, x - 1, 16, x, 17, x + 1, 17, x + 2, 18); }
+        });
+      }
+      y = L.beard ? 23 : g || L.shades ? 24 : 23; if (!(L.beard && (g || L.shades))) F(and(or(R(l - 2, y, 3, 1), R(r + 1, y, 3, 1)), HEAD), s[2]);
+      if (face === 'happy') { k.r(L.beard ? '#8f3f48' : '#a4484a', mx, 24, 4, 1); k.r('#ef9a8c', mx + 1, 25, 2, 1); }
+      else if (face === 'angry') { k.r(mc, mx + 1, 24, 2, 1); k.px(mc, mx, 25, mx + 3, 25); }
+      else if (L.beard) k.r(mc, mx, 24, 4, 1);
+      else if (L.lips) { k.r(mc, mx, 24, 4, 1); k.r(dk(mc, .2), mx + 1, 25, 2, 1); }
+      else { k.px(mc, mx, 24, mx + 3, 24); k.r(mc, mx + 1, 25, 2, 1); }
+      if (L.rings) S(side ? R(7, 23, 1, 2) : both(R(7, 23, 1, 2)), '#f2c14e');
+    }
   };
 })();

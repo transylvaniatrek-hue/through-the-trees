@@ -62,7 +62,7 @@ T.UPGRADES = [
       ['Faster wipes', 150, 'A laptop takes 5.5s instead of 8s.'],
       ['Second bay', 450, 'Wipe 2 machines at once.'],
       ['Third bay, fastest wipes', 900, 'Wipe 3 at once, 3.5s each.']] },
-    { k: 'hw', name: 'Hardware Bench', base: 1, start: 'Basic bench', steps: [
+    { k: 'hw', name: 'Upgrade Bench', base: 1, start: 'Basic bench', steps: [
       ['Better tools', 200, 'A pass takes 5s instead of 7s.'],
       ['Second bay', 550, 'Upgrade 2 machines at once.'],
       ['Pro toolkit', 1100, '2 bays, 3.5s a pass.']] },
@@ -141,7 +141,7 @@ T.GRANTS = [
   { id: 'sprint', t: 2, days: 1, n: 8, pay: 400, name: 'Speedy Service Sprint', desc: 'Distribute 8 devices in a single shift', tag: 'Any', m: 'deliver' },
   { id: 'friction', t: 2, days: 1, n: 7, pay: 425, name: 'Zero-Friction Shift', desc: 'Finish a shift with no walk-outs and at least 7 deliveries', tag: 'No walk-outs', m: 'deliver', maxWalk: 0 },
   { id: 'recycle', t: 2, days: 3, n: 8, pay: 400, name: 'Parts Recycling Drive', desc: 'Scrap 8 dead machines for parts', tag: 'Scrap', m: 'scrap' },
-  { id: 'upgrade', t: 2, days: 2, n: 8, pay: 425, name: 'Upgrade Initiative', desc: 'Complete 8 Hardware Bench passes', tag: 'Hardware', m: 'pass' },
+  { id: 'upgrade', t: 2, days: 2, n: 8, pay: 425, name: 'Upgrade Initiative', desc: 'Complete 8 Upgrade Bench passes', tag: 'Upgrade', m: 'pass' },
   { id: 'jobs', t: 2, days: 2, n: 6, pay: 450, name: 'Job Readiness Push', desc: 'Distribute 6 Job Seeker devices', tag: 'Job Seeker', m: 'deliver', who: ['job'] },
   { id: 'goodwill', t: 2, days: 2, n: 12, pay: 500, name: 'Community Goodwill', desc: 'Serve 12 clients with at most 1 walk-out', tag: 'Clients', m: 'client', maxWalk: 1 },
   { id: 'desktop', t: 2, days: 3, n: 8, pay: 550, name: 'Desktop Revival', desc: 'Distribute 8 Desktops of any tier', tag: 'Desktop', m: 'deliver', type: 'd' },
@@ -178,13 +178,14 @@ T.shelfPos = function (i) { // slot 0 is bottom left, filling upward; 12 and up 
   if (i >= 12) return { x: 365 + (i % 3) * 25, y: 187 - Math.floor((i - 12) / 3) * 26 };
   return { x: 382 + (i % 4) * 26, y: 80 - Math.floor(i / 4) * 26 };
 };
+T.WALK_Y = 145; // where people stand at the counters, clear of the signs
 T.stand = function (t) {
-  if (t.k === 'spot') return { x: T.SPOTS[t.i], y: 116 };
+  if (t.k === 'spot') return { x: T.SPOTS[t.i], y: T.WALK_Y };
   if (t.k === 'seat') return { x: T.SEATS[t.i], y: 146 };
   if (t.k === 'shelf' && t.i >= 12) return { x: T.shelfPos(t.i).x, y: 142 };
-  if (t.k === 'shelf') return { x: Math.min(462, T.shelfPos(t.i).x), y: 114 };
+  if (t.k === 'shelf') return { x: Math.min(462, T.shelfPos(t.i).x), y: 122 };
   if (t.k === 'bin') return { x: 446, y: 152 };
   if (t.k === 'sell') return { x: 424, y: 136 };
   if (t.k === 'table') return { x: T.TABLE.x, y: 152 };
-  return { x: T.BENCH_X[t.k], y: 116 };
+  return { x: T.BENCH_X[t.k], y: T.WALK_Y };
 };
