@@ -117,19 +117,10 @@ T.UPGRADES = [
   { group: 'Shop pets', kind: 'pet', items: [
     { k: 'cat', name: 'Bit the cat', base: 0, steps: [['Adopt', 3000, 'Strolls the waiting room. Clients nearby stay patient much longer.'], ['Cat tree', 800, 'A tall perch by the door. Everyone waits a little more happily.']] },
     { k: 'dog', name: 'Byte the dog', base: 0, steps: [['Adopt', 3000, 'Trots over to whoever is getting impatient, and keeps them company.'], ['Chew bone', 800, 'His very own bone. Everyone waits a little more happily.']] }] },
-  { group: 'Art for the walls', kind: 'art', items: [
-    { k: 'art1', name: 'Autumn Path', base: 0, steps: [['Hang it', 400, 'A walk under golden leaves.']] },
-    { k: 'art2', name: 'Mountain Lake', base: 0, steps: [['Hang it', 600, 'Still water, early morning.']] },
-    { k: 'art3', name: 'Sunflowers', base: 0, steps: [['Hang it', 800, 'Bright, even on gray days.']] },
-    { k: 'art4', name: 'Little Fox', base: 0, steps: [['Hang it', 1000, 'Curious about everything.']] },
-    { k: 'art5', name: 'Starry Pines', base: 0, steps: [['Hang it', 1250, 'The forest after closing time.']] },
-    { k: 'art6', name: 'The Heron', base: 0, steps: [['Hang it', 1500, 'Patience, in a frame.']] },
-    { k: 'art7', name: 'Golden Leaf', base: 0, steps: [['Hang it', 2000, 'It looks a lot like her necklace.']] },
-    { k: 'art8', name: 'Under the Old Oak', base: 0, steps: [['Hang it', 2500, 'Two people, one tree, all afternoon.']] }] },
   { group: 'The big dream', kind: 'dream', items: [
     { k: 'shop2', name: 'The Second Branch', base: 0, start: 'One shop', steps: [['Open a second shop', 30000, 'Everything has been leading here. It also sends home $500 a day.']] }] }
 ];
-T.ART = [null, 214, 282, 346, 49, 69, 89, 109, 129]; // where each picture hangs
+T.OLD_ART = [400, 600, 800, 1000, 1250, 1500, 2000, 2500]; // wall art is gone; saves that bought art1 to art8 get these prices back
 T.SHOP2_DAILY = 500;
 T.CAT_TREE = { x: 12, y: 151, top: 34 }; T.BONE_X = 92;
 T.UP = {};

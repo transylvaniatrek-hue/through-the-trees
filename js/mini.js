@@ -2,9 +2,12 @@
    and draws on its own W x H board; the shell below scales it, handles touch, and gives out the daily prize. */
 (function () {
   var $ = function (id) { return document.getElementById(id); }, M = T.mini = { games: {}, cur: null }, cv, g, k = 1, s = 1, ox = 0, oy = 0, top = 0, last = 0, run = 0;
-  var FONT = '"Pixelify Sans", monospace', INK = '#3a2430', PAPER = '#fff6e2', RI = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
+  var FONT = '"Pixelify Sans", monospace', INK = '#201722', PAPER = '#f8f6f1', RI = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
   function txt(t, x, y, z, c, al) { g.font = '600 ' + z + 'px ' + FONT; g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = c || PAPER; g.fillText(t, x, y); g.textBaseline = 'alphabetic'; }
-  function box(x, y, w, h, f, e, r) { r = r || 2; g.fillStyle = e || INK; g.fillRect(x + r / 2, y, w - r, h); g.fillRect(x, y + r / 2, w, h - r); g.fillStyle = f; g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3); }
+  function box(x, y, w, h, f, e, r) { r = r || 2; g.fillStyle = e || INK; g.fillRect(x + r / 2, y, w - r, h); g.fillRect(x, y + r / 2, w, h - r); g.fillStyle = f; g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    if (f[0] !== '#' || w < 9 || h < 9) return; // a lit edge and a shaded one, like everything in the shop
+    g.fillStyle = 'rgba(255,255,255,.32)'; g.fillRect(x + 1.5, y + 1.5, w - 3, 1); g.fillRect(x + 1.5, y + 2.5, 1, h - 5); g.fillStyle = 'rgba(30,15,30,.24)'; g.fillRect(x + 1.5, y + h - 2.5, w - 3, 1); g.fillRect(x + w - 2.5, y + 2.5, 1, h - 5);
+  }
   function rect(c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }
   function line(c, w, pts) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); pts.forEach(function (p, i) { i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.stroke(); }
   function button(x, y, w, h, icon, on) { box(x, on ? y + 2 : y, w, h, on ? '#e0a92a' : '#ffcf3f'); arrow(icon, x + w / 2, y + h / 2 + (on ? 2 : 0), Math.min(w, h) * .27); }

@@ -8,6 +8,7 @@
   function repair(S) { // older saves gain anything added later
     var N = T.newGame(), k; for (k in N) if (!(k in S)) S[k] = N[k];
     for (k in N.lv) if (!(k in S.lv)) S.lv[k] = N.lv[k];
+    T.OLD_ART.forEach(function (cost, i) { var a = 'art' + (i + 1); if (S.lv[a]) { S.cash += cost; S.refund = (S.refund || 0) + cost; } delete S.lv[a]; }); // wall art went with the old look
     while (S.shelf.length < N.shelf.length) S.shelf.push(null);
     S.grants = S.grants.filter(function (a) { return T.G[a.id]; }); S.board = S.board.filter(function (id) { return T.G[id]; });
     return S;
@@ -34,7 +35,11 @@
   /* ---------- screens ---------- */
   app.coach = U.coach;
   app.toTitle = function () { app.save(); app.S = null; app.screen = 'title'; app.focus = null; app.paused = false; T.music(false); U.title(read()); };
-  app.toHub = function () { app.S.phase = 'hub'; app.S.receipt = null; app.screen = 'hub'; app.save(); U.hub(); if (app.S.brk.due) T.mini.breakTime(app.S); };
+  app.toHub = function () { app.S.phase = 'hub'; app.S.receipt = null; app.screen = 'hub'; app.save(); U.hub();
+    var back = app.S.refund, game = function () { if (app.S && app.S.brk.due) T.mini.breakTime(app.S); };
+    if (!back) return game();
+    U.modal('<h2>The shop has a new look</h2><p>Fresh white walls, wood floors and a whole new drawing style. The wall art didn’t fit in anymore, so you got back the <b>' + U.money(back) + '</b> you spent on it.</p>', [{ t: 'Lovely', f: function () { delete app.S.refund; app.save(); game(); } }], 'party');
+  };
   app.play = function () { // Continue or first start
     goFull();
     var S = read();

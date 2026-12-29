@@ -48,14 +48,14 @@
   U.open = function () { return !$('modal').hidden; };
 
   function devPic(d, k) {
-    var c = A.make(28, 26), g = c.getContext('2d'); g.drawImage(A.device(d), 1, 3); g.drawImage(A.badge(d.known ? 'x' : d.stage), 16, 0);
-    if (d.stage) for (var i = 0; i < d.tier; i++) g.drawImage(A.star(1), 1 + i * 6, 18);
+    var c = document.createElement('canvas'), g; c.width = 56; c.height = 52; c.r = 2; g = c.getContext('2d'); g.scale(2, 2); g.imageSmoothingEnabled = false; A.put(g, A.device(d), 1, 3); A.put(g, A.badge(d.known ? 'x' : d.stage), 16, 0);
+    if (d.stage) for (var i = 0; i < d.tier; i++) A.put(g, A.star(1), 1 + i * 6, 18);
     return T.pic(c, k || 2);
   }
   U.card = function (c) {
     var p = T.PERSONAS[c.who];
     $('ref').hidden = false;
-    $('ref-in').innerHTML = '<div class="ref-top">' + T.pic(A.person(c.k + c.who + c.look + (c.org || ''), A.visitor(c), 'f', 'stand', 0, 'happy'), 2.6) +
+    $('ref-in').innerHTML = '<div class="ref-top">' + T.pic(A.person(c.k + c.who + c.look + (c.org || ''), A.visitor(c), 'f', 'stand', 0, 'happy'), 2.4) +
       '<div><h2>' + (c.org ? 'Community Org' : p.name) + '</h2><p>' + (c.org ? 'A bulk order: <b>' + c.n + ' machines</b> for ' + { senior: 'neighbors', student: 'students', job: 'job seekers', art: 'art students', artist: 'digital artists' }[c.who] + '. Gather them on the table.' : '“' + p.say + '”') + '</p></div></div>' +
       '<div class="ref-dev">' + ['c', 'l', 'd'].map(function (y) { var ok = p.types.indexOf(y) >= 0; return '<div class="' + (ok ? 'yes' : 'no') + '">' + T.pic(A.device({ y: y, stage: 2, tier: 1 }), 2) + '<b>' + T.DEVICES[y].name + '</b><span>' + (ok ? money(T.PAY[p.tier][y]) : 'No') + '</span></div>'; }).join('') + '</div>' +
       '<p class="need">' + stars(p.tier) + (p.tier < 3 ? ' or better' : ' required') + '</p>';
@@ -127,8 +127,8 @@
       return '<h2>' + gr.group + '</h2><div class="cards">' + gr.items.map(function (u) {
         var lv = S.lv[u.k] - u.base, s = u.steps[lv], hire = gr.group === 'Team' || !!gr.kind, now = lv ? u.steps[lv - 1][0] : u.start;
         var pips = u.steps.length > 1 ? '<span class="pips">' + u.steps.map(function (_, i) { return '<i' + (i < lv ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
-        var face = gr.kind === 'art' ? T.pic(A.painting(+u.k.slice(3)), 3) : gr.kind === 'pet' ? T.pic(A.pet(u.k, 0, 0), 2) : gr.kind ? '' : hire ? T.pic(A.person(A.staff(S, u.k), A.LOOK[A.staff(S, u.k)], 'f', 'stand', 0, 'happy'), 1.4) : '';
-        if (gr.kind) return '<div class="card ' + gr.kind + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + '</h3><p>' + (s ? (gr.kind === 'pet' && lv ? '<b>' + s[0] + '.</b> ' : '') + s[2] : { pet: u.k === 'cat' ? 'Part of the family, and queen of the cat tree.' : 'Part of the family, with a bone to guard.', art: 'On the wall.', dream: 'Open, and doing wonderfully. It sends home $500 a day.' }[gr.kind]) + '</p><div class="row">' + (s ? '<span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (gr.kind === 'pet' && lv ? 'Buy' : s[0]) + ' ' + money(s[1]) + '</button>' : '<span class="owned">✓ Yours</span>' + (gr.kind === 'dream' ? '<button class="quiet" data-finale="1">See the party again</button>' : '')) + '</div></div>';
+        var face = gr.kind === 'pet' ? T.pic(A.pet(u.k, 0, 0), 2) : gr.kind ? '' : hire ? T.pic(A.person(A.staff(S, u.k), A.LOOK[A.staff(S, u.k)], 'f', 'stand', 0, 'happy'), 1.35) : '';
+        if (gr.kind) return '<div class="card ' + gr.kind + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + '</h3><p>' + (s ? (gr.kind === 'pet' && lv ? '<b>' + s[0] + '.</b> ' : '') + s[2] : { pet: u.k === 'cat' ? 'Part of the family, and queen of the cat tree.' : 'Part of the family, with a bone to guard.', dream: 'Open, and doing wonderfully. It sends home $500 a day.' }[gr.kind]) + '</p><div class="row">' + (s ? '<span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (gr.kind === 'pet' && lv ? 'Buy' : s[0]) + ' ' + money(s[1]) + '</button>' : '<span class="owned">✓ Yours</span>' + (gr.kind === 'dream' ? '<button class="quiet" data-finale="1">See the party again</button>' : '')) + '</div></div>';
         return '<div class="card' + (hire ? ' staff' : '') + (s ? '' : ' max') + '">' + face + '<h3>' + u.name + pips + '</h3>' +
           (s ? (hire ? '' : '<p class="small">Now: ' + now + '</p>') + '<p>' + (hire && !lv ? '' : '<b>' + s[0] + '.</b> ') + s[2] + '</p><div class="row"><span></span><button class="go" data-buy="' + u.k + '"' + (S.cash < s[1] ? ' disabled' : '') + '>' + (hire ? lv ? 'Train ' : 'Hire ' : 'Buy ') + money(s[1]) + '</button></div>'
             : '<p>' + (hire ? u.steps[1][2] : now + '.') + '</p><div class="row"><span class="owned">✓ ' + (hire ? 'Hired and trained' : 'Fully upgraded') + '</span></div>') + '</div>';
