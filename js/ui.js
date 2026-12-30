@@ -97,7 +97,7 @@
     if (!n) return '';
     if (Array.isArray(n)) { var q = (spa ? T.ISSUES : T.FOLK.concat(T.GROUPS)).filter(function (q) { return q.name === n[1]; })[0]; if (!q) return ''; n = { k: spa ? 'spa' : 'client', who: q.who, look: 7, org: !spa && q.n ? 1 : 0, name: q.name, say: q.say, thanks: q.thanks }; } // saved before the cards
     if (spa ? n.iss == null : !n.story) (spa ? T.ISSUES : T.FOLK.concat(T.GROUPS)).forEach(function (q) { if (q.name === n.name) { if (spa) n.iss = q.i; else n.story = q.id; } }); // saved before everyone had their own look
-    return '<article class="thx' + (spa ? ' spa' : '') + '"><div class="face">' + T.pic(A.person('thx' + A.who(n), A.visitor(n, 1), 'f', 'stand', 0, 'happy'), 2.4) + '</div><div><h2>' + quote(n.thanks) + '</h2><p><b>Why they came in' + (spa ? ' to the Tech Spa' : '') + '</b>' + quote(n.say) + '</p></div></article>';
+    return '<article class="thx' + (spa ? ' spa' : '') + '"><div class="face">' + T.pic(A.person('thx' + A.who(n), A.visitor(n, 1), 'f', 'stand', 0, 'happy'), 2.4) + '</div><div><p><b>Why they came in' + (spa ? ' to the Tech Spa' : '') + '</b>' + quote(n.say) + '</p><h2>' + quote(n.thanks) + '</h2></div></article>';
   }
   U.receipt = function () {
     var S = app.S, r = S.receipt, stock = S.shelf.filter(Boolean).length + S.table.filter(Boolean).length + S.counter.filter(Boolean).length + S.hands.length;
