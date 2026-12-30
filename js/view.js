@@ -227,8 +227,8 @@
       px = a.x; py = a.y - 8;
     });
     q.forEach(function (t, i) {
-      var b = V.focusBox(t, S), id = t.k + (t.i === undefined ? '' : t.i), off = (n[id] = (n[id] || 0) + 1) - 1;
-      var x = b[0] + b[2] / 2 + off * 13, y = t.k === 'seat' ? 188 - T.D : t.k === 'shelf' ? b[1] + 14 : t.k === 'table' || t.k === 'bin' || t.k === 'sell' ? b[1] + 26 : b[1] + b[3] - 12;
+      var b = V.focusBox(t, S), id = t.k + (t.i === undefined ? '' : t.i) + (t.s === undefined ? '' : t.s), off = (n[id] = (n[id] || 0) + 1) - 1;
+      var x = (t.s === undefined ? b[0] + b[2] / 2 : T.tableX(S, t.s)) + off * 13, y = t.k === 'seat' ? 188 - T.D : t.k === 'shelf' ? b[1] + 14 : t.k === 'table' || t.k === 'bin' || t.k === 'sell' ? b[1] + 26 : b[1] + b[3] - 12;
       var r = 7 + (i ? 0 : Math.sin(clock * 8) * .8);
       g.beginPath(); g.arc(x, y, r + 1.5, 0, 7); g.fillStyle = INK; g.fill();
       g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = i ? '#fdf0c4' : '#f7d05a'; g.fill();
@@ -333,7 +333,7 @@
       if (T.shelfSize(S) > 12 && x > 351 && x < 429 && y > 146) return { k: 'shelf', i: 12 + (y < 174 ? 3 : 0) + Math.max(0, Math.min(2, Math.floor((x - 352.5) / 25))) };
       if (x > (T.shelfSize(S) > 12 ? 429 : 396) && x < 478 && y > 144) return { k: 'bin' };
       if (x < 218) { i = near(T.SEATS, 22); return i < 0 || !S.R.clients.some(function (c) { return c.st === 'wait' && c.seat === i; }) ? null : { k: 'seat', i: i }; }
-      if (T.tableSize(S) && Math.abs(x - T.TABLE.x) < T.tableSize(S) * 11.5 + 10 && y > 143) return { k: 'table' };
+      if (T.tableSize(S) && Math.abs(x - T.TABLE.x) < T.tableSize(S) * 11.5 + 10 && y > 143) return { k: 'table', s: Math.max(0, Math.min(T.tableSize(S) - 1, Math.round((x - T.tableX(S, 0)) / 23))) };
     }
     return null;
   };

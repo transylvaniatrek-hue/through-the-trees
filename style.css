@@ -145,12 +145,12 @@ h2 small{font:700 calc(14px*var(--fz)) Nunito,sans-serif;color:var(--dim)}h2 .qu
 .thx>div+div{flex:1;padding:14px 20px 14px 16px;align-self:center}
 .thx h2{font-size:calc(21px*var(--fz));line-height:1.2;color:var(--leaf)}.thx.spa h2{color:#14756c}
 .thx p{margin-bottom:9px;padding-bottom:8px;border-bottom:2px dashed #dcc7b4;font-weight:600;font-size:calc(15px*var(--fz));line-height:1.35}.thx p b{display:block;font-weight:900;font-size:calc(14px*var(--fz));color:var(--dim)}
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-bottom:6px}
+.head{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:4px}.head button{white-space:nowrap}.head h1{line-height:1.2}
 #receipt-in.two{width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:10px 12px;align-items:start}.two .thxs{display:grid;gap:10px}
 .two .slip{padding-inline:16px}.two .cols{grid-template-columns:1fr}.two .big{flex-wrap:wrap;gap:0 20px}.two .big b{font-size:calc(28px*var(--fz))}.two #r-end{justify-self:start}
 .two .thx .face{width:98px}.two .thx>div+div{padding:10px 14px 10px 12px}.two .thx h2{font-size:calc(19px*var(--fz))}.two .thx p{margin-bottom:6px;padding-bottom:6px}
-.short .two{gap:8px 10px!important}.short .two .thxs{gap:8px}.short .two .slip{padding:8px 13px 9px}
-.short .two .head{flex-wrap:nowrap;gap:12px;margin-bottom:4px}.short .two .head button{min-height:40px;padding:3px 11px;font-size:calc(15px*var(--fz))}.short .two .head h1{font-size:calc(20px*var(--fz));white-space:nowrap}
+.short .two{gap:8px 10px!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)!important}.short .two .thxs{gap:8px}.short .two .slip{padding:8px 13px 9px}
+.short .two .head{gap:3px;margin-bottom:0}.short .two .head button{min-height:40px;padding:3px 11px;font-size:calc(15px*var(--fz))}.short .two .head h1{font-size:calc(20px*var(--fz));white-space:nowrap}
 .short .two .big{gap:0 14px;margin-bottom:3px}.short .two .big div{gap:5px}.short .two .big b{font-size:calc(23px*var(--fz))}.short .two .big span{font-size:calc(13px*var(--fz))}
-.short .two .cols{gap:7px;font-size:calc(14px*var(--fz));line-height:1.3}.short .two .gr>div{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;align-items:baseline;padding-block:4px}
-.short .two .thx .face{width:90px;padding:6px 0 5px}.short .two .thx>div+div{padding:7px 12px 7px 11px}.short .two .thx h2{font-size:calc(17px*var(--fz));line-height:1.18}.short .two .thx p{margin-bottom:5px;padding-bottom:5px;font-size:calc(14px*var(--fz));line-height:1.28}.short .two .thx p b{font-size:calc(13px*var(--fz))}
+.short .two .cols{gap:5px;font-size:calc(14px*var(--fz));line-height:1.25}.short .two dl{gap:1px 12px}.short .two dt{border-bottom-width:1px}.short .two .gr>div{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:space-between;align-items:baseline;padding-block:4px}
+.short .two .thx .face{width:86px;padding:6px 0 5px}.short .two .thx>div+div{padding:7px 12px 7px 11px}.short .two .thx h2{font-size:calc(17px*var(--fz));line-height:1.18}.short .two .thx p{margin-bottom:5px;padding-bottom:5px;font-size:calc(14px*var(--fz));line-height:1.28}.short .two .thx p b{font-size:calc(13px*var(--fz))}

@@ -355,6 +355,7 @@
   /* ---------- what a tap does when you arrive ---------- */
   T.interact = function (S, t) {
     var R = S.R, H = S.hands, d, i, c;
+    if (t.k !== 'table') R.took = [];
     if (t.k === 'spot') {
       if (t.i >= T.spots(S)) return;
       if ((c = donorAt(S, t.i))) {
@@ -404,6 +405,12 @@
     if (t.k === 'table') {
       if (!T.tableSize(S)) return;
       var o = T.org(S), full = o && T.staged(S, o).length >= o.n, did = false;
+      var on = t.s === undefined ? null : S.table[t.s], took = R.took || []; // the machine right under the tap, and what she just picked up from here
+      if (t.dup && !full) return; // a double tap isn't a change of mind
+      if (on && !full && !H.some(function (d) { return took.indexOf(d.id) < 0 && (o ? T.accepts(o, d) : d.stage === 2 && slot(S) >= 0); })) { // nothing new to set down, so pick this one up, even if the group could use it
+        if (fits(S, on)) { H.push(on); S.table[t.s] = null; R.took = took.concat(on.id); return emit('sfx', { s: 'pick' }); }
+        if (H.every(function (d) { return took.indexOf(d.id) >= 0; })) return say(S, 'Hands full', 1);
+      }
       if (o && !full) {
         H.slice().forEach(function (d) {
           i = slot(S); if (i >= 0 && T.accepts(o, d) && T.staged(S, o).length < o.n) { S.table[i] = d; drop(S, d); did = true; }
@@ -497,6 +504,10 @@
     if (t.k === 'spa' && R.help && !R.q.length && spaAt(S, t.i).id === R.help) return emit('sfx', { s: 'tap' }); // already helping them
     if (R.q.length >= 8) return emit('sfx', { s: 'no' });
     if (t.k === 'spa') t.dx = T.SPA.at[S.lv.spa][t.i] - T.SPA.x - 3;
+    if (t.k === 'table' && t.s !== undefined) {
+      var last = R.tabbed; if (last && last.s === t.s && (R.time - last.at < .8 || R.q.some(function (q) { return q.k === 'table' && q.s === t.s; }))) t.dup = 1;
+      R.tabbed = { s: t.s, at: R.time };
+    }
     R.q.push(t); emit('sfx', { s: 'tap' });
   };
   T.clearQueue = function (S) { if (S.R && S.R.q.length) { S.R.q = []; S.R.helpQ = 0; emit('sfx', { s: 'clear' }); } };
@@ -927,7 +938,7 @@
   function team(S, dt) {
     var R = S.R, V = null, view = function () { if (!R.q.length) return S; return V || (V = around(S, claims(S))); };
     if (!R.emp.length) return;
-    var sig = R.q.map(function (t) { return t.k + t.i + t.b; }).join(), fresh = sig !== R.qsig; R.qsig = sig;
+    var sig = R.q.map(function (t) { return t.k + t.i + t.b + t.s; }).join(), fresh = sig !== R.qsig; R.qsig = sig;
     function mine(t) { // is this spot still free for the team?
       if (!R.q.length || t.k === 'bin') return true;
       var v = view(), a = { spot: 'counter' }[t.k] || t.k;
